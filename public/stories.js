@@ -29,6 +29,73 @@ const SAMPLE = {
   youngChild:         PX(256520)    // young child at school
 };
 
+// ── Board settings ────────────────────────────────────────────────────────────
+// Everything a group might want to call differently lives here, so the Board and the
+// Map never hard-code words like "educator" or "student".
+//
+//   roles   who the stories come from. Each story's `role` must match one of the ids.
+//           tone 0-3 picks the badge colour; icon shows on the Pin-a-story form.
+//   pick a ready-made set from BOARD_TEMPLATES, or write your own list.
+const BOARD_TEMPLATES = {
+  school: {
+    tagline: "voices pinned from classrooms around the world",
+    storyNoun: "classroom story",
+    roles: [
+      { id:"educator", label:"Educator", plural:"Educators", formLabel:"Educator / Teacher", icon:"📖", tone:0 },
+      { id:"student",  label:"Student",  plural:"Students",  icon:"🧑", tone:1 }
+    ]
+  },
+  community: {
+    tagline: "stories from the people who make our community",
+    storyNoun: "story",
+    roles: [
+      { id:"member",    label:"Member",    plural:"Members",    icon:"🙂", tone:0 },
+      { id:"volunteer", label:"Volunteer", plural:"Volunteers", icon:"🤝", tone:1 },
+      { id:"neighbour", label:"Neighbour", plural:"Neighbours", icon:"🏡", tone:2 }
+    ]
+  },
+  team: {
+    tagline: "moments from our team, wherever we work",
+    storyNoun: "team story",
+    roles: [
+      { id:"colleague", label:"Colleague", plural:"Colleagues", icon:"💼", tone:0 },
+      { id:"customer",  label:"Customer",  plural:"Customers",  icon:"⭐", tone:1 },
+      { id:"partner",   label:"Partner",   plural:"Partners",   icon:"🤝", tone:2 }
+    ]
+  },
+  family: {
+    tagline: "our family's stories, pinned where they happened",
+    storyNoun: "family story",
+    roles: [
+      { id:"elder",  label:"Elder",  plural:"Elders",  icon:"👵", tone:0 },
+      { id:"parent", label:"Parent", plural:"Parents", icon:"🧑", tone:1 },
+      { id:"kid",    label:"Kid",    plural:"Kids",    icon:"🧒", tone:2 }
+    ]
+  },
+  event: {
+    tagline: "memories from everyone who was there",
+    storyNoun: "memory",
+    roles: [
+      { id:"guest",     label:"Guest",     plural:"Guests",     icon:"🎟️", tone:0 },
+      { id:"speaker",   label:"Speaker",   plural:"Speakers",   icon:"🎤", tone:1 },
+      { id:"organiser", label:"Organiser", plural:"Organisers", icon:"📋", tone:2 }
+    ]
+  }
+};
+
+// The demo data below is school-themed, so the demo board uses the "school" set.
+const BOARD = {
+  template: "school",
+  ...BOARD_TEMPLATES.school,
+  mapActiveLabel: "Has stories",
+  mapInactiveLabel: "No stories yet"
+};
+
+// Role helpers shared by both pages.
+function roleOf(id){ return BOARD.roles.find(r=>r.id===id) || BOARD.roles[0]; }
+function safeRoleId(id){ return roleOf(id).id; }
+function roleTone(id){ return "tone-" + (Number(roleOf(id).tone)||0) % 4; }
+
 const PROGRAM = {
   "United States of America":{iso:"840",region:"Americas",since:2016,schools:142,educators:5100,students:180000,
     impact:{wellbeing:82,attendance:64,teacherRetention:71},programs:["Mindful Classrooms","Educator Well-being","Student Voice"],
@@ -305,13 +372,13 @@ function ytIdFromUrl(url){
   return m?m[1]:null;
 }
 Object.keys(PROGRAM).forEach(k=>{ (PROGRAM[k].stories||[]).forEach((s,i)=>{
-  if(!s.role) s.role = i%2 ? "student":"educator";
+  if(!s.role) s.role = BOARD.roles[i % BOARD.roles.length].id;
   if(!s.text) s.text = s.q;
   if(!s.img){
     const yt=ytIdFromUrl(s.video);
     s.img = yt ? `https://img.youtube.com/vi/${yt}/hqdefault.jpg` : ph((PROGRAM[k].label||k)+" · "+(i+1), k.length+i);
   }
-  if(!s.cap)  s.cap  = (s.role==="student"?"A student":"An educator")+" at a partner school in "+(PROGRAM[k].label||k);
+  if(!s.cap)  s.cap  = roleOf(s.role).label+" in "+(PROGRAM[k].label||k);
   if(!s.full) s.full = s.text + (s.text.length > 80
     ? " This is placeholder copy for team review — replace with the real full story, photo, and attribution before launch."
     : " " + s.text + " This is placeholder copy for team review — replace with the real full story before launch.");

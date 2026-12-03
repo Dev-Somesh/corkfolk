@@ -239,8 +239,10 @@
   .badge { display:inline-block; font-family:Caveat,cursive; font-size:13px; font-weight:600;
     text-transform:none; letter-spacing:.2px; padding:1px 9px 3px; border-radius:4px;
     margin-bottom:6px; transform:rotate(-1.5deg); box-shadow:0 1px 0 rgba(0,0,0,.06); }
-  .badge.educator { background:var(--marker-sky); color:#1a5f8a; border:1px solid rgba(28,111,184,.15); }
-  .badge.student { background:var(--marker-mint); color:#1f6b4a; border:1px solid rgba(42,125,71,.15); }
+  .badge.tone-0 { background:var(--marker-sky); color:#1a5f8a; border:1px solid rgba(28,111,184,.15); }
+  .badge.tone-1 { background:var(--marker-mint); color:#1f6b4a; border:1px solid rgba(42,125,71,.15); }
+  .badge.tone-2 { background:#fde9c8; color:#8a5a12; border:1px solid rgba(160,110,30,.18); }
+  .badge.tone-3 { background:#f6dbe4; color:#8a2f52; border:1px solid rgba(150,50,90,.15); }
   .frame .place { font-size:11px; color:var(--muted); margin-bottom:4px; font-family:Caveat,cursive; font-weight:600; }
   .frame .quote { font-family:Newsreader,Georgia,serif; font-style:italic; font-size:14px; line-height:1.35;
     color:var(--deep); margin:0 0 6px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
@@ -335,7 +337,7 @@
   #pinModal .pm-label { display:block; font-size:11px; font-weight:700; letter-spacing:.5px;
     text-transform:uppercase; color:var(--muted); margin:16px 0 7px; }
   #pinModal .pm-label:first-child { margin-top:0; }
-  #pinModal .pm-role { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  #pinModal .pm-role { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; }
   #pinModal .pm-role-btn { display:flex; align-items:center; justify-content:center; gap:7px;
     padding:12px; border:1.5px solid var(--line); border-radius:10px; background:#fff;
     font-family:Inter,sans-serif; font-weight:600; font-size:13px; color:var(--ink); cursor:pointer;
@@ -396,7 +398,7 @@
   <header>
     <div>
       <h1>Story <span>Board</span></h1>
-      <span class="diy-sub">voices pinned from classrooms around the world</span>
+      <span class="diy-sub" id="boardTagline">stories pinned where they happened</span>
     </div>
     <span class="count" id="countLabel" aria-live="polite">0 stories</span>
     <div class="controls">
@@ -430,10 +432,8 @@
       <span class="tb-divider" aria-hidden="true"></span>
       <div class="tb-cluster" id="regionFilters"></div>
       <span class="tb-divider" aria-hidden="true"></span>
-      <div class="tb-cluster" role="group" aria-label="Filter by voice">
+      <div class="tb-cluster" role="group" aria-label="Filter by voice" id="roleFilters">
         <button type="button" class="chip" data-role="all" aria-pressed="true">All voices</button>
-        <button type="button" class="chip" data-role="educator" aria-pressed="false">Educators</button>
-        <button type="button" class="chip" data-role="student" aria-pressed="false">Students</button>
       </div>
       <button type="button" class="btn filter-clear" id="btnClearFilters">Clear filters</button>
     </div>
@@ -478,14 +478,11 @@
     <button type="button" class="pm-close" id="pmClose" aria-label="Close">×</button>
   </div>
   <div class="pm-body">
-    <label class="pm-label">I am an...</label>
-    <div class="pm-role" role="group" aria-label="I am an...">
-      <button type="button" class="pm-role-btn active" data-role="educator">📖 Educator / Teacher</button>
-      <button type="button" class="pm-role-btn" data-role="student">🧑 Student</button>
-    </div>
+    <label class="pm-label">Who is sharing this?</label>
+    <div class="pm-role" role="group" aria-label="Who is sharing this?" id="pmRoleGroup"></div>
 
-    <label class="pm-label" for="pmQuote">Your classroom story / quote</label>
-    <textarea id="pmQuote" maxlength="180" placeholder="Share a magic moment, discovery, or transformation from your learning environment…"></textarea>
+    <label class="pm-label" for="pmQuote" id="pmQuoteLabel">Your story / quote</label>
+    <textarea id="pmQuote" maxlength="180" placeholder="Share a moment, a discovery or a change you saw…"></textarea>
     <div class="pm-count"><span id="pmCount">180</span> characters left</div>
 
     <div class="pm-row2">
@@ -584,10 +581,9 @@ const ALLOWED_SHAPES=new Set([
   "shape-rounded","shape-notebook","shape-circle","shape-arch"
 ]);
 const ALLOWED_TAPES=new Set(["t0","t1","t2","t3"]);
-const ALLOWED_ROLES=new Set(["student","educator"]);
 function safeShape(v){ return ALLOWED_SHAPES.has(v)?v:"shape-notebook"; }
 function safeTape(v){ return ALLOWED_TAPES.has(v)?v:"t0"; }
-function safeRole(v){ return ALLOWED_ROLES.has(v)?v:"educator"; }
+function safeRole(v){ return safeRoleId(v); }
 /** Only https: images or safe data: image URIs. Blocks javascript: / event-handler breakouts. */
 function safeImgUrl(raw){
   const s=String(raw||"").trim();
@@ -608,7 +604,7 @@ function buildStories(){
     const place=nameOf(k), region=PROGRAM[k].region;
     (PROGRAM[k].stories||[]).forEach((s, si)=>{
       out.push({
-        id:n, place, region, role:s.role||"educator", q:s.q, text:s.text, full:s.full,
+        id:n, place, region, role:safeRoleId(s.role), q:s.q, text:s.text, full:s.full,
         by:s.by, img:s.img, cap:s.cap, video:s.video||null,
         hasVideo:!!s.video||(n%VIDEO_EVERY===3),
         shape:getStoryMeta(k, si).shape,
@@ -688,7 +684,7 @@ function renderCards(){
           ${s.hasVideo?'<div class="play" aria-hidden="true">▶</div>':""}
         </div>
         <div class="body">
-          <span class="badge ${role}">${role==="student"?"Student":"Educator"}</span>
+          <span class="badge ${roleTone(role)}">${esc(roleOf(role).label)}</span>
           <div class="place">${esc(s.place)} · ${esc(s.region)}</div>
           <p class="quote">“${esc(s.q)}”</p>
           <div class="by">— ${esc(s.by)}</div>
@@ -847,24 +843,33 @@ REGIONS.forEach(r=>{
   };
   rWrap.appendChild(b);
 });
-document.querySelectorAll("[data-role]").forEach(b=>{
+// Role filter chips come from BOARD.roles (stories.js)
+const roleWrap=document.getElementById("roleFilters");
+BOARD.roles.forEach(r=>{
+  const b=document.createElement("button");
+  b.type="button"; b.className="chip"; b.dataset.role=r.id;
+  b.setAttribute("aria-pressed","false"); b.textContent=r.plural||r.label;
+  roleWrap.appendChild(b);
+});
+document.getElementById("boardTagline").textContent=BOARD.tagline||"stories pinned where they happened";
+roleWrap.querySelectorAll("[data-role]").forEach(b=>{
   b.onclick=()=>{
     activeRole=b.dataset.role;
-    document.querySelectorAll("[data-role]").forEach(c=>{
+    roleWrap.querySelectorAll("[data-role]").forEach(c=>{
       c.classList.toggle("active",c===b);
       c.setAttribute("aria-pressed",c===b);
     });
     renderCards();
   };
 });
-document.querySelector('[data-role="all"]').classList.add("active");
-document.querySelector('[data-role="all"]').setAttribute("aria-pressed","true");
+roleWrap.querySelector('[data-role="all"]').classList.add("active");
+roleWrap.querySelector('[data-role="all"]').setAttribute("aria-pressed","true");
 
 function resetFilters(){
   activeRegion="All"; activeRole="all"; activeSearch="";
   searchInput.value=""; searchBox.classList.remove("has-value");
   rWrap.querySelectorAll(".chip").forEach(c=>c.classList.toggle("active",c.textContent==="All"));
-  document.querySelectorAll("[data-role]").forEach(c=>{
+  roleWrap.querySelectorAll("[data-role]").forEach(c=>{
     c.classList.toggle("active",c.dataset.role==="all");
     c.setAttribute("aria-pressed",c.dataset.role==="all");
   });
@@ -921,7 +926,7 @@ function openModal(id){
     document.getElementById("mImg").src=safeImgUrl(s.img)||placeholderStoryImg(safeRole(s.role));
     document.getElementById("mImg").alt=s.cap||"";
   }
-  document.getElementById("mRole").textContent=s.role==="student"?"Student voice":"Educator voice";
+  document.getElementById("mRole").textContent=roleOf(s.role).label+" voice";
   document.getElementById("mPlace").textContent=s.place+" · "+s.region;
   document.getElementById("mQ").textContent="“"+s.q+"”";
   document.getElementById("mText").textContent=s.full;
@@ -1003,11 +1008,19 @@ const pmPreviewImg=document.getElementById("pmPreviewImg"), pmPreviewEmpty=docum
   pmPreviewPlay=document.getElementById("pmPreviewPlay");
 const PM_EMPTY_TEXT=pmPreviewEmpty.textContent;
 const PM_SHAPES=["shape-notebook","shape-polaroid","shape-torn","shape-rounded","shape-circle","shape-sticky"];
-let pmRole="educator", pmShape="shape-notebook", editingId=null, pmUploadedImg=null;
+let pmRole=BOARD.roles[0].id, pmShape="shape-notebook", editingId=null, pmUploadedImg=null;
 
 REGIONS.filter(r=>r!=="All").forEach(r=>{
   const o=document.createElement("option"); o.value=r; o.textContent=r; pmRegionSel.appendChild(o);
 });
+const pmRoleGroup=document.getElementById("pmRoleGroup");
+BOARD.roles.forEach((r,i)=>{
+  const b=document.createElement("button");
+  b.type="button"; b.className="pm-role-btn"+(i===0?" active":""); b.dataset.role=r.id;
+  b.textContent=(r.icon?r.icon+" ":"")+(r.formLabel||r.label);
+  pmRoleGroup.appendChild(b);
+});
+document.getElementById("pmQuoteLabel").textContent="Your "+(BOARD.storyNoun||"story")+" / quote";
 document.querySelectorAll(".pm-role-btn").forEach(b=>{
   b.onclick=()=>{ pmRole=b.dataset.role; document.querySelectorAll(".pm-role-btn").forEach(x=>x.classList.toggle("active",x===b)); };
 });
@@ -1086,7 +1099,7 @@ function setPmShape(shape){
   updatePmPreview();
 }
 function fillPinForm(s){
-  setPmRole(s.role==="student"?"student":"educator");
+  setPmRole(safeRoleId(s.role));
   pmQuote.value=s.q||""; pmCount.textContent=Math.max(0,180-pmQuote.value.length);
   pmName.value=s.by||""; pmLocation.value=s.place||"";
   pmRegionSel.value=s.region||pmRegionSel.options[0].value;
@@ -1100,7 +1113,7 @@ function fillPinForm(s){
   updatePmPreview();
 }
 function resetPinForm(){
-  setPmRole("educator");
+  setPmRole(BOARD.roles[0].id);
   pmQuote.value=""; pmCount.textContent="180";
   pmName.value=""; pmLocation.value="";
   pmRegionSel.selectedIndex=0; pmSizeSel.value="240";
@@ -1156,8 +1169,9 @@ mDelete.onclick=()=>{
 };
 
 function placeholderStoryImg(role){
-  const colors=role==="student"?["4E9F7E","2AA7B0"]:["0E7490","0B4A5E"];
-  const icon=role==="student"?"🧑":"📖";
+  const TONES=[["0E7490","0B4A5E"],["4E9F7E","2AA7B0"],["D9902F","A5772F"],["B85C7F","8A3F7D"]];
+  const colors=TONES[(Number(roleOf(role).tone)||0)%4];
+  const icon=roleOf(role).icon||"📌";
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180">`+
     `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">`+
     `<stop offset="0" stop-color="#${colors[0]}"/><stop offset="1" stop-color="#${colors[1]}"/></linearGradient></defs>`+

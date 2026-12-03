@@ -312,8 +312,10 @@
   .modal-pin .badge { display:inline-block; font-size:8.5px; font-weight:700;
     text-transform:uppercase; letter-spacing:.5px; padding:2px 7px;
     border-radius:999px; margin-bottom:9px; }
-  .modal-pin .badge.educator { background:#e3f1ff; color:#1c6fb8; }
-  .modal-pin .badge.student  { background:#eafbe9; color:#2a7d47; }
+  .modal-pin .badge.tone-0 { background:#e3f1ff; color:#1c6fb8; }
+  .modal-pin .badge.tone-1 { background:#eafbe9; color:#2a7d47; }
+  .modal-pin .badge.tone-2 { background:#fdf0d8; color:#8a5a12; }
+  .modal-pin .badge.tone-3 { background:#f9e3eb; color:#8a2f52; }
   .modal-pin .quote { font-style:italic; font-size:14px; line-height:1.52; color:var(--ink); margin:0 0 12px; }
   .modal-pin .divider { height:1px; background:rgba(11,74,94,.09); margin:0 0 11px; }
   .modal-pin .byname  { font-weight:700; font-size:13px; color:var(--ink); margin:0; }
@@ -424,8 +426,8 @@
   <div id="mapWrap">
     <svg id="map" viewBox="0 0 960 500" preserveAspectRatio="xMidYMid meet"></svg>
     <div class="legend">
-      <span><i style="background:#82C79A"></i>Program active</span>
-      <span><i style="background:#6C76A4"></i>Not yet served</span>
+      <span><i style="background:#82C79A"></i><span id="legendActive">Has stories</span></span>
+      <span><i style="background:#6C76A4"></i><span id="legendInactive">No stories yet</span></span>
     </div>
     <div class="zoom-controls" aria-label="Map zoom">
       <button id="btnZoomIn" type="button"><span class="zoom-icon" aria-hidden="true">+</span> Zoom in</button>
@@ -509,6 +511,10 @@ function showBanner(msg){ const b=document.getElementById("banner"); b.textConte
 if(typeof d3==="undefined"||typeof topojson==="undefined"){ showBanner("Libraries didn't load — internet connection needed."); }
 else if(typeof PROGRAM==="undefined"){ showBanner("stories.js not found."); }
 else if(typeof WORLD_ATLAS==="undefined"){ showBanner("assets/countries-110m.js not found — keep it next to this HTML in site/assets/."); }
+if(typeof BOARD!=="undefined"){
+  document.getElementById("legendActive").textContent=BOARD.mapActiveLabel||"Has stories";
+  document.getElementById("legendInactive").textContent=BOARD.mapInactiveLabel||"No stories yet";
+}
 
 // Build a local ISO → key lookup that handles zero-padded codes.
 // stories.js stores iso as "036" (Australia) but the world atlas gives
@@ -568,7 +574,7 @@ if(isTouchDevice){
     "<li><b>Pinch</b> to zoom in on a region; spread to zoom out</li>" +
     "<li><b>Drag</b> to pan around the map</li>" +
     "<li><b>Filter</b> — pick a region with the chips above</li>" +
-    "<li>A <b>2 badge</b> means two stories are available — tap the educator story</li>";
+    "<li>A <b>2 badge</b> means two stories are available, tap to see both</li>";
 }
 
 // ── Convert SVG viewBox coords → screen pixels (works on file:// — no getScreenCTM) ──
@@ -650,13 +656,14 @@ function getStoryMeta(k, storyIdx){
   };
 }
 
-// ── Pick up to 2 stories (educator + student pair preferred) ──
+// ── Pick up to 2 stories, preferring two different roles (BOARD.roles order) ──
 function pickStoryEntries(k){
   const all = PROGRAM[k].stories||[];
   if(!all.length) return [];
-  const eduIdx = all.findIndex(s=>s.role==="educator");
-  const stuIdx = all.findIndex(s=>s.role==="student");
-  if(eduIdx>=0 && stuIdx>=0) return [{s:all[eduIdx], idx:eduIdx}, {s:all[stuIdx], idx:stuIdx}];
+  const firstIdx = all.findIndex(s=>safeRoleId(s.role)===BOARD.roles[0].id);
+  const a = firstIdx>=0 ? firstIdx : 0;
+  const b = all.findIndex((s,i)=>i!==a && safeRoleId(s.role)!==safeRoleId(all[a].role));
+  if(b>=0) return [{s:all[a], idx:a}, {s:all[b], idx:b}];
   return all.slice(0,2).map((s,i)=>({s, idx:i}));
 }
 
@@ -851,7 +858,7 @@ function openModal(k, storyIdx, pinColors){
     mediaHtml +
     `    <div class="mbody">` +
     `      <div class="loc">${esc(nameOf(k))}</div>` +
-    `      <span class="badge ${s.role}">${s.role==="student"?"Student":"Educator"}</span>` +
+    `      <span class="badge ${roleTone(s.role)}">${esc(roleOf(s.role).label)}</span>` +
     `      <p class="quote">"${esc(s.q)}"</p>` +
     `      <div class="divider"></div>` +
     `      <div class="byname">${esc(name)}</div>` +
