@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Corkfolk · How to add stories &amp; media</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --teal: #1FAFC0; --ocean: #0080B0; --deep: #024E70; --green: #4FA98C;
+      --paper: #FBFAF7; --ink: #23252b; --muted: #5c6570; --line: rgba(2,78,112,.12);
+      --display: 'Newsreader', Georgia, serif;
+      --body: 'Inter', system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--body); font-size: 15px; line-height: 1.65; color: var(--ink); background: var(--paper); }
+    a { color: var(--ocean); }
+    a:hover { color: var(--deep); }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 0 24px 64px; }
+    .banner { padding: 10px 20px; background: #ffdd57; color: #4a3b00; font-size: 12px;
+      display: flex; gap: 14px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid rgba(0,0,0,.06); }
+    .banner a { color: var(--deep); font-weight: 700; text-decoration: none; }
+    .banner a:hover { text-decoration: underline; }
+    header { padding: 40px 0 28px; border-bottom: 1px solid var(--line); margin-bottom: 32px; }
+    .eyebrow { font-family: 'Varela Round', sans-serif; font-size: 11px; text-transform: uppercase;
+      letter-spacing: .06em; color: var(--ocean); margin-bottom: 10px; }
+    h1 { font-family: var(--display); font-size: clamp(1.75rem, 4vw, 2.25rem); font-weight: 500;
+      color: var(--deep); line-height: 1.2; margin-bottom: 12px; }
+    .lede { font-size: 16px; color: var(--muted); max-width: 58ch; }
+    h2 { font-family: var(--display); font-size: 1.35rem; font-weight: 500; color: var(--deep);
+      margin: 36px 0 14px; padding-top: 8px; }
+    h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+      color: var(--ocean); margin: 24px 0 10px; }
+    p { margin-bottom: 14px; }
+    ul, ol { margin: 0 0 16px 1.25rem; }
+    li { margin-bottom: 6px; }
+    .phase { display: grid; gap: 16px; margin: 20px 0; }
+    .phase-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px;
+      box-shadow: 0 4px 20px -12px rgba(2,78,112,.15); }
+    .phase-card strong { display: block; font-size: 13px; color: var(--deep); margin-bottom: 6px; }
+    .phase-card span { font-size: 14px; color: var(--muted); }
+    .phase-card.now { border-left: 4px solid var(--teal); }
+    .phase-card.later { border-left: 4px solid var(--green); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 16px 0 20px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+    code { font-size: 12px; background: #eef4f6; padding: 2px 6px; border-radius: 4px; word-break: break-all; }
+    pre { background: #1a2e38; color: #e8f4f8; padding: 16px 18px; border-radius: 10px; overflow-x: auto;
+      font-size: 12px; line-height: 1.55; margin: 14px 0 20px; }
+    pre code { background: none; padding: 0; color: inherit; }
+    .callout { background: rgba(31,175,192,.08); border: 1px solid rgba(31,175,192,.25);
+      border-radius: 10px; padding: 14px 18px; margin: 18px 0; font-size: 14px; }
+    .callout strong { color: var(--deep); }
+    .checklist { list-style: none; margin-left: 0; }
+    .checklist li { padding-left: 1.6em; position: relative; }
+    .checklist li::before { content: "☐"; position: absolute; left: 0; color: var(--ocean); }
+    .steps { counter-reset: step; list-style: none; margin-left: 0; }
+    .steps li { counter-increment: step; padding-left: 2.4em; position: relative; margin-bottom: 12px; }
+    .steps li::before { content: counter(step); position: absolute; left: 0; width: 1.6em; height: 1.6em;
+      background: var(--ocean); color: #fff; border-radius: 50%; font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; }
+    footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line);
+      font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="banner" role="status">
+    <span><strong>Content guide</strong> — for the Corkfolk Board &amp; Map</span>
+    <a href="board.html">← Board</a>
+    <a href="map.html">Map</a>
+    <a href="index.html">All prototypes</a>
+  </div>
+
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">Corkfolk</div>
+      <h1>How to feed stories &amp; media to Corkfolk</h1>
+      <p class="lede">A practical guide for adding educator and student voices — photos, quotes, and video — using Google Drive and YouTube today, with a staff-friendly admin portal planned next.</p>
+    </header>
+
+    <h2>Two phases</h2>
+    <div class="phase">
+      <div class="phase-card now">
+        <strong>Phase 1 — Now</strong>
+        <span>Collect media in <strong>Google Drive</strong> and <strong>YouTube</strong>. A technical teammate adds story entries to one shared data file. Changes appear on the Board and world map after deploy.</span>
+      </div>
+      <div class="phase-card later">
+        <strong>Phase 2 — Coming</strong>
+        <span>A <strong>web admin portal</strong> so program and comms staff can add, preview, and publish stories without editing code — with photo upload, link import, and a review step before go-live. The Pin form's device-upload option today previews that photo-upload experience, but needs a real backend before it can actually publish anything.</span>
+      </div>
+    </div>
+
+    <h2>What you need for each story</h2>
+    <table>
+      <thead>
+        <tr><th>Item</th><th>Example</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Headline quote</strong></td><td>“I used to feel like a volcano…”</td><td>Short, human, stands alone on a card</td></tr>
+        <tr><td><strong>Full story</strong></td><td>2–4 paragraphs</td><td>Shown when someone clicks the card</td></tr>
+        <tr><td><strong>Attribution</strong></td><td>Jayden, age 11, Texas</td><td>Follow school privacy rules</td></tr>
+        <tr><td><strong>Role</strong></td><td>Educator or Student</td><td>Powers the filter buttons</td></tr>
+        <tr><td><strong>Country</strong></td><td>United States of America</td><td>Must match the map country name</td></tr>
+        <tr><td><strong>Photo</strong></td><td>Google Drive link</td><td>Direct image URL (see below). The Pin form's "upload from device" option is preview-only for now — see below</td></tr>
+        <tr><td><strong>Video</strong> (optional)</td><td>YouTube link</td><td>Public or Unlisted; captions recommended</td></tr>
+        <tr><td><strong>Photo caption</strong> (optional)</td><td>Jayden after morning check-in, 2025</td><td>Helps accessibility</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <strong>One file, two places.</strong> Stories added today live in <code>public/stories.js</code>. That same data powers both the <a href="board.html">Board</a> and the <a href="map.html">Map</a>.
+    </div>
+
+    <h2>Uploading a photo directly (in the Pin form)</h2>
+    <p>The Pin/Edit form on <a href="board.html">the Board</a> has an "upload from your device" option, listed first and recommended over pasting a link. It reads the photo straight out of your browser and shows it on the card instantly — no Google Drive sharing, no link, no waiting on anything external.</p>
+    <div class="callout">
+      <strong>Prototype only — nothing is saved.</strong> The uploaded photo lives only in your browser tab's memory for that session. Refresh the page, close the tab, or open the Board on another device, and it's gone — it never gets written to <code>stories.js</code>, and no one else viewing the live site sees it. It's genuinely useful for previewing how a photo will crop into a given card style during a live review call, but it is <strong>not</strong> a way to publish a real story yet.
+    </div>
+    <p>Making an upload actually stick — persisting it, serving it to every visitor, showing up after a refresh — needs a real backend: somewhere to store the file long-term (a database or file storage service) and a server to save it there and hand it back out. A static site with no backend can't do that on its own; this is exactly the Phase 2 admin portal described below, and the upload button in the Pin form today is a preview of that experience, not the finished thing.</p>
+    <p>For a photo that needs to actually go live right now, still route it through Google Drive (below) or send it to the technical contact for <code>site/assets/</code> — either of those actually persists.</p>
+
+    <h2>Google Drive — photos</h2>
+
+    <h3>1. Organize your folder</h3>
+    <p>Create a shared Drive folder, e.g. <em>Corkfolk Media</em>, with subfolders for Educators and Students. Use clear filenames: <code>kenya-aisha-teacher.jpg</code>.</p>
+
+    <h3>2. Share the image</h3>
+    <ol>
+      <li>Upload the photo.</li>
+      <li>Right-click → <strong>Share</strong> → General access: <strong>Anyone with the link</strong> → Viewer.</li>
+      <li>Copy the link. It looks like:<br>
+        <code>https://drive.google.com/file/d/1ABC…xyz/view?usp=sharing</code></li>
+    </ol>
+
+    <h3>3. Paste it into the Pin form — no manual conversion needed</h3>
+    <p>Paste that share link straight into the <strong>Photo — Google Drive link</strong> field on <a href="board.html">the Board</a>'s Pin/Edit form. It extracts the file ID and builds the direct preview link for you automatically, and shows a live preview right there so you can confirm it worked before saving. You don't need to hand-edit the URL yourself.</p>
+    <div class="callout">
+      <strong>Only if you're hand-editing <code>stories.js</code> directly</strong> (developers, not content contributors): the direct format is
+      <code>https://drive.google.com/thumbnail?id=FILE_ID&amp;sz=w1000</code> — Drive's own thumbnail service, not the older <code>uc?export=view</code> trick. The old format is meant for downloading the original file and often fails to hotlink (a "can't scan this file for viruses" page instead of the image, or intermittent throttling), especially on larger photos.
+    </div>
+
+    <h3>If the image still doesn't show</h3>
+    <ul>
+      <li>Confirm sharing is <em>Anyone with the link</em> — this is the most common cause</li>
+      <li>Try re-sharing and re-copying the link — Drive occasionally issues a fresh link with a different ID</li>
+      <li>Use a JPG under ~500 KB if loading is slow</li>
+    </ul>
+    <p><strong>Be aware:</strong> Google Drive isn't an official image CDN, and hotlinking a Drive file on a public website is best-effort — Google can still intermittently rate-limit or block repeated external requests to a file even when it's correctly shared and correctly formatted. This isn't something our conversion step can fix; it's a Drive-side limitation. For any photo that needs to be reliably up for launch (not just a quick prototype pass), ask engineering to add it directly to <code>site/assets/</code> instead — that's fully under our control and doesn't depend on Google's hotlinking behavior at all.</p>
+
+    <h2>YouTube — video</h2>
+
+    <h3>Adding a clip</h3>
+    <ol>
+      <li>Upload to your organisation’s YouTube channel (or an approved school channel).</li>
+      <li>Set visibility to <strong>Public</strong> or <strong>Unlisted</strong> — not Private.</li>
+      <li>Turn on <strong>captions</strong> for accessibility.</li>
+      <li>Copy the watch URL, e.g. <code>https://www.youtube.com/watch?v=VIDEO_ID</code></li>
+    </ol>
+
+    <h3>Photo + video together</h3>
+    <p>For the best card appearance, provide <strong>both</strong> a Google Drive photo (<code>img</code>) and a YouTube URL (<code>video</code>). The photo appears on the hanging card; clicking opens the full story and plays the video in the modal.</p>
+    <p>If you only have video, you can use YouTube’s thumbnail as the photo:<br>
+      <code>https://img.youtube.com/vi/VIDEO_ID/hqdefault.jpg</code></p>
+
+    <h2>Step-by-step — add a story (Phase 1)</h2>
+    <ol class="steps">
+      <li>Gather quote, full story, name/attribution, role, and country.</li>
+      <li>Upload photo to Drive (and video to YouTube if applicable).</li>
+      <li>Get the direct Drive image URL and YouTube watch URL.</li>
+      <li>Send everything to the technical contact (see footer) or add to <code>stories.js</code> under the correct country’s <code>stories</code> list.</li>
+      <li>Preview on <a href="board.html">the Board</a> and <a href="map.html">map</a> after deploy.</li>
+    </ol>
+
+    <h3>Example entry (for developers)</h3>
+    <pre><code>{
+  q: "The curriculum changed how our whole school handles conflict.",
+  by: "Maria S., Principal, Ohio",
+  role: "educator",
+  img: "https://drive.google.com/thumbnail?id=YOUR_FILE_ID&amp;sz=w1000",
+  cap: "Maria leading a restorative circle, 2025",
+  video: "https://www.youtube.com/watch?v=YOUR_VIDEO_ID",
+  text: "Short teaser for the map popup…",
+  full: "Full story text for the modal…"
+}</code></pre>
+
+    <h2>Consent &amp; quality checklist</h2>
+    <p>Before any real name, face, or voice goes live:</p>
+    <ul class="checklist">
+      <li>Media release on file (especially for students under 18)</li>
+      <li>Name format approved by the school (first name + last initial is common)</li>
+      <li>No identifying details the family would not want public</li>
+      <li>Photo is respectful, well lit, and representative</li>
+      <li>Quote is accurate and approved by the speaker or school lead</li>
+      <li>Video has captions; photo has a descriptive caption</li>
+    </ul>
+    <p>Keep consent forms in a private Drive folder — never linked on the public site.</p>
+
+    <h2>Phase 2 — admin portal (planned)</h2>
+    <p>Non-technical staff will sign in to a simple web form:</p>
+    <ul>
+      <li>Pick country, role, and write the quote + full story</li>
+      <li>Upload a photo or paste Google Drive / YouTube links — and have it actually persist, unlike the preview-only upload in the Pin form today</li>
+      <li>Preview exactly how the card and modal will look</li>
+      <li>Submit for review → approved stories publish automatically</li>
+    </ul>
+    <p>The portal will store stories in a database and serve them to the website — no more hand-editing JSON. Until then, <code>stories.js</code> is the source of truth.</p>
+
+    <footer>
+      <p><strong>Questions?</strong> Program content → your program lead · Technical updates → your site admin</p>
+      <p style="margin-top:12px">Developer reference: <code>docs/FEED-GUIDE.md</code> in the repo · Last updated July 2026</p>
+    </footer>
+  </div>
+</body>
+</html>

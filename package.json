@@ -1,0 +1,16 @@
+{
+  "name": "corkfolk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Corkfolk: a digital cork board and world map of pinned stories.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "atlas": "node scripts/build-atlas.mjs"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}

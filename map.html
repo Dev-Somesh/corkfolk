@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Corkfolk Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Newsreader:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#383872; --map-bg:#454a82;
+    --country:#6f75a8; --country-stroke:#3a3f72;
+    --served:#7ec98f; --served-hi:#a5e0b2; --served-dim:#5c8a6a;
+    --text:#eef0f8; --muted:#b9bbd6; --card:#fff; --ink:#2a2a4a; --green:#4FA98C;
+    --marker-yellow:#fff4b8; --line:rgba(2,78,112,.1);
+  }
+  *, *::before, *::after { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--text); overflow:hidden; height:100%;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  #app { display:grid; grid-template-rows:auto auto 1fr; height:100vh; }
+
+  .proto-banner { padding:9px 20px; background:#ffdd57; color:#4a3b00; font-size:12px;
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .proto-banner a { color:#024E70; font-weight:700; text-decoration:none; white-space:nowrap; }
+  .proto-banner a:hover { text-decoration:underline; }
+
+  header { padding:12px 22px; border-bottom:1px solid rgba(255,255,255,.08);
+    display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+  .header-label h1 { font-size:16px; margin:0 0 1px; }
+  .header-label p  { font-size:11px; color:var(--muted); margin:0; }
+  .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-left:auto; }
+  .filters { display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { border:1px solid rgba(255,255,255,.22); background:transparent; color:var(--text);
+    padding:4px 13px; border-radius:999px; font-size:12px; cursor:pointer; transition:.14s; }
+  .chip:hover { background:rgba(255,255,255,.1); }
+  .chip.active { background:var(--served); color:#12331e; border-color:var(--served); font-weight:700; }
+  .help-btn { font-weight:600; white-space:nowrap; }
+  .help-btn[aria-expanded="true"] { background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.35); }
+
+  /* map */
+  #mapWrap { position:relative; background:var(--map-bg); cursor:grab; }
+  #mapWrap:active { cursor:grabbing; }
+  svg { display:block; width:100%; height:100%; }
+  .country        { fill:var(--country); stroke:var(--country-stroke); stroke-width:.4px; }
+  .country.served { fill:var(--served); transition:fill .15s; }
+  .country.served:hover { fill:var(--served-hi); }
+  .country.dim    { fill:var(--served-dim); opacity:.4; }
+
+  /* legend + zoom controls */
+  .legend { position:absolute; left:16px; bottom:14px; display:flex; gap:12px;
+    background:rgba(0,0,0,.16); padding:7px 12px; border-radius:8px; font-size:11px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px;
+    margin-right:4px; vertical-align:-1px; }
+
+  /* how-to modal */
+  #helpBackdrop { position:fixed; inset:0; background:rgba(10,10,30,.45); z-index:45;
+    opacity:0; pointer-events:none; transition:opacity .2s; }
+  #helpBackdrop.show { opacity:1; pointer-events:auto; }
+  #helpPanel {
+    position:fixed; z-index:46; left:50%; top:50%;
+    transform:translate(-50%,-46%) scale(.96); opacity:0; pointer-events:none;
+    transition:opacity .2s, transform .22s cubic-bezier(.34,1.2,.64,1);
+    max-width:360px; width:min(360px, 92vw);
+    background:#fff; color:var(--ink); border-radius:12px;
+    padding:18px 20px 16px; box-shadow:0 24px 64px rgba(0,0,0,.35);
+  }
+  #helpPanel.show { opacity:1; pointer-events:auto; transform:translate(-50%,-50%) scale(1); }
+  #helpPanel h2 { margin:0 0 10px; font-size:15px; color:var(--ink); }
+  #helpPanel ol { margin:0 0 14px; padding-left:18px; font-size:13px; line-height:1.5; }
+  #helpPanel li { margin-bottom:6px; }
+  #helpPanel li b { color:#2a7d47; }
+  .help-close {
+    border:none; background:var(--green); color:#fff; font-size:12px; font-weight:700;
+    padding:7px 14px; border-radius:999px; cursor:pointer; transition:filter .12s;
+  }
+  .help-close:hover { filter:brightness(1.08); }
+
+  .zoom-controls { position:absolute; right:14px; top:14px; display:flex;
+    flex-direction:column; gap:6px; z-index:25; }
+  .zoom-controls button {
+    display:flex; align-items:center; gap:8px; min-width:118px; height:auto;
+    padding:8px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.22);
+    background:rgba(12,12,36,.52); color:#fff; font-size:12px; font-weight:600;
+    cursor:pointer; transition:background .12s, border-color .12s; backdrop-filter:blur(4px);
+  }
+  .zoom-controls button:hover { background:rgba(20,20,50,.72); border-color:rgba(255,255,255,.35); }
+  .zoom-controls .zoom-icon { width:18px; font-size:17px; line-height:1; text-align:center; flex-shrink:0; }
+
+  #tip { position:absolute; pointer-events:none; z-index:30; background:#fff; color:var(--ink);
+    border-radius:8px; padding:7px 11px; font-size:12px; box-shadow:0 8px 24px rgba(0,0,0,.3);
+    opacity:0; transition:opacity .1s; white-space:nowrap; }
+  #tip.show { opacity:1; }
+  #tip b { color:#2a7d47; }
+  #banner { display:none; position:absolute; top:12px; left:50%; transform:translateX(-50%);
+    background:#ffdd57; color:#4a3b00; padding:10px 16px; border-radius:8px;
+    font-size:13px; z-index:60; max-width:80%; }
+
+  /* ─── PENDULUM — faster, bigger swing ─── */
+  @keyframes pendulum {
+    0%,100% { transform:rotate(var(--rot,0deg)); }
+    50%      { transform:rotate(calc(var(--rot,0deg) + var(--swing,3deg))); }
+  }
+  @media (prefers-reduced-motion:reduce){ .card-stack.visible { animation:none !important; } }
+
+  /* ─── CARD STACK — pinned on the map ─── */
+  .card-stack {
+    position:fixed; z-index:20; width:72px;
+    transform-origin:50% 0;
+    cursor:pointer;
+    visibility:hidden;
+    pointer-events:none;
+  }
+  .card-stack.visible {
+    visibility:visible;
+    pointer-events:auto;
+    animation:pendulum var(--sway-dur,2.4s) ease-in-out infinite var(--sway-delay,0s);
+  }
+  .card-stack:hover { z-index:28; animation-play-state:paused; }
+  .card-stack:focus { outline:none; }
+  .card-stack:focus-visible { outline:2px solid rgba(255,255,255,.7); outline-offset:3px; }
+
+  /* pin dot — shared with modal */
+  .card-stack::after, #popup::after {
+    content:""; position:absolute; top:-22px; left:50%; width:11px; height:11px;
+    border-radius:50%;
+    background:radial-gradient(circle at 32% 28%, var(--pin-hi,#ff8a8a), var(--pin,#e74c3c));
+    box-shadow:0 2px 5px rgba(2,78,112,.3), inset 0 -2px 0 rgba(0,0,0,.1);
+    transform:translateX(-50%); pointer-events:none; z-index:2;
+  }
+  /* thread */
+  .card-stack::before, #popup::before {
+    content:""; position:absolute; top:-12px; left:50%; width:2px; height:12px;
+    background:linear-gradient(to top, rgba(80,60,40,.42), rgba(80,60,40,.04));
+    transform:translateX(-50%); pointer-events:none; z-index:1;
+  }
+
+  /* washi tape */
+  .washi { position:absolute; height:14px; top:-7px; left:50%; transform:translateX(-50%);
+    width:48px; z-index:3; pointer-events:none; border-radius:2px; opacity:.92; }
+  .t0 { background:rgba(255,190,200,.85); }
+  .t1 { background:rgba(31,175,192,.54); }
+  .t2 { background:rgba(255,220,130,.85); }
+  .t3 { background:rgba(200,220,255,.80); }
+
+  /* ─── SMALL MAP CARD (base) ─── */
+  .map-card { position:relative; width:72px; }
+  .map-card .frame {
+    position:relative; background:var(--card);
+    box-shadow:0 5px 16px rgba(2,78,112,.2), 0 2px 4px rgba(0,0,0,.1);
+    border:1px solid rgba(2,78,112,.08); border-radius:2px; overflow:hidden;
+    transition:transform .24s cubic-bezier(.34,1.22,.64,1), box-shadow .24s;
+    transform-origin:50% 30%;
+  }
+  /* torn + ticket use clip-path — don't clip with overflow:hidden */
+  .map-card .frame.shape-torn,
+  .map-card .frame.shape-ticket,
+  .map-card .frame.shape-tag { overflow:visible; border-radius:0; }
+  .map-card .media { height:52px; overflow:hidden; background:#d0dde6; }
+  .map-card .media img { width:100%; height:100%; object-fit:cover; display:block; }
+  .map-card .body { padding:5px 5px 6px; }
+  .map-card .quote { font-style:italic; font-size:7.5px; line-height:1.3; color:var(--ink);
+    margin:0 0 3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .map-card .byline { font-size:6.5px; color:#888; font-weight:700; }
+
+  /* ── Story Board shapes (same classes as board.html) ── */
+  .map-card .frame.shape-polaroid,
+  .modal-pin .frame.shape-polaroid { border-radius:3px; padding:4px 4px 6px; border:1px solid #e0e4ea; background:#fff; }
+  .map-card .frame.shape-polaroid .media,
+  .modal-pin .frame.shape-polaroid .media { border-radius:1px; }
+  .map-card .frame.shape-polaroid .body,
+  .modal-pin .frame.shape-polaroid .mbody { padding-top:4px; }
+
+  .map-card .frame.shape-rounded,
+  .modal-pin .frame.shape-rounded { border-radius:10px; border-color:rgba(2,78,112,.1); }
+
+  .map-card .frame.shape-torn,
+  .modal-pin .frame.shape-torn {
+    border:none; background:#fffef6;
+    box-shadow:none;
+    filter:drop-shadow(0 4px 12px rgba(2,78,112,.16));
+    /* stronger ragged edge — readable at pin-card size (72px wide) */
+    clip-path:polygon(
+      0% 10%, 7% 2%, 14% 11%, 21% 4%, 28% 12%, 35% 3%, 42% 10%, 50% 5%, 58% 12%, 65% 3%, 72% 10%, 79% 4%, 86% 11%, 93% 5%, 100% 10%,
+      100% 90%, 93% 98%, 86% 89%, 79% 96%, 72% 88%, 65% 97%, 58% 90%, 50% 95%, 42% 88%, 35% 97%, 28% 90%, 21% 96%, 14% 89%, 7% 95%, 0% 90%
+    );
+  }
+  .modal-pin .frame.shape-torn {
+    clip-path:polygon(0% 3%,4% 0%,9% 4%,15% 1%,21% 4%,28% 0%,35% 3%,42% 0%,49% 4%,56% 1%,63% 4%,70% 0%,77% 3%,84% 1%,91% 4%,97% 0%,100% 4%,
+      100% 96%,96% 100%,89% 97%,82% 100%,75% 96%,68% 100%,61% 97%,54% 100%,47% 96%,40% 100%,33% 97%,26% 100%,19% 96%,12% 100%,5% 97%,0% 100%);
+    filter:drop-shadow(0 6px 22px rgba(2,78,112,.12));
+  }
+  .map-card .frame.shape-torn .media,
+  .modal-pin .frame.shape-torn .media { border-bottom:1px dashed rgba(2,78,112,.14); }
+  .map-card .frame.shape-torn .body { background:#fffef6; }
+
+  .map-card .frame.shape-ticket,
+  .modal-pin .frame.shape-ticket { border:1px dashed rgba(2,78,112,.28); border-radius:2px;
+    background:linear-gradient(180deg,#fffef2,#fff);
+    box-shadow:0 5px 14px rgba(2,78,112,.1), inset 0 0 0 2px #fffef2;
+    clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px); }
+  .map-card .frame.shape-ticket .ticket-stamp { position:absolute; top:4px; right:4px; width:18px; height:18px;
+    border:1px solid rgba(31,175,192,.45); border-radius:50%; opacity:.55; pointer-events:none;
+    font-size:4px; font-weight:800; color:rgba(2,78,112,.45); display:flex; align-items:center;
+    justify-content:center; text-transform:uppercase; transform:rotate(12deg); }
+  .modal-pin .frame.shape-ticket .ticket-stamp { top:10px; right:10px; width:42px; height:42px; border-width:2px; font-size:7px; }
+  .map-card .frame.shape-ticket .body,
+  .modal-pin .frame.shape-ticket .mbody { border-top:1px dotted rgba(2,78,112,.2); }
+
+  .map-card .frame.shape-postcard,
+  .modal-pin .frame.shape-postcard { border:1px solid #c5d5de; background:#fff;
+    box-shadow:2px 3px 0 rgba(2,78,112,.07); border-radius:2px; }
+  .map-card .frame.shape-postcard::before,
+  .modal-pin .frame.shape-postcard::before { content:""; position:absolute; left:0; top:0; bottom:0; width:7px; z-index:1;
+    background:repeating-linear-gradient(180deg,#e74c3c 0,#e74c3c 4px,#fff 4px,#fff 6px,#3b82c4 6px,#3b82c4 10px,#fff 10px,#fff 12px); opacity:.75; }
+  .map-card .frame.shape-postcard .media,
+  .modal-pin .frame.shape-postcard .media { margin-left:7px; width:calc(100% - 7px); }
+  .map-card .frame.shape-postcard .body,
+  .modal-pin .frame.shape-postcard .mbody { margin-left:7px; padding-left:5px; }
+
+  .map-card .frame.shape-tag,
+  .modal-pin .frame.shape-tag { border:none; background:#f4faf7;
+    clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);
+    box-shadow:0 5px 14px rgba(2,78,112,.11), inset 0 0 0 1px rgba(79,169,140,.35); }
+  .map-card .frame.shape-tag .tag-hole { position:absolute; top:4px; right:4px; width:5px; height:5px;
+    border:1px solid rgba(2,78,112,.25); border-radius:50%; background:#fff; }
+  .modal-pin .frame.shape-tag .tag-hole { top:10px; right:10px; width:10px; height:10px; border-width:2px; }
+
+  .map-card .frame.shape-circle,
+  .modal-pin .frame.shape-circle { border-radius:8px; }
+  .map-card .frame.shape-circle .media,
+  .modal-pin .frame.shape-circle .media {
+    aspect-ratio:1; height:auto; border-radius:50%; overflow:hidden; margin-left:auto; margin-right:auto;
+  }
+  .map-card .frame.shape-circle .media { width:52px; margin-top:4px; }
+  .modal-pin .frame.shape-circle .media { width:min(calc(100% - 48px), 224px); margin-top:12px; }
+  .map-card .frame.shape-circle .media img,
+  .modal-pin .frame.shape-circle .media img { width:100%; height:100%; object-fit:cover; }
+
+  .map-card .frame.shape-arch,
+  .modal-pin .frame.shape-arch { border-radius:12px 12px 4px 4px; }
+  .map-card .frame.shape-arch .media,
+  .modal-pin .frame.shape-arch .media { border-radius:10px 10px 0 0; }
+
+  .map-card .frame.shape-notebook,
+  .modal-pin .frame.shape-notebook { border:none; border-left:2px solid rgba(255,120,100,.45);
+    background:linear-gradient(90deg,#fff8f5 14px,#fff 14px);
+    box-shadow:0 5px 14px rgba(2,78,112,.1);
+    background-image:
+      radial-gradient(circle at 7px 12px, #fff 2px, rgba(2,78,112,.15) 2.5px, transparent 3px),
+      radial-gradient(circle at 7px 28px, #fff 2px, rgba(2,78,112,.15) 2.5px, transparent 3px),
+      linear-gradient(90deg,#fff8f5 14px,#fff 14px); }
+  .modal-pin .frame.shape-notebook { border-left-width:3px;
+    background-image:
+      radial-gradient(circle at 14px 24px, #fff 3px, rgba(2,78,112,.15) 3.5px, transparent 4px),
+      radial-gradient(circle at 14px 54px, #fff 3px, rgba(2,78,112,.15) 3.5px, transparent 4px),
+      radial-gradient(circle at 14px 84px, #fff 3px, rgba(2,78,112,.15) 3.5px, transparent 4px),
+      linear-gradient(90deg,#fff8f5 28px,#fff 28px); }
+
+  .map-card .frame.shape-sticky,
+  .modal-pin .frame.shape-sticky { border:none; background:var(--marker-yellow);
+    box-shadow:1px 2px 0 rgba(2,78,112,.08), 0 5px 14px rgba(2,78,112,.1); }
+  .map-card .frame.shape-sticky .media,
+  .modal-pin .frame.shape-sticky .media { display:none; }
+  .map-card .frame.shape-sticky .body { padding:8px 6px 10px; min-height:44px; }
+  .map-card .frame.shape-sticky .quote { font-family:Caveat,cursive; font-style:normal; font-size:9px; font-weight:600; line-height:1.25; }
+  .modal-pin .frame.shape-sticky .mbody { padding:16px 14px 18px; min-height:120px; }
+  .modal-pin .frame.shape-sticky .quote { font-family:Caveat,cursive; font-style:normal; font-size:17px; font-weight:600; line-height:1.3; }
+
+  /* single card hover: zoom-in effect on the .frame */
+  .card-stack.single:hover > .map-card .frame {
+    transform:scale(1.28) translateY(-6px);
+    box-shadow:0 18px 48px rgba(2,78,112,.3), 0 6px 16px rgba(0,0,0,.18) !important;
+  }
+
+  /* double card: stacked deck */
+  .card-stack.double > .map-card {
+    position:absolute; top:0; left:0;
+    transition:transform .28s cubic-bezier(.34,1.22,.64,1);
+    will-change:transform;
+  }
+  .card-stack.double > .map-card:nth-child(1) { transform:rotate(-3deg); z-index:2; }
+  .card-stack.double > .map-card:nth-child(2) { transform:rotate(6deg) translateX(4px) translateY(3px); z-index:1; }
+  .card-stack.double:hover > .map-card:nth-child(1) { transform:rotate(-13deg) translateX(-20px) translateY(-3px); }
+  .card-stack.double:hover > .map-card:nth-child(2) { transform:rotate(11deg)  translateX( 20px) translateY(-3px); }
+  .card-stack.double { height:82px; }
+
+  /* ─── BACKDROP ─── */
+  #backdrop { position:fixed; inset:0; background:rgba(10,10,30,.38); z-index:40;
+    opacity:0; pointer-events:none; transition:opacity .2s; }
+  #backdrop.show { opacity:1; pointer-events:auto; }
+
+  /* ─── EXPANDED MODAL — pin-card shape ─── */
+  #popup { position:fixed; z-index:50; padding-top:28px;
+    opacity:0; transform:scale(.88) translateY(14px); pointer-events:none;
+    transition:opacity .2s, transform .26s cubic-bezier(.34,1.25,.64,1); }
+  #popup.show { opacity:1; transform:scale(1) translateY(0); pointer-events:auto; }
+
+  .modal-pin { position:relative; width:272px; max-width:88vw; }
+  .modal-pin .frame {
+    position:relative; background:var(--card);
+    box-shadow:0 22px 60px rgba(2,78,112,.32), 0 5px 18px rgba(0,0,0,.14);
+    border:1px solid rgba(2,78,112,.07); border-radius:3px; overflow:hidden;
+  }
+  .modal-pin .media { height:196px; overflow:hidden; background:#d0dde6; }
+  .modal-pin .media img { width:100%; height:100%; object-fit:cover; display:block; }
+  .modal-pin .mbody { padding:14px 16px 22px; }
+  .modal-pin .loc { font-size:9px; font-weight:700; text-transform:uppercase;
+    letter-spacing:.7px; color:var(--green); margin:0 0 5px; }
+  .modal-pin .badge { display:inline-block; font-size:8.5px; font-weight:700;
+    text-transform:uppercase; letter-spacing:.5px; padding:2px 7px;
+    border-radius:999px; margin-bottom:9px; }
+  .modal-pin .badge.educator { background:#e3f1ff; color:#1c6fb8; }
+  .modal-pin .badge.student  { background:#eafbe9; color:#2a7d47; }
+  .modal-pin .quote { font-style:italic; font-size:14px; line-height:1.52; color:var(--ink); margin:0 0 12px; }
+  .modal-pin .divider { height:1px; background:rgba(2,78,112,.09); margin:0 0 11px; }
+  .modal-pin .byname  { font-weight:700; font-size:13px; color:var(--ink); margin:0; }
+  .modal-pin .bydetail{ font-size:11.5px; color:#888; margin:3px 0 0; line-height:1.4; }
+
+  .pop-close { position:absolute; top:8px; right:8px; z-index:5;
+    width:26px; height:26px; border-radius:50%; border:none;
+    background:rgba(20,20,45,.52); color:#fff; font-size:15px;
+    line-height:26px; text-align:center; cursor:pointer; transition:background .12s; }
+  .pop-close:hover { background:rgba(20,20,45,.88); }
+
+  @media (max-width:480px){
+    .card-stack, .map-card { width:58px; }
+    .map-card .media { height:42px; }
+    .map-card .frame.shape-circle .media { width:44px; height:auto; }
+    .card-stack.double { height:66px; }
+    .modal-pin { width:min(272px, 90vw); }
+    .modal-pin .media { height:160px; }
+    .modal-pin .frame.shape-circle .media { width:calc(100% - 32px); height:auto; }
+  }
+
+  /* ─── MOBILE BALLOON PINS ─── */
+  .map-balloon {
+    position:fixed; z-index:22; width:18px;
+    cursor:pointer; pointer-events:auto;
+    -webkit-tap-highlight-color:transparent;
+    transform:scale(var(--zoom-scale,1));
+    transform-origin:50% 100%; /* scale from tail tip — stays anchored to country */
+  }
+  /* tap feedback multiplies on top of the current zoom scale */
+  .map-balloon:active { transform:scale(calc(var(--zoom-scale,1) * 0.82)); transition:transform .1s; }
+  .balloon-circle {
+    width:18px; height:18px; border-radius:50%;
+    background:var(--pin,#e74c3c);
+    border:1.5px solid rgba(255,255,255,.70);
+    box-shadow:0 2px 6px rgba(0,0,0,.28), 0 1px 2px rgba(0,0,0,.15);
+    overflow:hidden;
+  }
+  .balloon-circle img { width:100%; height:100%; object-fit:cover; display:block; }
+  .balloon-tail {
+    width:0; height:0;
+    border-left:4px solid transparent;
+    border-right:4px solid transparent;
+    border-top:5px solid var(--pin,#e74c3c);
+    margin:-1px auto 0;
+  }
+  .balloon-count {
+    position:absolute; top:-2px; right:-3px;
+    min-width:10px; height:10px;
+    background:#fff; color:#333;
+    font-size:7px; font-weight:800; border-radius:5px;
+    display:flex; align-items:center; justify-content:center;
+    padding:0 2px; box-shadow:0 1px 3px rgba(0,0,0,.22); line-height:1;
+  }
+
+  /* ─── OVERLAP PICKER — bottom sheet shown when pins are crowded ─── */
+  #pinPicker {
+    position:fixed; bottom:0; left:0; right:0; z-index:62;
+    background:#fff; border-radius:14px 14px 0 0;
+    box-shadow:0 -6px 32px rgba(0,0,0,.22);
+    padding:10px 0 env(safe-area-inset-bottom,16px);
+    transform:translateY(100%);
+    transition:transform .28s cubic-bezier(.34,1.1,.64,1);
+    max-height:55vh; overflow-y:auto;
+  }
+  #pinPicker.show { transform:translateY(0); }
+  .picker-handle {
+    width:36px; height:4px; background:rgba(0,0,0,.15);
+    border-radius:2px; margin:0 auto 10px;
+  }
+  .picker-item {
+    display:flex; align-items:center; gap:12px;
+    padding:12px 20px; border-bottom:1px solid rgba(0,0,0,.06);
+    cursor:pointer; -webkit-tap-highlight-color:transparent;
+    background:transparent; border-left:none; border-right:none; border-top:none;
+    width:100%; text-align:left;
+  }
+  .picker-item:active { background:rgba(0,0,0,.05); }
+  .picker-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  .picker-name { font-size:14px; font-weight:700; color:#2a2a4a; margin:0; }
+  .picker-by   { font-size:11px; color:#888; margin:2px 0 0; }
+
+  /* On touch/pointer-coarse devices: hide desktop hanging stacks, move zoom buttons */
+  @media (pointer:coarse) {
+    .card-stack { display:none !important; }
+    .zoom-controls { right:14px; top:auto; bottom:56px; }
+    .zoom-controls button { min-width:104px; padding:7px 10px; font-size:11px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="proto-banner">
+    <span><strong>Design prototype</strong> — team review only. Not part of the live site.</span>
+    <a href="index.html">← All prototypes</a>
+    <a href="board.html">Corkfolk Board →</a>
+  </div>
+  <header>
+    <div class="header-label">
+      <h1>📌 Corkfolk Map</h1>
+      <p>Stories pinned where they happened</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="chip help-btn" id="btnHowTo" aria-expanded="false" aria-controls="helpPanel">How to use</button>
+      <div class="filters" id="filters"></div>
+    </div>
+  </header>
+  <div id="mapWrap">
+    <svg id="map" viewBox="0 0 960 500" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="legend">
+      <span><i style="background:#7ec98f"></i>Program active</span>
+      <span><i style="background:#6b6ba3"></i>Not yet served</span>
+    </div>
+    <div class="zoom-controls" aria-label="Map zoom">
+      <button id="btnZoomIn" type="button"><span class="zoom-icon" aria-hidden="true">+</span> Zoom in</button>
+      <button id="btnZoomOut" type="button"><span class="zoom-icon" aria-hidden="true">−</span> Zoom out</button>
+      <button id="btnZoomReset" type="button" title="Reset view"><span class="zoom-icon" aria-hidden="true">⌂</span> Reset</button>
+    </div>
+    <div id="tip"></div>
+    <div id="banner"></div>
+  </div>
+</div>
+<div id="backdrop"></div>
+<div id="popup"></div>
+<div id="pinPicker" role="dialog" aria-label="Choose a story" aria-modal="true">
+  <div class="picker-handle" aria-hidden="true"></div>
+  <div id="pickerList"></div>
+</div>
+<div id="helpBackdrop"></div>
+<div id="helpPanel" role="dialog" aria-labelledby="helpTitle" aria-modal="true">
+  <h2 id="helpTitle">How to use this map</h2>
+  <ol>
+    <li><b>Pan</b> — click and drag the map with your mouse</li>
+    <li><b>Zoom</b> — mouse scroll wheel (up = in, down = out), pinch on trackpad, or the + / − buttons</li>
+    <li><b>Filter</b> — pick a region with the chips above</li>
+    <li><b>Preview</b> — hover a green country to see its name</li>
+    <li><b>Read</b> — click a pinned story card; hover a two-card stack to spread them</li>
+  </ol>
+  <button type="button" class="help-close" id="dismissHelp">Got it</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="stories.js"></script>
+<script src="assets/countries-110m.js"></script>
+<script>
+
+const REGIONS    = ["All","Americas","Africa","Asia","Europe","Oceania"];
+const CARD_W     = 72;
+const PIN_COLORS = [
+  ["#ff8a8a","#e74c3c"], ["#7ec8e8","#3498db"], ["#9be7b8","#4FA98C"],
+  ["#ffd07a","#f39c12"], ["#d7b0ff","#9b59b6"], ["#ffb8a0","#d06040"],
+  ["#a8e6cf","#2e8b57"], ["#ffd1dc","#c0607a"]
+];
+// Faster pendulum: halved duration, doubled+ swing
+const SWAYS = [
+  {rot:-2.4,swing:4.0,dur:2.2,delay:0  }, {rot: 1.8,swing:3.5,dur:2.6,delay:.30},
+  {rot:-1.3,swing:4.5,dur:2.0,delay:.60}, {rot: 2.2,swing:3.8,dur:2.4,delay:.90},
+  {rot:-1.9,swing:4.2,dur:2.1,delay:.45}, {rot: 1.4,swing:3.6,dur:2.7,delay:.75},
+  {rot:-2.1,swing:4.0,dur:2.3,delay:1.0}, {rot: 1.7,swing:3.9,dur:2.5,delay:.20}
+];
+
+const ZOOM_SHOW_AT = 1; // show pin cards at default zoom (was 1.25 — too easy to miss on first load)
+
+let activeRegion = "All";
+let currentZoom  = 1;
+const stackData   = []; // { el, svgX, svgY, key } — desktop hanging cards
+const balloonData = []; // { el, svgX, svgY, key } — mobile balloon pins
+let stackSeq      = 0;
+const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
+
+const W = 960, H = 500;
+const proj    = d3.geoNaturalEarth1().scale(178).translate([W/2, H/2+8]);
+const pathGen = d3.geoPath(proj);
+const tip     = document.getElementById("tip");
+const mapWrap = document.getElementById("mapWrap");
+const popup   = document.getElementById("popup");
+const backdrop= document.getElementById("backdrop");
+const mapSvg  = d3.select("#map");
+let mapG; // main <g> — set when drawing
+
+const nameOf   = k => PROGRAM[k].label || k;
+const inRegion = k => activeRegion==="All" || PROGRAM[k].region===activeRegion;
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function showBanner(msg){ const b=document.getElementById("banner"); b.textContent=msg; b.style.display="block"; }
+
+if(typeof d3==="undefined"||typeof topojson==="undefined"){ showBanner("Libraries didn't load — internet connection needed."); }
+else if(typeof PROGRAM==="undefined"){ showBanner("stories.js not found."); }
+else if(typeof WORLD_ATLAS==="undefined"){ showBanner("assets/countries-110m.js not found — keep it next to this HTML in site/assets/."); }
+
+// Build a local ISO → key lookup that handles zero-padded codes.
+// stories.js stores iso as "036" (Australia) but the world atlas gives
+// numeric id 36, so String(36)="36" never matched "036". Normalise both ways.
+const isoLookup = {};
+if(typeof PROGRAM !== "undefined"){
+  Object.keys(PROGRAM).forEach(k=>{
+    const iso = PROGRAM[k]?.iso;
+    if(!iso) return;
+    isoLookup[iso]                        = k; // "036"
+    isoLookup[String(parseInt(iso, 10))]  = k; // "36"
+  });
+}
+
+const mapWrapSel = d3.select("#mapWrap");
+
+// ── D3 ZOOM (wheel + drag on full map area, not just the SVG box) ──
+const zoom = d3.zoom()
+  .scaleExtent([1, 10])
+  .translateExtent([[-W*0.6,-H*0.6],[W*1.6,H*1.6]])
+  .on("zoom", event => {
+    if(mapG) mapG.attr("transform", event.transform);
+    currentZoom = event.transform.k;
+    requestAnimationFrame(repositionStacks);
+    if(isTouchDevice) requestAnimationFrame(repositionBalloons);
+  });
+mapWrapSel.call(zoom);
+
+document.getElementById("btnZoomIn").onclick    = () => mapWrapSel.transition().duration(300).call(zoom.scaleBy, 1.9);
+document.getElementById("btnZoomOut").onclick   = () => mapWrapSel.transition().duration(300).call(zoom.scaleBy, 1/1.9);
+document.getElementById("btnZoomReset").onclick = () => mapWrapSel.transition().duration(400).call(zoom.transform, d3.zoomIdentity);
+
+const helpBackdrop = document.getElementById("helpBackdrop");
+const helpPanel    = document.getElementById("helpPanel");
+const btnHowTo     = document.getElementById("btnHowTo");
+function openHelp(){
+  helpBackdrop.classList.add("show");
+  helpPanel.classList.add("show");
+  btnHowTo.setAttribute("aria-expanded","true");
+}
+function closeHelp(){
+  helpBackdrop.classList.remove("show");
+  helpPanel.classList.remove("show");
+  btnHowTo.setAttribute("aria-expanded","false");
+}
+btnHowTo.onclick = openHelp;
+document.getElementById("dismissHelp").onclick = closeHelp;
+helpBackdrop.onclick = closeHelp;
+
+// Adapt instructions for touch devices
+if(isTouchDevice){
+  const hdrP = document.querySelector(".header-label p");
+  if(hdrP) hdrP.textContent = "Tap a pin to read a story · filter by region · pinch to zoom";
+  const ol = document.querySelector("#helpPanel ol");
+  if(ol) ol.innerHTML =
+    "<li><b>Tap</b> a balloon pin to open that country&#39;s story</li>" +
+    "<li><b>Pinch</b> to zoom in on a region; spread to zoom out</li>" +
+    "<li><b>Drag</b> to pan around the map</li>" +
+    "<li><b>Filter</b> — pick a region with the chips above</li>" +
+    "<li>A <b>2 badge</b> means two stories are available — tap the educator story</li>";
+}
+
+// ── Convert SVG viewBox coords → screen pixels (works on file:// — no getScreenCTM) ──
+function svgToViewport(sx, sy){
+  const mr = mapWrap.getBoundingClientRect();
+  const base = Math.min(mr.width / W, mr.height / H);
+  const t = d3.zoomTransform(mapWrap); // zoom is applied to mapWrap, not the SVG
+  const vx = sx * t.k + t.x;
+  const vy = sy * t.k + t.y;
+  return [
+    mr.left + (mr.width  - W * base) / 2 + vx * base,
+    mr.top  + (mr.height - H * base) / 2 + vy * base
+  ];
+}
+
+function repositionStacks(){
+  const show = currentZoom >= ZOOM_SHOW_AT;
+  stackData.forEach(({el, svgX, svgY, key})=>{
+    const [cx,cy] = svgToViewport(svgX, svgY);
+    el.style.left = (cx - CARD_W/2) + "px";
+    el.style.top  = (cy + 22)       + "px";
+    el.classList.toggle("visible", show && inRegion(key));
+  });
+}
+function repositionBalloons(){
+  // Grow balloons proportionally with zoom so they stay legible relative to the map.
+  // sqrt(zoom) gives natural scaling: 1× at zoom 1, 2× at zoom 4, 3× at zoom 9.
+  const scale = Math.pow(currentZoom, 0.5).toFixed(3);
+  balloonData.forEach(({el, svgX, svgY, k})=>{
+    const [cx, cy] = svgToViewport(svgX, svgY);
+    el.style.left       = (cx - 9) + "px";
+    el.style.top        = (cy - 23) + "px";
+    el.style.setProperty("--zoom-scale", scale);
+    el.style.visibility = inRegion(k) ? "visible" : "hidden";
+  });
+}
+window.addEventListener("resize", ()=>{
+  requestAnimationFrame(repositionStacks);
+  requestAnimationFrame(repositionBalloons);
+});
+
+// ── Region filter chips ──
+const fWrap = document.getElementById("filters");
+REGIONS.forEach(r=>{
+  const b = document.createElement("button");
+  b.className = "chip"+(r==="All"?" active":"");
+  b.textContent = r;
+  b.onclick = ()=>{
+    activeRegion = r;
+    [...fWrap.children].forEach(c=>c.classList.toggle("active",c===b));
+    repositionStacks();
+    repositionBalloons();
+    if(popup.classList.contains("show") && !inRegion(popup.dataset.key)) closeModal();
+  };
+  fWrap.appendChild(b);
+});
+
+// ── Story visual metadata: shape + tape + global sequential index ──
+const SHAPE_LIST = [
+  "shape-polaroid","shape-torn","shape-ticket","shape-sticky","shape-tag",
+  "shape-postcard","shape-notebook","shape-arch","shape-rounded","shape-circle"
+];
+const TAPE_LIST = ["t0","t1","t2","t3"];
+// Pre-compute a stable global index per (program-key, story-index) pair.
+// This ensures consistent colors/shapes across every call to getStoryMeta.
+const _storyGidx = {};
+{
+  let g = 0;
+  Object.keys(PROGRAM||{}).forEach(k=>{
+    (PROGRAM[k]?.stories||[]).forEach((_,i)=>{ _storyGidx[k+"::"+i] = g++; });
+  });
+}
+function getStoryMeta(k, storyIdx){
+  const gIdx = _storyGidx[k+"::"+storyIdx] ?? 0;
+  return {
+    shape:     SHAPE_LIST[gIdx % SHAPE_LIST.length],
+    tape:      TAPE_LIST[gIdx % TAPE_LIST.length],
+    globalIdx: gIdx
+  };
+}
+
+// ── Pick up to 2 stories (educator + student pair preferred) ──
+function pickStoryEntries(k){
+  const all = PROGRAM[k].stories||[];
+  if(!all.length) return [];
+  const eduIdx = all.findIndex(s=>s.role==="educator");
+  const stuIdx = all.findIndex(s=>s.role==="student");
+  if(eduIdx>=0 && stuIdx>=0) return [{s:all[eduIdx], idx:eduIdx}, {s:all[stuIdx], idx:stuIdx}];
+  return all.slice(0,2).map((s,i)=>({s, idx:i}));
+}
+
+// Put visually distinct shapes (torn, ticket, etc.) on top in double stacks
+const SHAPE_STACK_PRIORITY = {
+  "shape-torn":5, "shape-ticket":4, "shape-sticky":3, "shape-tag":2, "shape-arch":1
+};
+function orderStackEntries(k, entries){
+  if(entries.length < 2) return entries;
+  return [...entries].sort((a,b)=>{
+    const pa = SHAPE_STACK_PRIORITY[getStoryMeta(k,a.idx).shape]||0;
+    const pb = SHAPE_STACK_PRIORITY[getStoryMeta(k,b.idx).shape]||0;
+    return pb - pa;
+  });
+}
+
+function cardExtras(shape){
+  if(shape==="shape-ticket") return '<span class="ticket-stamp" aria-hidden="true">voice</span>';
+  if(shape==="shape-tag") return '<span class="tag-hole" aria-hidden="true"></span>';
+  return "";
+}
+
+// ── Small card HTML — same shape classes as Story Board ──
+function smallCardHtml(s, meta){
+  const shape = meta.shape;
+  const mediaHtml = shape==="shape-sticky" ? "" :
+    `<div class="media"><img src="${esc(s.img)}" alt="${esc(s.cap||s.by.split(",")[0])}" loading="lazy"/></div>`;
+  return `<div class="map-card">` +
+    `<span class="washi ${meta.tape}" aria-hidden="true"></span>` +
+    `<article class="frame ${shape}">` + cardExtras(shape) + mediaHtml +
+    `<div class="body">` +
+    `  <p class="quote">"${esc(s.q)}"</p>` +
+    `  <div class="byline">${esc(s.by.split(",")[0])}</div>` +
+    `</div>` +
+    `</article>` +
+    `</div>`;
+}
+
+// ── Create one card stack at a map position ──
+function createStack(k, svgX, svgY){
+  const picks = orderStackEntries(k, pickStoryEntries(k));
+  if(!picks.length) return;
+  const i      = stackSeq++;
+  const sw     = SWAYS[i%SWAYS.length];
+  const firstMeta = getStoryMeta(k, picks[0].idx);
+  const pin    = PIN_COLORS[firstMeta.globalIdx % PIN_COLORS.length];
+
+  // ── Mobile: create balloon pin instead of hanging card stack ──
+  if(isTouchDevice){ createBalloon(k, svgX, svgY, picks, pin); return; }
+
+  const [cx,cy]= svgToViewport(svgX, svgY);
+  const isDouble = picks.length === 2;
+
+  const el = document.createElement("div");
+  el.className = "card-stack " + (isDouble ? "double" : "single");
+  el.dataset.key = k;
+  el.dataset.stackIdx = i;
+  el.setAttribute("role","group");
+  el.setAttribute("aria-label","Stories from "+nameOf(k));
+  el.style.cssText =
+    `left:${cx-CARD_W/2}px;top:${cy+22}px;` +
+    `--rot:${sw.rot}deg;--swing:${sw.swing}deg;` +
+    `--sway-dur:${sw.dur}s;--sway-delay:${sw.delay}s;` +
+    `--pin:${pin[1]};--pin-hi:${pin[0]}`;
+
+  picks.forEach(({s, idx})=>{
+    const meta = getStoryMeta(k, idx);
+    const tmp = document.createElement("div");
+    tmp.innerHTML = smallCardHtml(s, meta);
+    const mc = tmp.firstChild;
+    mc.setAttribute("tabindex","0");
+    mc.setAttribute("role","button");
+    mc.setAttribute("aria-label","Meet "+s.by.split(",")[0]+" · click to expand");
+    mc.addEventListener("click",  e=>{ e.stopPropagation(); openModal(k, idx, pin); });
+    mc.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openModal(k, idx, pin); } });
+    el.appendChild(mc);
+  });
+
+  document.body.appendChild(el);
+  stackData.push({el, svgX, svgY, key:k});
+}
+
+// ── Mobile balloon pin — always visible, tap opens modal ──
+function createBalloon(k, svgX, svgY, picks, pin){
+  const s        = picks[0].s;
+  const isDouble = picks.length === 2;
+  const [cx, cy] = svgToViewport(svgX, svgY);
+
+  const el = document.createElement("div");
+  el.className   = "map-balloon";
+  el.dataset.key = k;
+  el.setAttribute("role","button");
+  el.setAttribute("tabindex","0");
+  el.setAttribute("aria-label","Stories from "+nameOf(k)+(isDouble?" (2 stories)":""));
+  // position:fixed element — balloon-count is absolute inside it
+  el.style.cssText = `--pin:${pin[1]};left:${cx-9}px;top:${cy-23}px;position:fixed;`;
+
+  el.innerHTML =
+    `<div class="balloon-circle">` +
+    `  <img src="${esc(s.img)}" alt="${esc(nameOf(k))}" loading="lazy"/>` +
+    `</div>` +
+    `<div class="balloon-tail"></div>` +
+    (isDouble ? `<div class="balloon-count" aria-hidden="true">2</div>` : "");
+
+  el.addEventListener("click",  ()=>showPickerOrOpen({k, svgX, svgY, picks, pin}));
+  el.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); showPickerOrOpen({k, svgX, svgY, picks, pin}); } });
+
+  document.body.appendChild(el);
+  balloonData.push({el, svgX, svgY, k, picks, pin});
+}
+
+// Map TopoJSON is loaded via <script src="assets/countries-110m.js"> (not d3.json).
+// Browsers block fetch/XHR from file:// pages to local files — script tags work everywhere.
+
+function drawMap(world){
+  const feats = topojson.feature(world,world.objects.countries).features;
+  feats.forEach(f=>{
+    f.__key = isoLookup[String(f.id)] ||
+              (PROGRAM[f.properties&&f.properties.name]?f.properties.name:null);
+  });
+
+  // Map <g> — D3 zoom transforms this element
+  mapG = mapSvg.append("g");
+  mapG.selectAll("path").data(feats).join("path")
+    .attr("d",     pathGen)
+    .attr("class", f=>"country"+(f.__key?" served":""))
+    .attr("data-key",f=>f.__key||"")
+    .on("mousemove",  (e,f)=>{ if(f.__key&&inRegion(f.__key)) quickTip(f.__key,e); })
+    .on("mouseleave", hideTip);
+
+  // Manual position overrides: move cards off crowded centroids for visual spacing
+  const OVERRIDES = {
+    "India":  [612, 210], // shift northeast toward Bhutan / Himalayan foothills
+    "Russia": [760, 118], // remote eastern Siberia rather than central Russia
+  };
+
+  // Country centroid stacks
+  const used = new Set();
+  feats.forEach(f=>{
+    if(!f.__key||used.has(f.__key)||!PROGRAM[f.__key]?.stories?.length) return;
+    let [sx,sy]=OVERRIDES[f.__key]||pathGen.centroid(f);
+    if(isNaN(sx)||isNaN(sy)) return;
+    used.add(f.__key);
+    createStack(f.__key,sx,sy);
+  });
+
+  repositionStacks();
+  repositionBalloons();
+}
+
+// ── Draw world map + place stacks ──
+if(typeof d3!=="undefined" && typeof topojson!=="undefined" && typeof PROGRAM!=="undefined" && typeof WORLD_ATLAS!=="undefined"){
+  try { drawMap(WORLD_ATLAS); }
+  catch(err){ showBanner("Map failed to render: "+err); }
+}
+
+// Hover tooltip
+function quickTip(k,e){
+  tip.innerHTML=`<b>${esc(nameOf(k))}</b>`;
+  tip.classList.add("show");
+  const r=mapWrap.getBoundingClientRect();
+  let x=e.clientX-r.left+14, y=e.clientY-r.top+14;
+  if(x+tip.offsetWidth >r.width)  x=e.clientX-r.left-tip.offsetWidth -14;
+  if(y+tip.offsetHeight>r.height) y=e.clientY-r.top -tip.offsetHeight-14;
+  tip.style.left=x+"px"; tip.style.top=y+"px";
+}
+function hideTip(){ tip.classList.remove("show"); }
+
+// ── EXPANDED MODAL ──
+function openModal(k, storyIdx, pinColors){
+  const stories = PROGRAM[k].stories||[];
+  const s       = stories[storyIdx]||stories[0];
+  if(!s) return;
+  const meta   = getStoryMeta(k, storyIdx);
+  const pin    = pinColors||PIN_COLORS[meta.globalIdx % PIN_COLORS.length];
+  const shape  = meta.shape;
+  const parts  = s.by.split(",").map(p=>p.trim());
+  const name   = parts[0];
+  const detail = parts.slice(1).join(", ");
+  const mediaHtml = shape==="shape-sticky" ? "" :
+    `<div class="media"><img src="${esc(s.img)}" alt="${esc(s.cap||name)}"/></div>`;
+
+  popup.dataset.key = k;
+  popup.style.setProperty("--pin",    pin[1]);
+  popup.style.setProperty("--pin-hi", pin[0]);
+
+  popup.innerHTML =
+    `<div class="modal-pin">` +
+    `  <span class="washi ${meta.tape}" aria-hidden="true"></span>` +
+    `  <article class="frame ${shape}">` + cardExtras(shape) +
+    `    <button class="pop-close" id="popClose" aria-label="Close">×</button>` +
+    mediaHtml +
+    `    <div class="mbody">` +
+    `      <div class="loc">${esc(nameOf(k))}</div>` +
+    `      <span class="badge ${s.role}">${s.role==="student"?"Student":"Educator"}</span>` +
+    `      <p class="quote">"${esc(s.q)}"</p>` +
+    `      <div class="divider"></div>` +
+    `      <div class="byname">${esc(name)}</div>` +
+    (detail?`      <p class="bydetail">${esc(detail)}</p>`:"") +
+    `    </div>` +
+    `  </article>` +
+    `</div>`;
+
+  document.getElementById("popClose").onclick = closeModal;
+  backdrop.classList.add("show");
+  popup.classList.add("show");
+
+  const pw = Math.min(272, window.innerWidth*0.88);
+  const ph = 510; const m = 16;
+  popup.style.left = (window.innerWidth/2  - pw/2) + "px";
+  popup.style.top  = Math.max(m, window.innerHeight/2 - ph/2) + "px";
+}
+
+function closeModal(){
+  popup.classList.remove("show");
+  backdrop.classList.remove("show");
+}
+
+// ── Overlap picker: shown when multiple pins are within tap range ──
+const OVERLAP_PX = 44; // screen-pixel radius; pins closer than this trigger the picker
+
+function showPickerOrOpen(entry){
+  const [cx, cy] = svgToViewport(entry.svgX, entry.svgY);
+  const nearby = balloonData.filter(b=>{
+    if(b.k === entry.k || b.el.style.visibility === "hidden") return false;
+    const [bx, by] = svgToViewport(b.svgX, b.svgY);
+    return Math.hypot(bx - cx, by - cy) <= OVERLAP_PX;
+  });
+  if(nearby.length === 0){
+    openModal(entry.k, entry.picks[0].idx, entry.pin);
+  } else {
+    showPicker([entry, ...nearby]);
+  }
+}
+
+function showPicker(entries){
+  const list = document.getElementById("pickerList");
+  list.innerHTML = "";
+  entries.forEach(e=>{
+    const s   = e.picks[0].s;
+    const btn = document.createElement("button");
+    btn.className = "picker-item";
+    btn.innerHTML =
+      `<div class="picker-dot" style="background:${e.pin[1]}"></div>` +
+      `<div><p class="picker-name">${esc(nameOf(e.k))}</p>` +
+      `<p class="picker-by">${esc(s.by.split(",")[0])}</p></div>`;
+    btn.addEventListener("click", ()=>{ closePicker(); openModal(e.k, e.picks[0].idx, e.pin); });
+    list.appendChild(btn);
+  });
+  backdrop.classList.add("show");
+  document.getElementById("pinPicker").classList.add("show");
+}
+
+function closePicker(){
+  document.getElementById("pinPicker").classList.remove("show");
+  backdrop.classList.remove("show");
+}
+
+backdrop.onclick = ()=>{
+  if(document.getElementById("pinPicker").classList.contains("show")) closePicker();
+  else closeModal();
+};
+document.addEventListener("keydown", e=>{
+  if(e.key!=="Escape") return;
+  if(helpPanel.classList.contains("show")) closeHelp();
+  else if(popup.classList.contains("show")) closeModal();
+  else if(document.getElementById("pinPicker").classList.contains("show")) closePicker();
+});
+
+</script>
+</body>
+</html>
