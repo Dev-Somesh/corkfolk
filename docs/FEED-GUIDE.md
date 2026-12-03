@@ -1,3 +1,5 @@
+<img src="../brand/corkfolk-wordmark.svg" alt="Corkfolk" height="40">
+
 # Corkfolk — Content & Media Feed Guide
 
 How to add educator and student stories (photos, quotes, and video) to the Corkfolk **Board** and **Map**.

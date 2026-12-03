@@ -1,3 +1,5 @@
+<p align="center"><img src="brand/corkfolk-logo.svg" alt="Corkfolk: stories, pinned where they happened" width="420"></p>
+
 # Corkfolk
 
 **Stories, pinned where they happened.**
@@ -12,6 +14,7 @@ now growing into its own product.
 | `board.html` | **The Board**: stories hang as cards on a cork board. Board view (pan, zoom, gentle sway) and Grid view; region and role filters; full-story modal with YouTube embed; a Pin/Edit form for previewing a new story (nothing is saved yet). |
 | `map.html` | **The Map**: D3 world map. Pin cards on desktop; balloon pins plus a bottom-sheet picker on touch screens. |
 | `guide.html` | Plain-language guide for people adding stories and media. |
+| `privacy.html`, `terms.html` | Privacy policy and terms of use (drafts, need a human review). |
 
 Status: **design prototype.** All stories, names, places and numbers in `public/stories.js` are
 demo content. Photos are Pexels stock.
@@ -32,15 +35,21 @@ Google Fonts come from CDNs).
 
 ```
 index.html                     landing page
+privacy.html, terms.html       legal pages
+brand/                         logo files (see docs/BRAND.md)
+  source/                      the original logo trace
 board.html                     the Board (inline CSS + JS)
 map.html                       the Map (inline CSS + JS)
 guide.html                     content guide for non-technical teammates
 public/
+  apple-touch-icon.png, og-image.jpg   home-screen icon and link-preview image
   stories.js                   THE data file (global PROGRAM): places, stats, stories
   assets/countries-110m.json   Natural Earth world-atlas TopoJSON
   assets/countries-110m.js     same data wrapped as window.WORLD_ATLAS (works from file://)
 scripts/build-atlas.mjs        regenerate the wrapper: npm run atlas
+scripts/split_logo.py          rebuild brand/ from the logo trace
 docs/FEED-GUIDE.md             developer reference: story fields, Drive/YouTube links, consent checklist
+docs/BRAND.md                  logo, colours, fonts and how to use them
 ```
 
 ## Data
@@ -57,9 +66,14 @@ The data model still reflects where Corkfolk came from (schools: `role` is `educ
    community (not only schools) can run a board.
 2. **Real persistence**: stories saved from the Pin/Edit form (today they live only in the tab).
 3. **Admin portal** for non-technical editors, with a consent step built in (see FEED-GUIDE).
-4. **Own design system**: one set of colour and type tokens across all pages.
+4. **Own design system**: one set of colour and type tokens across all pages (starting point:
+   `docs/BRAND.md`).
 5. Gate the sway and pendulum animations behind `prefers-reduced-motion`.
 6. Vendor D3 and topojson-client (`npm i d3 topojson-client`) and drop the CDN script tags.
 7. Split the inline CSS and JS out of the HTML once the design settles.
-8. **Before launch**: check the name for trademarks in your markets, and register
-   corkfolk.com / corkfolk.app (both were unregistered on 3 Dec 2026).
+8. **Before launch**: check the name and logo for trademarks in your markets, and confirm the
+   logo artwork can be used commercially. corkfolk.com, .org and .online are registered.
+
+## Brand
+
+Logo files, colours, fonts and usage rules are in [docs/BRAND.md](docs/BRAND.md).
