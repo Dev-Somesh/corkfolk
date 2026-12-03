@@ -29,7 +29,9 @@
 
   header { padding:12px 22px; border-bottom:1px solid rgba(255,255,255,.08);
     display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
-  .header-label h1 { font-size:16px; margin:0 0 1px; }
+  .header-label h1 { font-size:16px; margin:0 0 1px; display:flex; align-items:center; gap:8px; }
+  .header-label .map-logo img { display:block; height:24px; width:auto; }
+  .header-label .map-word { font-weight:600; opacity:.85; }
   .header-label p  { font-size:11px; color:var(--muted); margin:0; }
   .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-left:auto; }
   .filters { display:flex; gap:6px; flex-wrap:wrap; }
@@ -415,7 +417,7 @@
   </div>
   <header>
     <div class="header-label">
-      <h1>📌 Corkfolk Map</h1>
+      <h1><a href="./" class="map-logo"><img src="./brand/corkfolk-wordmark-light.svg" alt="Corkfolk" width="95" height="24" /></a><span class="map-word">Map</span></h1>
       <p>Stories pinned where they happened</p>
     </div>
     <div class="header-actions">
@@ -457,13 +459,15 @@
   <button type="button" class="help-close" id="dismissHelp">Got it</button>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
 <script src="stories.js"></script>
 <script src="assets/countries-110m.js"></script>
 <script>
 // Fallback for opening the source HTML straight from the project folder (file://):
 // there the data lives in public/, while built pages (dist/, Netlify) have it alongside.
+if (typeof d3 === "undefined") document.write('<script src="public/vendor/d3.min.js"><\/script>');
+if (typeof topojson === "undefined") document.write('<script src="public/vendor/topojson-client.min.js"><\/script>');
 if (typeof PROGRAM === "undefined") document.write('<script src="public/stories.js"><\/script>');
 if (typeof WORLD_ATLAS === "undefined") document.write('<script src="public/assets/countries-110m.js"><\/script>');
 </script>
@@ -508,7 +512,7 @@ const inRegion = k => activeRegion==="All" || PROGRAM[k].region===activeRegion;
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function showBanner(msg){ const b=document.getElementById("banner"); b.textContent=msg; b.style.display="block"; }
 
-if(typeof d3==="undefined"||typeof topojson==="undefined"){ showBanner("Libraries didn't load — internet connection needed."); }
+if(typeof d3==="undefined"||typeof topojson==="undefined"){ showBanner("Map code didn't load. Check that vendor/d3.min.js is next to this page."); }
 else if(typeof PROGRAM==="undefined"){ showBanner("stories.js not found."); }
 else if(typeof WORLD_ATLAS==="undefined"){ showBanner("assets/countries-110m.js not found — keep it next to this HTML in site/assets/."); }
 if(typeof BOARD!=="undefined"){
@@ -543,9 +547,10 @@ const zoom = d3.zoom()
   });
 mapWrapSel.call(zoom);
 
-document.getElementById("btnZoomIn").onclick    = () => mapWrapSel.transition().duration(300).call(zoom.scaleBy, 1.9);
-document.getElementById("btnZoomOut").onclick   = () => mapWrapSel.transition().duration(300).call(zoom.scaleBy, 1/1.9);
-document.getElementById("btnZoomReset").onclick = () => mapWrapSel.transition().duration(400).call(zoom.transform, d3.zoomIdentity);
+const zoomMs = ms => matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
+document.getElementById("btnZoomIn").onclick    = () => mapWrapSel.transition().duration(zoomMs(300)).call(zoom.scaleBy, 1.9);
+document.getElementById("btnZoomOut").onclick   = () => mapWrapSel.transition().duration(zoomMs(300)).call(zoom.scaleBy, 1/1.9);
+document.getElementById("btnZoomReset").onclick = () => mapWrapSel.transition().duration(zoomMs(400)).call(zoom.transform, d3.zoomIdentity);
 
 const helpBackdrop = document.getElementById("helpBackdrop");
 const helpPanel    = document.getElementById("helpPanel");

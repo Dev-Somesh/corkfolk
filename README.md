@@ -28,8 +28,9 @@ npm run build      # static output in dist/
 npm run preview    # serve dist/
 ```
 
-The pages also open straight from disk (`file://`) if you're online (D3, topojson-client and
-Google Fonts come from CDNs).
+The pages also open straight from disk (`file://`). D3 and topojson-client are bundled in
+`public/vendor/` (refresh with `npm run vendor`); only Google Fonts and the demo photos need a
+connection.
 
 ## Layout
 
@@ -43,11 +44,13 @@ map.html                       the Map (inline CSS + JS)
 guide.html                     content guide for non-technical teammates
 public/
   apple-touch-icon.png, og-image.jpg   home-screen icon and link-preview image
+  vendor/                      D3 and topojson-client browser builds (npm run vendor)
   stories.js                   THE data file (global PROGRAM): places, stats, stories
   assets/countries-110m.json   Natural Earth world-atlas TopoJSON
   assets/countries-110m.js     same data wrapped as window.WORLD_ATLAS (works from file://)
 scripts/build-atlas.mjs        regenerate the wrapper: npm run atlas
 scripts/split_logo.py          rebuild brand/ from the logo trace
+scripts/vendor.mjs             copy D3 and topojson-client into public/vendor/
 docs/FEED-GUIDE.md             developer reference: story fields, Drive/YouTube links, consent checklist
 docs/BRAND.md                  logo, colours, fonts and how to use them
 ```
@@ -69,10 +72,8 @@ The demo uses the school role set because the demo stories are school-themed.
 3. **Admin portal** for non-technical editors, with a consent step built in (see FEED-GUIDE).
 4. **Own design system**: one set of colour and type tokens across all pages (starting point:
    `docs/BRAND.md`).
-5. Gate the sway and pendulum animations behind `prefers-reduced-motion`.
-6. Vendor D3 and topojson-client (`npm i d3 topojson-client`) and drop the CDN script tags.
-7. Split the inline CSS and JS out of the HTML once the design settles.
-8. **Before launch**: check the name and logo for trademarks in your markets, and confirm the
+5. Split the inline CSS and JS out of the HTML once the design settles.
+6. **Before launch**: check the name and logo for trademarks in your markets, and confirm the
    logo artwork can be used commercially. corkfolk.com, .org and .online are registered.
 
 ## Brand

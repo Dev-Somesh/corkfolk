@@ -253,7 +253,7 @@
     50% { transform:rotate(calc(var(--rot,0deg) + var(--swing,2deg))); }
   }
   @media (prefers-reduced-motion:reduce){
-    .frame-wrap { animation:none !important; }
+    .frame-wrap, .frame-wrap.just-pinned .frame { animation:none !important; }
     #boardLayer { transition:none !important; }
     .frame { transition:box-shadow .2s !important; }
   }
@@ -543,13 +543,15 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
 <script src="stories.js"></script>
 <script src="assets/countries-110m.js"></script>
 <script>
 // Fallback for opening the source HTML straight from the project folder (file://):
 // there the data lives in public/, while built pages (dist/, Netlify) have it alongside.
+if (typeof d3 === "undefined") document.write('<script src="public/vendor/d3.min.js"><\/script>');
+if (typeof topojson === "undefined") document.write('<script src="public/vendor/topojson-client.min.js"><\/script>');
 if (typeof PROGRAM === "undefined") document.write('<script src="public/stories.js"><\/script>');
 if (typeof WORLD_ATLAS === "undefined") document.write('<script src="public/assets/countries-110m.js"><\/script>');
 </script>
@@ -1186,7 +1188,7 @@ function flashCard(id){
     if(!wrap) return;
     wrap.classList.add("just-pinned");
     setTimeout(()=>wrap.classList.remove("just-pinned"),2400);
-    if(gridMode) wrap.scrollIntoView({behavior:"smooth",block:"center"});
+    if(gridMode) wrap.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
   });
 }
 
@@ -1241,7 +1243,7 @@ document.getElementById("pmSubmit").onclick=()=>{
 // Background map
 if(typeof d3!=="undefined"&&typeof topojson!=="undefined"){
   // Bundled atlas first (works offline and from file://); CDN only as a fallback.
-  const atlas=window.WORLD_ATLAS?Promise.resolve(window.WORLD_ATLAS):d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json");
+  const atlas=window.WORLD_ATLAS?Promise.resolve(window.WORLD_ATLAS):d3.json("assets/countries-110m.json");
   atlas.then(world=>{
     const feats=topojson.feature(world,world.objects.countries).features;
     d3.select("#mapBg").append("g").selectAll("path").data(feats).join("path").attr("d",d3.geoPath(d3.geoNaturalEarth1().scale(178).translate([480,250])));

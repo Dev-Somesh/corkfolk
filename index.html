@@ -399,12 +399,14 @@
     </div>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <script src="vendor/d3.min.js"></script>
+  <script src="vendor/topojson-client.min.js"></script>
   <script src="stories.js"></script>
   <script src="assets/countries-110m.js"></script>
   <script>
   // Fallback for opening the source HTML straight from the project folder (file://).
+  if (typeof d3 === "undefined") document.write('<script src="public/vendor/d3.min.js"><\/script>');
+  if (typeof topojson === "undefined") document.write('<script src="public/vendor/topojson-client.min.js"><\/script>');
   if (typeof PROGRAM === "undefined") document.write('<script src="public/stories.js"><\/script>');
   if (typeof WORLD_ATLAS === "undefined") document.write('<script src="public/assets/countries-110m.js"><\/script>');
   </script>
