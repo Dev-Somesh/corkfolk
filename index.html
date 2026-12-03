@@ -170,9 +170,21 @@
     .error { color:#c0392b; display:none; margin:0; font-size:.9rem; }
     .error.show { display:block; }
 
-    footer { border-top:1px solid var(--line); }
-    footer .wrap { padding-top:24px; padding-bottom:40px; display:flex; flex-wrap:wrap; gap:8px 24px; justify-content:space-between;
-      font-size:.85rem; color:var(--muted); }
+    /* Site footer (same markup on privacy.html and terms.html) */
+    .site-footer { background:#fff; border-top:1px solid var(--line); font-size:.9rem; color:var(--muted); }
+    .site-footer .cols { display:grid; grid-template-columns:1.4fr 1fr 1fr 1.2fr; gap:28px; padding-top:44px; padding-bottom:32px; }
+    .site-footer h4 { margin:0 0 10px; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--deep); }
+    .site-footer ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+    .site-footer a { color:var(--muted); text-decoration:none; }
+    .site-footer a:hover { color:var(--ocean); text-decoration:underline; }
+    .site-footer .brandline { font-family:Newsreader, Georgia, serif; font-size:20px; color:var(--ink); margin:0 0 2px; }
+    .site-footer .brandline span { color:var(--ocean); }
+    .site-footer .tag { font-family:Caveat, cursive; font-weight:600; font-size:16px; color:var(--ocean); margin:0 0 10px; }
+    .site-footer .bottom { border-top:1px solid var(--line); padding-top:16px; padding-bottom:28px; display:flex; flex-wrap:wrap;
+      gap:6px 20px; justify-content:space-between; font-size:.82rem; }
+    .site-footer .bottom a { color:var(--ocean); font-weight:600; }
+    @media (max-width:760px){ .site-footer .cols { grid-template-columns:1fr 1fr; } }
+    @media (max-width:440px){ .site-footer .cols { grid-template-columns:1fr; } }
 
     @media (max-width: 860px) {
       .hero .wrap, .mapband .wrap { grid-template-columns:1fr; }
@@ -313,7 +325,7 @@
               <textarea name="idea" placeholder="For example: welcome stories from new team members around the world"></textarea>
             </label>
             <button class="cta" type="submit">Request early access</button>
-            <p class="privacy">We'll only use your email to contact you about Corkfolk. We won't share it, and you can ask us to delete it at any time.</p>
+            <p class="privacy">We'll only use your email to contact you about Corkfolk. We won't share it, and you can ask us to delete it at any time. See our <a href="privacy.html">privacy policy</a>.</p>
             <p class="error" id="form-error" role="alert">Sorry, that didn't go through. Please try again in a moment.</p>
           </form>
           <p class="thanks" id="form-thanks" role="status" tabindex="-1">Thank you! You're on the list. We'll be in touch soon.</p>
@@ -322,10 +334,29 @@
     </section>
   </main>
 
-  <footer>
-    <div class="wrap">
-      <span>Corkfolk &middot; in early testing</span>
-      <span><a href="board.html">Board</a> &middot; <a href="map.html">Map</a> &middot; <a href="guide.html">How stories are added</a></span>
+  <footer class="site-footer">
+    <div class="wrap cols">
+      <div>
+        <p class="brandline">Cork<span>folk</span></p>
+        <p class="tag">stories pinned where they happened</p>
+        <p style="margin:0">An independent project, in early testing.</p>
+      </div>
+      <div>
+        <h4>Explore</h4>
+        <ul><li><a href="board.html">Demo board</a></li><li><a href="map.html">Demo map</a></li><li><a href="guide.html">How stories are added</a></li><li><a href="./#early">Early access</a></li></ul>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <ul><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of use</a></li></ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul><li><a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a></li><li><a href="mailto:hello@someshbhardwaj.dev">hello@someshbhardwaj.dev</a></li></ul>
+      </div>
+    </div>
+    <div class="wrap bottom">
+      <span>&copy; 2026 Corkfolk</span>
+      <span>Designed and built by <a href="https://someshbhardwaj.dev" target="_blank" rel="noopener">Somesh Bhardwaj</a></span>
     </div>
   </footer>
 

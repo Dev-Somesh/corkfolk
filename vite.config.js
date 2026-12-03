@@ -13,6 +13,8 @@ export default defineConfig({
         board: resolve(__dirname, 'board.html'),
         guide: resolve(__dirname, 'guide.html'),
         map: resolve(__dirname, 'map.html'),
+        privacy: resolve(__dirname, 'privacy.html'),
+        terms: resolve(__dirname, 'terms.html'),
       },
     },
   },
