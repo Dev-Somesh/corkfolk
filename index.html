@@ -175,6 +175,8 @@
     input:focus, select:focus, textarea:focus { outline:none; border-color:var(--ocean); background:#fff; }
     textarea { min-height:90px; resize:vertical; }
     .hidden { position:absolute; left:-9999px; }
+    form .row2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    @media (max-width:560px){ form .row2 { grid-template-columns:1fr; } }
     form .cta { justify-self:start; padding:12px 22px; font-size:15px; }
     .privacy { font-size:.82rem; color:var(--muted); margin:0; }
     .thanks { display:none; font-family:Caveat, cursive; font-weight:600; font-size:26px; color:var(--deep); margin:0; }
@@ -324,7 +326,7 @@
               <input type="text" name="name" autocomplete="name" />
             </label>
             <label>Who would the board be for?
-              <select name="audience" required>
+              <select name="audience" id="ea-audience" required>
                 <option value="">Choose one</option>
                 <option>A team or company</option>
                 <option>A community or club</option>
@@ -335,6 +337,30 @@
                 <option>Something else</option>
               </select>
             </label>
+            <label><span>Who would share the stories? <span class="opt">(optional)</span></span>
+              <input type="text" name="roles" id="ea-roles" placeholder="For example: colleagues, customers, partners" />
+            </label>
+            <div class="row2">
+              <label><span>Roughly how many stories? <span class="opt">(optional)</span></span>
+                <select name="size">
+                  <option value="">Choose one</option>
+                  <option>Fewer than 20</option>
+                  <option>20 to 100</option>
+                  <option>100 to 500</option>
+                  <option>More than 500</option>
+                  <option>Not sure yet</option>
+                </select>
+              </label>
+              <label><span>When would you use it? <span class="opt">(optional)</span></span>
+                <select name="timing">
+                  <option value="">Choose one</option>
+                  <option>Right away</option>
+                  <option>In the next few months</option>
+                  <option>Later this year</option>
+                  <option>Just curious for now</option>
+                </select>
+              </label>
+            </div>
             <label><span>What stories would you pin? <span class="opt">(optional)</span></span>
               <textarea name="idea" placeholder="For example: welcome stories from new team members around the world"></textarea>
             </label>
@@ -416,6 +442,22 @@
         .attr("cx", function (f) { return path.centroid(f)[0]; })
         .attr("cy", function (f) { return path.centroid(f)[1]; });
       if (names.length) document.getElementById("mapStat").textContent = stories + " demo stories from " + names.length + " countries";
+    })();
+
+    // Early-access form: suggest example roles that fit the chosen audience.
+    (function () {
+      var hints = {
+        "A team or company": "colleagues, customers, partners",
+        "A community or club": "members, volunteers, neighbours",
+        "Family or friends": "grandparents, parents, kids",
+        "An event or festival": "guests, speakers, organisers",
+        "A nonprofit": "volunteers, people you support, donors",
+        "A school or class": "teachers, students, parents"
+      };
+      var sel = document.getElementById("ea-audience"), roles = document.getElementById("ea-roles");
+      sel.addEventListener("change", function () {
+        roles.placeholder = "For example: " + (hints[sel.value] || "the people whose stories you'd collect");
+      });
     })();
 
     // Early-access form: submit to Netlify Forms without leaving the page.
