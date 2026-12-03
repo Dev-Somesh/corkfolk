@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Corkfolk: stories, pinned where they happened</title>
+  <link rel="icon" type="image/svg+xml" href="./brand/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta property="og:title" content="Corkfolk: stories, pinned where they happened" />
+  <meta property="og:description" content="A living cork board and world map of your people's stories." />
+  <meta property="og:image" content="https://corkfolk.com/og-image.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="description" content="Corkfolk turns your people's stories into a living cork board and a world map. For teams, communities, families, events and anyone with stories worth keeping." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -201,12 +207,14 @@
       html { scroll-behavior:auto; }
       .frame-wrap { animation:none; transform:rotate(var(--rot,0deg)); }
     }
+    .logo img { display:block; height:34px; width:auto; }
+    .site-footer .footer-logo { display:block; width:220px; height:auto; margin:0 0 12px -4px; }
   </style>
 </head>
 <body>
   <header class="top">
     <div class="wrap">
-      <a class="logo" href="./"><b>Cork<span>folk</span></b><small>stories pinned where they happened</small></a>
+      <a class="logo" href="./"><img src="./brand/corkfolk-wordmark.svg" alt="Corkfolk" width="134" height="34" /></a>
       <nav class="links">
         <a class="chip" href="board.html">Board</a>
         <a class="chip" href="map.html">Map</a>
@@ -337,8 +345,7 @@
   <footer class="site-footer">
     <div class="wrap cols">
       <div>
-        <p class="brandline">Cork<span>folk</span></p>
-        <p class="tag">stories pinned where they happened</p>
+        <img class="footer-logo" src="./brand/corkfolk-logo.svg" alt="Corkfolk: stories, pinned where they happened" width="220" height="92" loading="lazy" />
         <p style="margin:0">An independent project, in early testing.</p>
       </div>
       <div>

@@ -25,3 +25,7 @@ Read `README.md` first.
   Map (indigo): background `#343A6E`, map panel `#424A7E`, countries `#6C76A4` / stroke `#383F6E`,
   active green `#82C79A` (hover `#A8DDB9`, dim `#5D8A70`). Fonts: Newsreader, Inter, Caveat.
 - **This is a standalone product.** Don't brand it with, or link it to, any other organisation.
+- **Logo:** artwork lives in `brand/` (wordmark for headers, `-light` variant for dark backgrounds,
+  full `corkfolk-logo.svg` with tagline, `favicon.svg` is the cork "o"). Regenerate from the trace
+  with `scripts/split_logo.py`; don't hand-edit the path data. `public/` holds `apple-touch-icon.png`
+  and `og-image.jpg`.
