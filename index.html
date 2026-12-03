@@ -8,241 +8,394 @@
   <meta name="description" content="Corkfolk turns your people's stories into a living cork board and a world map. For teams, communities, families, events and anyone with stories worth keeping." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Newsreader:ital,wght@0,500;1,500&family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;600;700&family=Newsreader:ital,wght@0,500;1,500&display=swap" rel="stylesheet" />
   <style>
-    :root { --cork:#c89b6d; --cork-deep:#8a6440; --ink:#2b2420; --muted:#5a4d44; --paper:#fbf7f0; --pin:#d8463b; --line:#e6dccd; }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    /* Palette shared with board.html (light) and map.html (indigo band) */
+    :root {
+      --paper:#FCFAF5; --teal:#2AA7B0; --ocean:#0E7490; --deep:#0B4A5E; --green:#4E9F7E;
+      --ink:#1E2A30; --muted:#6b7a82; --line:rgba(11,74,94,.1); --cork:#EAE1D1;
+      --marker-yellow:#fff4b8; --marker-coral:#ffc9ad; --marker-mint:#c8f0e4; --marker-sky:#cce9ff;
+      --washi-pink:rgba(255,190,200,.55); --washi-teal:rgba(42,167,176,.35); --washi-gold:rgba(255,220,130,.6);
+      --map-bg:#343A6E; --country:#6C76A4; --country-stroke:#383F6E; --served:#82C79A; --map-text:#eef0f8; --map-muted:#b9bbd6;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
     body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 Inter, system-ui, sans-serif; }
-    a { color:var(--cork-deep); }
-    .wrap { max-width:960px; margin:0 auto; padding:0 24px; }
-    header.top { display:flex; align-items:center; justify-content:space-between; padding:20px 0; }
-    .brand { font-family:Caveat, cursive; font-size:1.8rem; color:var(--cork-deep); text-decoration:none; }
-    .top nav a { margin-left:20px; text-decoration:none; color:var(--muted); font-size:.95rem; }
-    .top nav a:hover { color:var(--ink); }
+    a { color:var(--ocean); }
+    .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+    .caveat { font-family:Caveat, cursive; font-weight:600; }
 
-    /* Hero */
-    .hero { display:grid; grid-template-columns:1.1fr .9fr; gap:48px; align-items:center; padding:48px 0 72px; }
-    h1 { font-family:Newsreader, Georgia, serif; font-weight:500; font-size:clamp(2.4rem, 5vw, 3.6rem); line-height:1.05; margin:0 0 16px; }
-    h1 em { color:var(--cork-deep); }
-    .lede { font-size:1.15rem; color:var(--muted); margin:0 0 28px; max-width:34em; }
-    .ctas { display:flex; flex-wrap:wrap; gap:12px; }
-    .btn { display:inline-block; padding:12px 20px; border-radius:999px; font-weight:600; text-decoration:none; border:2px solid var(--ink); }
-    .btn.primary { background:var(--ink); color:var(--paper); }
-    .btn.ghost { color:var(--ink); }
-    .btn:hover, .btn:focus-visible { transform:translateY(-1px); }
+    /* Header: same treatment as the Board's */
+    header.top { position:sticky; top:0; z-index:20; background:rgba(255,255,255,.92); backdrop-filter:blur(8px);
+      border-bottom:1px solid var(--line); }
+    header.top .wrap { display:flex; align-items:center; gap:16px; padding-top:12px; padding-bottom:12px; }
+    .logo { text-decoration:none; color:var(--ink); }
+    .logo b { font-family:Newsreader, Georgia, serif; font-weight:500; font-size:22px; }
+    .logo b span { color:var(--ocean); position:relative; }
+    .logo b span::after { content:""; position:absolute; left:-2px; right:-2px; bottom:2px; height:7px; z-index:-1;
+      background:linear-gradient(90deg,var(--marker-mint),var(--marker-sky)); opacity:.6; border-radius:2px; transform:rotate(-1deg); }
+    .logo small { display:block; font-family:Caveat, cursive; font-weight:600; font-size:15px; color:var(--ocean); line-height:1; }
+    nav.links { margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .chip { border:1.5px solid var(--line); background:#fff; color:var(--ink); padding:6px 14px; border-radius:999px;
+      font-size:13px; text-decoration:none; transition:border-color .15s; }
+    .chip:hover { border-color:var(--teal); }
+    .cta { display:inline-block; background:var(--ocean); color:#fff; border:none; padding:10px 18px; border-radius:10px;
+      font:600 14px Inter, sans-serif; text-decoration:none; cursor:pointer; box-shadow:0 4px 12px rgba(14,116,144,.25); }
+    .cta:hover { background:var(--deep); }
+    .cta.small { padding:7px 14px; font-size:13px; }
+    .ghost { display:inline-block; padding:9px 16px; border-radius:10px; border:1.5px solid var(--line); background:#fff;
+      color:var(--deep); font-weight:600; font-size:14px; text-decoration:none; }
+    .ghost:hover { border-color:var(--teal); }
 
-    /* Mini cork board illustration */
-    .board { position:relative; aspect-ratio:4/3; border-radius:10px; padding:18px;
-             background:
-               radial-gradient(circle at 20% 30%, rgba(0,0,0,.06) 1px, transparent 2px) 0 0/9px 9px,
-               radial-gradient(circle at 70% 60%, rgba(255,255,255,.12) 1px, transparent 2px) 0 0/13px 13px,
-               var(--cork);
-             box-shadow: inset 0 0 0 10px #6f4f33, inset 0 0 30px rgba(0,0,0,.25), 0 18px 40px rgba(80,55,30,.25); }
-    .note { position:absolute; background:#fff; padding:12px 14px; width:44%; font-size:.8rem; line-height:1.35;
-            box-shadow:0 4px 10px rgba(0,0,0,.18); }
-    .note::before { content:""; position:absolute; top:-6px; left:50%; width:12px; height:12px; margin-left:-6px; border-radius:50%;
-                    background:var(--pin); box-shadow:inset -2px -2px 0 rgba(0,0,0,.2), 0 2px 3px rgba(0,0,0,.25); }
-    .note b { display:block; font-family:Caveat, cursive; font-size:1.15rem; font-weight:600; margin-bottom:2px; }
-    .note.n1 { top:12%; left:7%; transform:rotate(-3deg); }
-    .note.n2 { top:9%; right:7%; transform:rotate(2.5deg); background:#fff8d8; }
-    .note.n3 { bottom:11%; left:16%; transform:rotate(1.5deg); background:#e9f3ff; }
-    .note.n4 { bottom:15%; right:6%; width:30%; transform:rotate(-2deg); text-align:center; }
-    .note.n4::before { background:#3b7dd8; }
+    /* Hero: a slice of the Board */
+    .hero { position:relative; overflow:hidden;
+      background:
+        radial-gradient(ellipse 80% 50% at 15% 20%, rgba(78,159,126,.07), transparent 50%),
+        radial-gradient(ellipse 60% 40% at 85% 75%, rgba(42,167,176,.06), transparent 45%),
+        linear-gradient(165deg, #ebe3d5 0%, var(--cork) 40%, #f2ebe2 100%); }
+    .hero svg.mapbg { position:absolute; inset:0; width:100%; height:100%; opacity:.42; pointer-events:none; }
+    .hero svg.mapbg path { fill:#b8d4e0; stroke:rgba(11,74,94,.12); stroke-width:.75px; }
+    .hero .wrap { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:32px; align-items:center; padding-top:56px; padding-bottom:72px; }
+    .hero-copy { background:rgba(255,255,255,.88); border-radius:14px; padding:32px; box-shadow:0 8px 28px rgba(11,74,94,.12);
+      border:1px solid var(--line); position:relative; }
+    h1 { font-family:Newsreader, Georgia, serif; font-weight:500; font-size:clamp(2.2rem, 4.6vw, 3.3rem); line-height:1.06; margin:0 0 14px; color:var(--ink); }
+    h1 em { color:var(--ocean); }
+    .lede { font-size:1.08rem; color:#3d4d55; margin:0 0 24px; }
+    .ctas { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .scribble { font-family:Caveat, cursive; font-weight:600; font-size:17px; color:var(--muted); margin-top:16px; }
 
-    section { padding:64px 0; border-top:1px solid var(--line); }
-    h2 { font-family:Newsreader, Georgia, serif; font-weight:500; font-size:2rem; line-height:1.15; margin:0 0 12px; }
-    .sub { color:var(--muted); margin:0 0 32px; max-width:40em; }
+    /* Pinned cards (shapes borrowed from the Board) */
+    .pins { position:relative; height:440px; }
+    .frame-wrap { position:absolute; width:200px; transform-origin:50% 0;
+      animation:pendulum var(--dur,4.4s) ease-in-out infinite; animation-delay:var(--delay,0s); }
+    .frame-wrap::after { content:""; position:absolute; top:-22px; left:50%; width:11px; height:11px; border-radius:50%; z-index:2;
+      background:radial-gradient(circle at 32% 28%, var(--pin-hi,#ff8a8a), var(--pin,#E2553F));
+      box-shadow:0 2px 3px rgba(11,74,94,.28), inset 0 -2px 0 rgba(0,0,0,.12); transform:translateX(-50%); }
+    .frame-wrap::before { content:""; position:absolute; top:-14px; left:50%; width:2px; height:14px; z-index:1;
+      background:linear-gradient(to top, rgba(80,60,40,.35), rgba(80,60,40,.12)); transform:translateX(-50%); }
+    @keyframes pendulum {
+      0%,100% { transform:rotate(calc(var(--rot,0deg) - var(--swing,1.6deg))); }
+      50% { transform:rotate(calc(var(--rot,0deg) + var(--swing,1.6deg))); }
+    }
+    .frame { position:relative; background:#fff; box-shadow:0 8px 28px rgba(11,74,94,.12); border:1px solid var(--line); overflow:hidden; }
+    .frame .media { aspect-ratio:4/3; overflow:hidden; background:#e8eef1; }
+    .frame .media img { width:100%; height:100%; object-fit:cover; display:block; }
+    .frame .body { padding:10px 12px 12px; }
+    .frame.polaroid { border-radius:4px; padding:9px 9px 12px; border-color:#e0e4ea; }
+    .frame.polaroid .body { padding:9px 3px 0; }
+    .frame.postcard { border-color:#c5d5de; border-radius:2px; box-shadow:3px 4px 0 rgba(11,74,94,.07), 0 8px 24px rgba(11,74,94,.1); }
+    .frame.postcard::before { content:""; position:absolute; left:0; top:0; bottom:0; width:12px; z-index:1; opacity:.75;
+      background:repeating-linear-gradient(180deg,#E2553F 0,#E2553F 6px,#fff 6px,#fff 10px,#3b82c4 10px,#3b82c4 16px,#fff 16px,#fff 20px); }
+    .frame.postcard .media, .frame.postcard .body { margin-left:12px; }
+    .frame.sticky { border:none; background:var(--marker-yellow); box-shadow:2px 4px 0 rgba(11,74,94,.08), 0 10px 24px rgba(11,74,94,.1); }
+    .frame.sticky .body { padding:16px 14px 18px; }
+    .frame.sticky .quote { font-family:Caveat, cursive; font-style:normal; font-size:20px; font-weight:600; line-height:1.2; }
+    .frame.ticket { border:2px dashed rgba(11,74,94,.28); border-radius:3px; background:linear-gradient(180deg,#fffef2,#fff);
+      clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px); }
+    .frame.ticket .body { padding:16px 14px; }
+    .badge { display:inline-block; font-family:Caveat, cursive; font-size:14px; font-weight:600; padding:0 9px 2px; border-radius:4px;
+      margin-bottom:4px; transform:rotate(-1.5deg); box-shadow:0 1px 0 rgba(0,0,0,.06); }
+    .badge.sky { background:var(--marker-sky); color:#1a5f8a; }
+    .badge.mint { background:var(--marker-mint); color:#1f6b4a; }
+    .badge.coral { background:var(--marker-coral); color:#8a3d1a; }
+    .frame .quote { font-family:Newsreader, Georgia, serif; font-style:italic; font-size:14px; line-height:1.35; color:var(--deep); margin:0 0 4px; }
+    .frame .by { font-size:11px; color:var(--muted); font-weight:600; }
+    .washi { position:absolute; z-index:4; height:16px; width:54px; opacity:.78; mix-blend-mode:multiply; box-shadow:0 1px 2px rgba(0,0,0,.06); }
+    .washi.t0 { top:-7px; left:14px; transform:rotate(-7deg); background:var(--washi-gold); }
+    .washi.t1 { top:-6px; right:12px; transform:rotate(9deg); background:var(--washi-teal); }
+    .washi.t2 { top:-7px; left:50%; margin-left:-27px; transform:rotate(-3deg); background:var(--washi-pink); }
 
-    .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
-    .tile { background:#fff; border-radius:8px; padding:20px; box-shadow:0 1px 2px rgba(0,0,0,.05), 0 6px 18px rgba(80,55,30,.07); }
-    .tile h3 { margin:0 0 6px; font-size:1.05rem; }
-    .tile p { margin:0; color:var(--muted); font-size:.95rem; }
+    /* Sections */
+    section { padding:72px 0; }
+    h2 { font-family:Newsreader, Georgia, serif; font-weight:500; font-size:clamp(1.8rem, 3.4vw, 2.3rem); line-height:1.15; margin:0 0 8px; }
+    h2 span { color:var(--ocean); }
+    .sub { color:var(--muted); margin:0 0 40px; max-width:42em; }
 
-    ol.steps { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; counter-reset:s; }
-    ol.steps li { counter-increment:s; }
-    ol.steps li::before { content:counter(s); display:inline-grid; place-items:center; width:36px; height:36px; border-radius:50%;
-                          background:var(--pin); color:#fff; font-weight:600; margin-bottom:10px; }
-    ol.steps h3 { margin:0 0 6px; font-size:1.05rem; }
-    ol.steps p { margin:0; color:var(--muted); font-size:.95rem; }
+    /* Who it's for: sticky notes */
+    .notes { display:grid; grid-template-columns:repeat(3, 1fr); gap:34px 24px; }
+    .note { position:relative; padding:22px 20px 20px; box-shadow:2px 4px 0 rgba(11,74,94,.08), 0 10px 24px rgba(11,74,94,.08); }
+    .note::after { content:""; position:absolute; top:-6px; left:50%; width:12px; height:12px; margin-left:-6px; border-radius:50%;
+      background:radial-gradient(circle at 32% 28%, var(--pin-hi,#ff8a8a), var(--pin,#E2553F)); box-shadow:0 2px 3px rgba(11,74,94,.28); }
+    .note h3 { margin:0 0 4px; font-family:Caveat, cursive; font-weight:600; font-size:24px; line-height:1.1; color:var(--deep); }
+    .note p { margin:0; color:#3d4d55; font-size:.95rem; }
+    .note:nth-child(6n+1) { background:var(--marker-yellow); transform:rotate(-1.2deg); }
+    .note:nth-child(6n+2) { background:var(--marker-sky); transform:rotate(.8deg); --pin:#1c6fb8; --pin-hi:#7fb6ea; }
+    .note:nth-child(6n+3) { background:var(--marker-mint); transform:rotate(-.6deg); --pin:#2a7d47; --pin-hi:#86d3a0; }
+    .note:nth-child(6n+4) { background:var(--marker-coral); transform:rotate(1deg); --pin:#c25a14; --pin-hi:#f4a66b; }
+    .note:nth-child(6n+5) { background:#fff; transform:rotate(-.9deg); --pin:#8e44ad; --pin-hi:#c79be0; }
+    .note:nth-child(6n+6) { background:var(--marker-yellow); transform:rotate(.7deg); --pin:#2AA7B0; --pin-hi:#8fe3ec; }
 
-    a.demo { position:relative; display:block; padding:24px 24px 24px 56px; border-radius:8px; background:#fff;
-             box-shadow:0 1px 2px rgba(0,0,0,.06), 0 6px 18px rgba(80,55,30,.08);
-             text-decoration:none; color:inherit; transition:transform .2s, box-shadow .2s; }
-    a.demo::before { content:""; position:absolute; left:22px; top:30px; width:14px; height:14px; border-radius:50%;
-             background:var(--pin); box-shadow:inset -2px -2px 0 rgba(0,0,0,.18); }
-    a.demo:hover, a.demo:focus-visible { transform:rotate(-.4deg) translateY(-2px); box-shadow:0 2px 4px rgba(0,0,0,.08), 0 10px 26px rgba(80,55,30,.14); }
-    a.demo h3 { font-family:Newsreader, Georgia, serif; font-weight:500; font-size:1.35rem; margin:0 0 4px; }
-    a.demo p { margin:0; color:var(--muted); }
-    .demos { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-    .note-small { font-size:.875rem; color:#8a7d72; margin-top:16px; }
+    /* How it works: polaroid-style cards with tape */
+    .how { background:#fff; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+    .steps { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(3, 1fr); gap:28px; }
+    .steps li { position:relative; background:var(--paper); border:1px solid #e0e4ea; border-radius:4px; padding:26px 22px 22px;
+      box-shadow:0 8px 28px rgba(11,74,94,.08); }
+    .steps .num { font-family:Caveat, cursive; font-weight:600; font-size:44px; line-height:1; color:var(--teal); }
+    .steps h3 { margin:6px 0 6px; font-size:1.05rem; color:var(--deep); }
+    .steps p { margin:0; color:var(--muted); font-size:.95rem; }
 
-    /* Early access form */
-    #early { background:#fff; border-radius:12px; padding:40px; margin:0 0 64px; border-top:none;
-             box-shadow:0 1px 2px rgba(0,0,0,.05), 0 10px 30px rgba(80,55,30,.1); }
-    form { display:grid; gap:16px; max-width:560px; }
-    label { display:grid; gap:6px; font-weight:600; font-size:.95rem; }
-    label span.opt { font-weight:400; color:#8a7d72; }
-    input, select, textarea { font:inherit; padding:11px 12px; border:1px solid #d6c8b5; border-radius:8px; background:var(--paper); color:var(--ink); }
-    input:focus, select:focus, textarea:focus { outline:2px solid var(--cork-deep); outline-offset:1px; }
+    /* Map band: same indigo world as map.html */
+    .mapband { background:var(--map-bg); color:var(--map-text); position:relative; overflow:hidden; }
+    .mapband .wrap { display:grid; grid-template-columns:.8fr 1.2fr; gap:32px; align-items:center; }
+    .mapband h2 span { color:var(--served); }
+    .mapband .sub { color:var(--map-muted); margin-bottom:24px; }
+    .mapband .stat { font-family:Caveat, cursive; font-weight:600; font-size:22px; color:var(--served); margin:0 0 20px; }
+    .mapband .btn-map { display:inline-block; background:var(--served); color:#12331e; font-weight:700; font-size:14px;
+      padding:10px 18px; border-radius:999px; text-decoration:none; }
+    .mapband .btn-map:hover { background:#A8DDB9; }
+    .mapband .demo-note { font-size:.8rem; color:var(--map-muted); margin-top:14px; }
+    .mapframe { background:#424A7E; border-radius:14px; padding:8px; box-shadow:0 18px 40px rgba(0,0,0,.25); }
+    .mapframe svg { display:block; width:100%; height:auto; }
+    .mapframe .country { fill:var(--country); stroke:var(--country-stroke); stroke-width:.5px; }
+    .mapframe .country.served { fill:var(--served); }
+    .mapframe circle { fill:#ff6b6b; stroke:#fff; stroke-width:1.2px; }
+
+    /* Early access */
+    #early .card { position:relative; max-width:640px; margin:0 auto; background:#fff; border:1px solid var(--line); border-radius:14px;
+      padding:40px; box-shadow:0 12px 36px rgba(11,74,94,.12); }
+    #early .card .washi { width:80px; height:20px; }
+    #early h2 { text-align:left; }
+    form { display:grid; gap:16px; }
+    label { display:grid; gap:6px; font-weight:600; font-size:.92rem; color:var(--deep); }
+    .opt { font-weight:400; color:var(--muted); }
+    input, select, textarea { font:inherit; font-weight:400; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px;
+      background:var(--paper); color:var(--ink); }
+    input:focus, select:focus, textarea:focus { outline:none; border-color:var(--ocean); background:#fff; }
     textarea { min-height:90px; resize:vertical; }
     .hidden { position:absolute; left:-9999px; }
-    form button { justify-self:start; cursor:pointer; font:inherit; }
-    .privacy { font-size:.85rem; color:#8a7d72; margin:0; }
-    .thanks { display:none; font-size:1.1rem; }
+    form .cta { justify-self:start; padding:12px 22px; font-size:15px; }
+    .privacy { font-size:.82rem; color:var(--muted); margin:0; }
+    .thanks { display:none; font-family:Caveat, cursive; font-weight:600; font-size:26px; color:var(--deep); margin:0; }
     .thanks.show { display:block; }
-    .error { color:var(--pin); display:none; margin:0; }
+    .error { color:#c0392b; display:none; margin:0; font-size:.9rem; }
     .error.show { display:block; }
 
-    footer { padding:32px 0 48px; font-size:.875rem; color:#8a7d72; display:flex; flex-wrap:wrap; gap:8px 24px; justify-content:space-between; }
+    footer { border-top:1px solid var(--line); }
+    footer .wrap { padding-top:24px; padding-bottom:40px; display:flex; flex-wrap:wrap; gap:8px 24px; justify-content:space-between;
+      font-size:.85rem; color:var(--muted); }
 
-    @media (max-width: 760px) {
-      .hero { grid-template-columns:1fr; padding-top:24px; }
-      .grid, ol.steps, .demos { grid-template-columns:1fr; }
-      .top nav a.hide-sm { display:none; }
-      #early { padding:24px; }
+    @media (max-width: 860px) {
+      .hero .wrap, .mapband .wrap { grid-template-columns:1fr; }
+      .pins { height:380px; max-width:440px; margin:0 auto; width:100%; }
+      .notes, .steps { grid-template-columns:1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      nav.links .chip { display:none; }
+      .hero-copy, #early .card { padding:24px; }
+      .notes, .steps { grid-template-columns:1fr; }
+      .pins { transform:scale(.86); transform-origin:50% 0; height:340px; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior:auto; }
-      a.demo, .btn { transition:none; }
-      a.demo:hover, a.demo:focus-visible, .btn:hover, .btn:focus-visible { transform:none; }
+      .frame-wrap { animation:none; transform:rotate(var(--rot,0deg)); }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="top">
-      <a class="brand" href="/">Corkfolk</a>
-      <nav>
-        <a class="hide-sm" href="#how">How it works</a>
-        <a class="hide-sm" href="#demo">Demo</a>
-        <a href="#early">Early access</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="logo" href="./"><b>Cork<span>folk</span></b><small>stories pinned where they happened</small></a>
+      <nav class="links">
+        <a class="chip" href="board.html">Board</a>
+        <a class="chip" href="map.html">Map</a>
+        <a class="cta small" href="#early">Get early access</a>
       </nav>
-    </header>
+    </div>
+  </header>
 
-    <main>
-      <div class="hero">
-        <div>
+  <main>
+    <div class="hero">
+      <svg class="mapbg" id="heroMap" aria-hidden="true"></svg>
+      <div class="wrap">
+        <div class="hero-copy">
           <h1>Stories, pinned <em>where they happened.</em></h1>
           <p class="lede">Corkfolk turns the stories of your people into a living cork board and a world map. Photos, quotes and short videos, each pinned to the place it comes from.</p>
           <div class="ctas">
-            <a class="btn primary" href="#early">Get early access</a>
-            <a class="btn ghost" href="board.html">See a demo board</a>
+            <a class="cta" href="#early">Get early access</a>
+            <a class="ghost" href="board.html">See a demo board &rarr;</a>
+          </div>
+          <p class="scribble">for teams, families, communities, events&hellip; anyone with stories worth keeping</p>
+        </div>
+
+        <div class="pins" aria-hidden="true">
+          <div class="frame-wrap" style="left:4%;top:28px;--rot:-3deg;--dur:4.6s;--delay:-1s">
+            <div class="frame polaroid"><span class="washi t0"></span>
+              <div class="media"><img src="https://images.pexels.com/photos/1267694/pexels-photo-1267694.jpeg?auto=compress&cs=tinysrgb&w=400&h=300&fit=crop" alt="" loading="eager" /></div>
+              <div class="body"><span class="badge mint">Community</span><p class="quote">"Every Saturday, the whole street shows up."</p><div class="by">Rui, coach &middot; Lisbon</div></div>
+            </div>
+          </div>
+          <div class="frame-wrap" style="left:52%;top:18px;width:180px;--rot:3deg;--dur:5.1s;--delay:-2.4s;--pin:#1c6fb8;--pin-hi:#7fb6ea">
+            <div class="frame sticky"><div class="body"><p class="quote">"Same recipe, four generations."</p><div class="by">Grandma Ada's kitchen</div></div></div>
+          </div>
+          <div class="frame-wrap" style="left:2%;top:305px;width:190px;--rot:2deg;--dur:4.2s;--delay:-.6s;--pin:#2a7d47;--pin-hi:#86d3a0">
+            <div class="frame ticket"><div class="body"><span class="badge coral">Festival</span><p class="quote">"Came for one night. Stayed all weekend."</p><div class="by">Sam &middot; Edinburgh</div></div></div>
+          </div>
+          <div class="frame-wrap" style="left:58%;top:200px;width:190px;--rot:-2deg;--dur:4.9s;--delay:-3s;--pin:#c25a14;--pin-hi:#f4a66b">
+            <div class="frame postcard"><span class="washi t1"></span>
+              <div class="media"><img src="https://images.pexels.com/photos/1128317/pexels-photo-1128317.jpeg?auto=compress&cs=tinysrgb&w=400&h=300&fit=crop" alt="" loading="eager" /></div>
+              <div class="body"><span class="badge sky">Team</span><p class="quote">"Our first offsite. Rain and all."</p><div class="by">Priya &middot; Bengaluru</div></div>
+            </div>
           </div>
         </div>
-        <div class="board" aria-hidden="true">
-          <div class="note n1"><b>First day</b>"I didn't know anyone. By lunch I had three new friends."</div>
-          <div class="note n2"><b>Lisbon</b>The trip where everything went wrong, and it was perfect.</div>
-          <div class="note n3"><b>Grandma's kitchen</b>Same recipe, four generations.</div>
-          <div class="note n4"><b>12</b>countries</div>
+      </div>
+    </div>
+
+    <section id="who">
+      <div class="wrap">
+        <h2>For anyone with <span>stories worth keeping</span></h2>
+        <p class="sub">Start from a template or answer a few questions, and Corkfolk sets up a board that fits your group.</p>
+        <div class="notes">
+          <div class="note"><h3>Teams and companies</h3><p>Welcome boards, farewells, milestones, and the people behind the work.</p></div>
+          <div class="note"><h3>Communities and clubs</h3><p>Members' stories, from the first meeting to the latest gathering.</p></div>
+          <div class="note"><h3>Families and friends</h3><p>Reunions, birthdays, travels and memories, all on one wall.</p></div>
+          <div class="note"><h3>Events and festivals</h3><p>Voices from everyone who came, and where they came from.</p></div>
+          <div class="note"><h3>Nonprofits</h3><p>Show the people and places your work reaches.</p></div>
+          <div class="note"><h3>Schools and classes</h3><p>Students' and teachers' stories, from one classroom to many.</p></div>
         </div>
       </div>
+    </section>
 
-      <section id="who">
-        <h2>For anyone with stories worth keeping</h2>
-        <p class="sub">Start from a template or answer a few questions, and Corkfolk sets up a board that fits your group.</p>
-        <div class="grid">
-          <div class="tile"><h3>Teams and companies</h3><p>Welcome boards, farewells, milestones, and the people behind the work.</p></div>
-          <div class="tile"><h3>Communities and clubs</h3><p>Members' stories, from first meeting to the latest gathering.</p></div>
-          <div class="tile"><h3>Families and friends</h3><p>Reunions, birthdays, travels and memories, all on one wall.</p></div>
-          <div class="tile"><h3>Events and festivals</h3><p>Voices from everyone who came, and where they came from.</p></div>
-          <div class="tile"><h3>Nonprofits</h3><p>Show the people and places your work reaches.</p></div>
-          <div class="tile"><h3>Schools and classes</h3><p>Students' and teachers' stories, from one classroom to many.</p></div>
-        </div>
-      </section>
-
-      <section id="how">
-        <h2>How it works</h2>
+    <section class="how" id="how">
+      <div class="wrap">
+        <h2>How it <span>works</span></h2>
         <p class="sub">No design skills needed.</p>
         <ol class="steps">
-          <li><h3>Pick your style</h3><p>Choose a theme or template, or answer a short questionnaire about your group.</p></li>
-          <li><h3>Pin your stories</h3><p>Add a photo, a quote or a video link, and the place it happened.</p></li>
-          <li><h3>Share the board</h3><p>Send one link. People browse the board, or explore the same stories on a map.</p></li>
+          <li><span class="washi t0"></span><div class="num">1</div><h3>Pick your style</h3><p>Choose a theme or template, or answer a short questionnaire about your group.</p></li>
+          <li><span class="washi t2"></span><div class="num">2</div><h3>Pin your stories</h3><p>Add a photo, a quote or a video link, and the place it happened.</p></li>
+          <li><span class="washi t1"></span><div class="num">3</div><h3>Share the board</h3><p>Send one link. People browse the board, or explore the same stories on a map.</p></li>
         </ol>
-      </section>
+      </div>
+    </section>
 
-      <section id="demo">
-        <h2>Try the demo</h2>
-        <p class="sub">The demo below is filled with sample stories from a made-up school network. Your board would hold your own stories.</p>
-        <div class="demos">
-          <a class="demo" href="board.html">
-            <h3>The Board</h3>
-            <p>Stories hang on a cork board. Pan and zoom around it, or switch to a grid.</p>
-          </a>
-          <a class="demo" href="map.html">
-            <h3>The Map</h3>
-            <p>The same stories, pinned to the places they come from.</p>
-          </a>
+    <section class="mapband" id="map">
+      <div class="wrap">
+        <div>
+          <h2>Every story has <span>a place</span></h2>
+          <p class="sub">The same stories, pinned to a world map. See at a glance where your people are, and open any pin to read their story.</p>
+          <p class="stat" id="mapStat">&nbsp;</p>
+          <a class="btn-map" href="map.html">Explore the demo map &rarr;</a>
+          <p class="demo-note">The demo uses sample stories from a made-up school network. All names and numbers are invented.</p>
         </div>
-        <p class="note-small">All names, stories and numbers in the demo are made up.</p>
-      </section>
+        <a class="mapframe" href="map.html" aria-label="Open the demo map"><svg id="bandMap" viewBox="0 0 960 500" role="img" aria-label="World map with demo story locations highlighted"></svg></a>
+      </div>
+    </section>
 
-      <section id="early">
-        <h2>Get early access</h2>
-        <p class="sub">Corkfolk is in early testing. Tell us who you'd make a board for, and we'll be in touch when it's ready for you.</p>
+    <section id="early">
+      <div class="wrap">
+        <div class="card">
+          <span class="washi t0"></span><span class="washi t1"></span>
+          <h2>Get <span>early access</span></h2>
+          <p class="sub" style="margin-bottom:24px">Corkfolk is in early testing. Tell us who you'd make a board for, and we'll be in touch when it's ready for you.</p>
 
-        <form name="early-access" method="POST" action="/" data-netlify="true" netlify-honeypot="company" id="early-form">
-          <input type="hidden" name="form-name" value="early-access" />
-          <p class="hidden"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off" /></label></p>
+          <form name="early-access" method="POST" action="/" data-netlify="true" netlify-honeypot="company" id="early-form">
+            <input type="hidden" name="form-name" value="early-access" />
+            <p class="hidden"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off" /></label></p>
 
-          <label>Email
-            <input type="email" name="email" required autocomplete="email" />
-          </label>
-          <label><span>Your name <span class="opt">(optional)</span></span>
-            <input type="text" name="name" autocomplete="name" />
-          </label>
-          <label>Who would the board be for?
-            <select name="audience" required>
-              <option value="">Choose one</option>
-              <option>A team or company</option>
-              <option>A community or club</option>
-              <option>Family or friends</option>
-              <option>An event or festival</option>
-              <option>A nonprofit</option>
-              <option>A school or class</option>
-              <option>Something else</option>
-            </select>
-          </label>
-          <label><span>What stories would you pin? <span class="opt">(optional)</span></span>
-            <textarea name="idea" placeholder="For example: welcome stories from new team members around the world"></textarea>
-          </label>
-          <button class="btn primary" type="submit">Request early access</button>
-          <p class="privacy">We'll only use your email to contact you about Corkfolk. We won't share it, and you can ask us to delete it at any time.</p>
-          <p class="error" id="form-error" role="alert">Sorry, that didn't go through. Please try again in a moment.</p>
-        </form>
-        <p class="thanks" id="form-thanks" role="status" tabindex="-1">Thank you! You're on the list. We'll be in touch soon.</p>
-      </section>
-    </main>
+            <label>Email
+              <input type="email" name="email" required autocomplete="email" />
+            </label>
+            <label><span>Your name <span class="opt">(optional)</span></span>
+              <input type="text" name="name" autocomplete="name" />
+            </label>
+            <label>Who would the board be for?
+              <select name="audience" required>
+                <option value="">Choose one</option>
+                <option>A team or company</option>
+                <option>A community or club</option>
+                <option>Family or friends</option>
+                <option>An event or festival</option>
+                <option>A nonprofit</option>
+                <option>A school or class</option>
+                <option>Something else</option>
+              </select>
+            </label>
+            <label><span>What stories would you pin? <span class="opt">(optional)</span></span>
+              <textarea name="idea" placeholder="For example: welcome stories from new team members around the world"></textarea>
+            </label>
+            <button class="cta" type="submit">Request early access</button>
+            <p class="privacy">We'll only use your email to contact you about Corkfolk. We won't share it, and you can ask us to delete it at any time.</p>
+            <p class="error" id="form-error" role="alert">Sorry, that didn't go through. Please try again in a moment.</p>
+          </form>
+          <p class="thanks" id="form-thanks" role="status" tabindex="-1">Thank you! You're on the list. We'll be in touch soon.</p>
+        </div>
+      </div>
+    </section>
+  </main>
 
-    <footer>
+  <footer>
+    <div class="wrap">
       <span>Corkfolk &middot; in early testing</span>
-      <span><a href="guide.html">How stories are added</a></span>
-    </footer>
-  </div>
+      <span><a href="board.html">Board</a> &middot; <a href="map.html">Map</a> &middot; <a href="guide.html">How stories are added</a></span>
+    </div>
+  </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <script src="stories.js"></script>
+  <script src="assets/countries-110m.js"></script>
   <script>
-    // Progressive enhancement: submit to Netlify Forms without leaving the page.
+  // Fallback for opening the source HTML straight from the project folder (file://).
+  if (typeof PROGRAM === "undefined") document.write('<script src="public/stories.js"><\/script>');
+  if (typeof WORLD_ATLAS === "undefined") document.write('<script src="public/assets/countries-110m.js"><\/script>');
+  </script>
+  <script>
+    // Maps: faint Board-style backdrop in the hero, indigo Map preview in the band.
+    (function () {
+      if (typeof d3 === "undefined" || typeof topojson === "undefined" || typeof WORLD_ATLAS === "undefined") return;
+      var countries = topojson.feature(WORLD_ATLAS, WORLD_ATLAS.objects.countries).features
+        .filter(function (f) { return f.id !== "010"; }); // drop Antarctica
+
+      var hero = document.getElementById("heroMap");
+      function drawHero() {
+        var w = hero.clientWidth, h = hero.clientHeight;
+        var proj = d3.geoNaturalEarth1().fitExtent([[0, 10], [w, h - 10]], { type: "FeatureCollection", features: countries });
+        d3.select(hero).attr("viewBox", "0 0 " + w + " " + h).selectAll("path").data(countries).join("path").attr("d", d3.geoPath(proj));
+      }
+      drawHero();
+      window.addEventListener("resize", drawHero);
+
+      var program = typeof PROGRAM !== "undefined" ? PROGRAM : {};
+      var served = {}, stories = 0, names = Object.keys(program);
+      names.forEach(function (k) {
+        var iso = program[k] && program[k].iso;
+        if (iso) served[String(parseInt(iso, 10))] = true;
+        stories += (program[k].stories || []).length;
+      });
+      var proj = d3.geoNaturalEarth1().fitExtent([[6, 6], [954, 494]], { type: "FeatureCollection", features: countries });
+      var path = d3.geoPath(proj);
+      var svg = d3.select("#bandMap");
+      svg.selectAll("path").data(countries).join("path")
+        .attr("class", function (f) { return "country" + (served[String(parseInt(f.id, 10))] ? " served" : ""); })
+        .attr("d", path);
+      svg.selectAll("circle").data(countries.filter(function (f) { return served[String(parseInt(f.id, 10))]; }))
+        .join("circle").attr("r", 4.5)
+        .attr("cx", function (f) { return path.centroid(f)[0]; })
+        .attr("cy", function (f) { return path.centroid(f)[1]; });
+      if (names.length) document.getElementById("mapStat").textContent = stories + " demo stories from " + names.length + " countries";
+    })();
+
+    // Early-access form: submit to Netlify Forms without leaving the page.
     // Without JS, the form still posts normally and Netlify shows its own thank-you page.
     (function () {
-      var form = document.getElementById('early-form');
-      var thanks = document.getElementById('form-thanks');
-      var error = document.getElementById('form-error');
-      form.addEventListener('submit', function (e) {
+      var form = document.getElementById("early-form");
+      var thanks = document.getElementById("form-thanks");
+      var error = document.getElementById("form-error");
+      form.addEventListener("submit", function (e) {
         e.preventDefault();
-        error.classList.remove('show');
+        error.classList.remove("show");
         var btn = form.querySelector('button[type="submit"]');
         btn.disabled = true;
-        fetch('/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        fetch("/", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: new URLSearchParams(new FormData(form)).toString()
         }).then(function (res) {
           if (!res.ok) throw new Error(res.status);
-          form.style.display = 'none';
-          thanks.classList.add('show');
+          form.style.display = "none";
+          thanks.classList.add("show");
           thanks.focus();
         }).catch(function () {
-          error.classList.add('show');
+          error.classList.add("show");
           btn.disabled = false;
         });
       });

@@ -19,4 +19,9 @@ Read `README.md` first.
 - Stories are about real people once this is in use: nothing goes in without consent (see the
   consent checklist in `docs/FEED-GUIDE.md`). Current data is demo content.
 - Pages stay `noindex` until a launch decision.
+- **Palette (Corkfolk's own; don't reintroduce the old prototype shades).** Light pages (Board,
+  landing, guide): teal `#2AA7B0`, ocean `#0E7490`, deep `#0B4A5E`, green `#4E9F7E`, paper
+  `#FCFAF5`, cork `#EAE1D1`, ink `#1E2A30`, pin red `#E2553F`, line `rgba(11,74,94,.1)`.
+  Map (indigo): background `#343A6E`, map panel `#424A7E`, countries `#6C76A4` / stroke `#383F6E`,
+  active green `#82C79A` (hover `#A8DDB9`, dim `#5D8A70`). Fonts: Newsreader, Inter, Caveat.
 - **This is a standalone product.** Don't brand it with, or link it to, any other organisation.

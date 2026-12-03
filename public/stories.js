@@ -288,7 +288,7 @@ PROGRAM["__Mumbai"]={label:"Mumbai, India",region:"Asia",since:2020,schools:14,e
 // Placeholder image generator (offline-safe). Set story.img to a real URL/path to use photos.
 // Stories with story.video still default to YouTube thumbnails unless story.img is set.
 function ph(label,seed){
-  const pals=[["#7ec98f","#3f8a5b"],["#6ea8e0","#2f5f9e"],["#e0b56e","#a5772f"],["#c98fbf","#8a3f7d"],["#8fc9c5","#3f8a84"]];
+  const pals=[["#82C79A","#3f8a5b"],["#6ea8e0","#2f5f9e"],["#e0b56e","#a5772f"],["#c98fbf","#8a3f7d"],["#8fc9c5","#3f8a84"]];
   const c=pals[Math.abs(seed)%pals.length];
   const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='640' height='360'>
     <defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${c[0]}'/><stop offset='1' stop-color='${c[1]}'/></linearGradient></defs>

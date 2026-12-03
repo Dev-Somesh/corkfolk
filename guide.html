@@ -9,8 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
   <style>
     :root {
-      --teal: #1FAFC0; --ocean: #0080B0; --deep: #024E70; --green: #4FA98C;
-      --paper: #FBFAF7; --ink: #23252b; --muted: #5c6570; --line: rgba(2,78,112,.12);
+      --teal: #2AA7B0; --ocean: #0E7490; --deep: #0B4A5E; --green: #4E9F7E;
+      --paper: #FCFAF5; --ink: #23252b; --muted: #5c6570; --line: rgba(11,74,94,.12);
       --display: 'Newsreader', Georgia, serif;
       --body: 'Inter', system-ui, sans-serif;
     }
@@ -19,9 +19,9 @@
     a { color: var(--ocean); }
     a:hover { color: var(--deep); }
     .wrap { max-width: 720px; margin: 0 auto; padding: 0 24px 64px; }
-    .banner { padding: 10px 20px; background: #ffdd57; color: #4a3b00; font-size: 12px;
-      display: flex; gap: 14px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid rgba(0,0,0,.06); }
-    .banner a { color: var(--deep); font-weight: 700; text-decoration: none; }
+    .banner { padding: 7px 20px; background: var(--deep); color: rgba(255,255,255,.85); font-size: 12px;
+      display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+    .banner a { color: #fff; font-weight: 700; text-decoration: none; }
     .banner a:hover { text-decoration: underline; }
     header { padding: 40px 0 28px; border-bottom: 1px solid var(--line); margin-bottom: 32px; }
     .eyebrow { font-family: 'Varela Round', sans-serif; font-size: 11px; text-transform: uppercase;
@@ -38,7 +38,7 @@
     li { margin-bottom: 6px; }
     .phase { display: grid; gap: 16px; margin: 20px 0; }
     .phase-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px;
-      box-shadow: 0 4px 20px -12px rgba(2,78,112,.15); }
+      box-shadow: 0 4px 20px -12px rgba(11,74,94,.15); }
     .phase-card strong { display: block; font-size: 13px; color: var(--deep); margin-bottom: 6px; }
     .phase-card span { font-size: 14px; color: var(--muted); }
     .phase-card.now { border-left: 4px solid var(--teal); }
@@ -47,10 +47,10 @@
     th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
     th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
     code { font-size: 12px; background: #eef4f6; padding: 2px 6px; border-radius: 4px; word-break: break-all; }
-    pre { background: #1a2e38; color: #e8f4f8; padding: 16px 18px; border-radius: 10px; overflow-x: auto;
+    pre { background: #1E2A30; color: #e8f4f8; padding: 16px 18px; border-radius: 10px; overflow-x: auto;
       font-size: 12px; line-height: 1.55; margin: 14px 0 20px; }
     pre code { background: none; padding: 0; color: inherit; }
-    .callout { background: rgba(31,175,192,.08); border: 1px solid rgba(31,175,192,.25);
+    .callout { background: rgba(42,167,176,.08); border: 1px solid rgba(42,167,176,.25);
       border-radius: 10px; padding: 14px 18px; margin: 18px 0; font-size: 14px; }
     .callout strong { color: var(--deep); }
     .checklist { list-style: none; margin-left: 0; }
@@ -67,10 +67,10 @@
 </head>
 <body>
   <div class="banner" role="status">
-    <span><strong>Content guide</strong> — for the Corkfolk Board &amp; Map</span>
-    <a href="board.html">← Board</a>
+    <span><strong>Content guide</strong> for Corkfolk</span>
+    <a href="index.html">← Home</a>
+    <a href="board.html">Board</a>
     <a href="map.html">Map</a>
-    <a href="index.html">All prototypes</a>
   </div>
 
   <div class="wrap">
