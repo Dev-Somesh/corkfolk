@@ -1,261 +1,232 @@
 <img src="../brand/corkfolk-wordmark.svg" alt="Corkfolk" height="40">
 
-# Corkfolk — Content & Media Feed Guide
+# Corkfolk: content and media feed guide
 
-How to add educator and student stories (photos, quotes, and video) to the Corkfolk **Board** and **Map**.
+A reference for whoever runs a Corkfolk board: how to set it up for your group, and how to add
+stories (quotes, photos and video) to the **Board** and the **Map**. The plain-language version
+for contributors is [`guide.html`](../guide.html).
 
 | | |
 |---|---|
 | **Board** | `board.html` |
 | **Map** | `map.html` |
-| **Feed guide (team)** | `guide.html` |
-| **Data file (today)** | `public/stories.js` |
-| **Status** | Phase 1 — manual data + Google Drive & YouTube links |
+| **Contributor guide** | `guide.html` |
+| **Data and settings** | `public/stories.js` |
+| **Status** | Stories are added by hand, with Google Drive and YouTube links |
 
 ---
 
 ## Overview
 
-Both prototypes read from **one shared data file**: `public/stories.js`. When you add or update a story there, it appears on:
+Both pages read **one file**: `public/stories.js`. It holds:
 
-- the **Board** (hanging cards + full-story modal)
-- the **Map** (country popup + slide-out story list)
+1. **`BOARD`**: settings for your board (roles, tagline, Map legend words).
+2. **`PROGRAM`**: the places and their stories.
+
+Add or change something there once and it shows on both the Board (cards and full-story view)
+and the Map (pins, popups and story list).
 
 ### Roadmap
 
-| Phase | Who updates content | Media | Publishing |
-|-------|---------------------|-------|------------|
-| **Now (Phase 1)** | Developer or technical volunteer | Google Drive image links, YouTube URLs | Edit `stories.js`, then rebuild and deploy |
-| **Next (Phase 2)** | Program / comms staff via admin portal | Upload or link in portal; auto-optimized images | Portal saves to database → site pulls JSON at build or runtime |
-
-This guide covers **Phase 1** in detail and sketches **Phase 2** so non-technical teammates know what is coming.
+| Stage | Who adds stories | Media | Publishing |
+|-------|------------------|-------|------------|
+| **Now** | Whoever runs the board | Google Drive photo links, YouTube links | Edit `stories.js`, then push. Netlify rebuilds. |
+| **Next** | Anyone trusted, through a sign-in page | Upload or paste a link; images stored and resized for you | Saved to a database; the site reads it |
 
 ---
 
-## Story fields (reference)
+## 1. Set up your board (`BOARD`)
 
-Each story is an object inside a country’s `stories` array in `PROGRAM`.
+At the top of `stories.js`:
+
+```js
+const BOARD = {
+  template: "school",
+  ...BOARD_TEMPLATES.school,          // swap for community, team, family or event
+  mapActiveLabel: "Has stories",
+  mapInactiveLabel: "No stories yet"
+};
+```
+
+`BOARD_TEMPLATES` has ready-made sets: **school**, **community**, **team**, **family** and
+**event**. Each set provides:
+
+| Setting | What it changes |
+|---------|-----------------|
+| `tagline` | The line under "Story Board" |
+| `storyNoun` | The Pin form label ("Your *family story* / quote") |
+| `roles` | Board filter buttons, Pin form buttons, card badges, Map badges |
+
+Each role looks like this:
+
+```js
+{ id:"volunteer", label:"Volunteer", plural:"Volunteers", icon:"🤝", tone:1, formLabel:"Volunteer" }
+```
+
+- **`id`** is what stories use in their `role` field. Keep it lowercase with no spaces.
+- **`label`** and **`plural`** are what people see. `formLabel` is optional and only used on the Pin form.
+- **`tone`** (0 to 3) picks the badge colour: blue, green, amber or rose.
+- **`icon`** shows on the Pin form and on placeholder images.
+
+Two to four roles work best. To write your own set, copy a template and change it, or put a
+`roles: [...]` list straight into `BOARD`. If a story's `role` doesn't match any id, it is shown
+as the first role.
+
+---
+
+## 2. Story fields
+
+Each story is an object in a place's `stories` list in `PROGRAM`.
 
 ```js
 {
-  q: "Short headline quote — shown on the card and in the modal.",
-  text: "1–2 sentence teaser (optional; defaults to q).",
-  full: "Full story for the modal (optional; auto-filled from text if omitted).",
-  by: "Name, role, location — e.g. Maria S., Principal, Ohio",
-  role: "educator" | "student",
-  img: "https://… direct image URL (Google Drive, CDN, or public/assets/)",
-  cap: "Photo caption under the image (optional).",
+  q: "Short headline quote, shown on the card and at the top of the full story.",
+  text: "One or two sentence teaser (optional; defaults to q).",
+  full: "The full story (optional; filled with placeholder text if missing).",
+  by: "Name and place, e.g. Ada K., Lisbon",
+  role: "elder",                         // one of the ids in BOARD.roles
+  img: "https://… direct image link (Drive thumbnail, public/assets/, or any https image)",
+  cap: "Photo caption, also used as alt text (optional).",
   video: "https://www.youtube.com/watch?v=… (optional)"
 }
 ```
 
-| Field | Required | Used on Board | Used on map |
-|-------|----------|---------------------|-------------|
-| `q` | Yes | Card quote, modal headline | Popup quote |
-| `text` | No | — | Teaser in list |
-| `full` | No | Modal body | Expanded story |
-| `by` | Yes | Attribution | Attribution |
-| `role` | No* | Filter (Educator / Student) | Role label |
-| `img` | No* | Card photo, modal image | Thumbnail |
-| `cap` | No | Modal caption | — |
-| `video` | No | ▶ badge on card; YouTube in modal (when set) | Play indicator |
+| Field | Required | On the Board | On the Map |
+|-------|----------|--------------|------------|
+| `q` | Yes | Card quote, full-story headline | Popup quote |
+| `text` | No | | Teaser in the list |
+| `full` | No | Full-story body | Expanded story |
+| `by` | Yes | Name line | Name line |
+| `role` | No* | Badge and filter | Badge |
+| `img` | No* | Card photo, full-story image | Thumbnail |
+| `cap` | No | Caption and alt text | |
+| `video` | No | ▶ on the card; plays in the full story | Play indicator |
 
-\*If omitted, the file auto-fills placeholders (`role`, colored placeholder `img`, `cap`, `full`) for team review. **Replace these before launch.**
+\*If missing, the file fills in placeholders (a role, a coloured image, a caption and full text)
+so the layout can be reviewed. **Replace these before anyone outside sees the board.**
 
-### Where stories live in the file
+### Where stories live
 
-- **Country stories** — under `PROGRAM["Country Name"].stories`
-- **City pin stories** — under keys like `PROGRAM["__Mumbai"]` (used by the map pin; also appear on the Board)
+- **Country stories:** `PROGRAM["Country Name"].stories`
+- **City pins:** keys like `PROGRAM["__Mumbai"]` (a pin on the Map; also shown on the Board)
 
-Country keys must match the map’s country names (e.g. `"United States of America"`, not `"USA"`).
+Country keys must match the Map's country names, for example `"United States of America"`,
+not `"USA"`. Each place also needs a `region` (used by the region filters) and an `iso` code.
+
+The demo places also carry school-style numbers (`schools`, `educators`, `impact`, `programs`).
+Nothing on the pages shows them, so you can leave them out for your own board.
 
 ---
 
-## Phase 1 — Google Drive (photos)
+## 3. Google Drive: photos
 
-### Recommended folder structure
-
-Create a shared Google Drive folder, e.g.:
+### Folder
 
 ```
 Corkfolk Media/
-  ├── Educators/
-  │     ├── us-maria-s-principal.jpg
-  │     └── …
-  ├── Students/
-  │     └── …
-  └── _consent-forms/   (internal only — not linked on the site)
+  ├── <one folder per role>/
+  │     └── portugal-ada-elder.jpg
+  └── _permission-forms/   (private, never linked on the site)
 ```
 
-Use clear filenames: `country-shortname-role.jpg` (e.g. `kenya-aisha-teacher.jpg`).
+### Sharing
 
-### Sharing settings
+1. Upload the photo.
+2. Right-click, **Share**, General access: *Anyone with the link*, **Viewer**.
+3. Copy the link: `https://drive.google.com/file/d/FILE_ID/view?usp=sharing`
 
-1. Upload the image to the shared folder.
-2. Right-click → **Share** → **General access**: *Anyone with the link* → **Viewer**.
-3. Copy the share link. It looks like:
-   `https://drive.google.com/file/d/1ABC…xyz/view?usp=sharing`
+### Link to use in `img`
 
-### Convert to a direct image URL
-
-The website needs a **direct image URL**, not the Drive preview page.
-
-**From the share link**, take the file ID (the long string between `/d/` and `/view`):
+The Pin form converts share links for you. When editing `stories.js` by hand, use Drive's
+thumbnail link:
 
 ```
-https://drive.google.com/file/d/FILE_ID_HERE/view
+https://drive.google.com/thumbnail?id=FILE_ID&sz=w1000
 ```
 
-**Use this format in `img`:**
+Don't use the older `uc?export=view&id=` form. It often shows a "can't scan this file" page
+instead of the image.
 
-```
-https://drive.google.com/uc?export=view&id=FILE_ID_HERE
-```
-
-**Example in `stories.js`:**
-
-```js
-{
-  q: "The curriculum changed how our whole school handles conflict.",
-  by: "Maria S., Principal, Ohio",
-  role: "educator",
-  img: "https://drive.google.com/uc?export=view&id=1ABCxyz_EXAMPLE_ID",
-  cap: "Maria leading a restorative circle, Columbus, 2025",
-  text: "Before the program, disagreements ended in the office…",
-  full: "Before the program, every disagreement seemed to end in my office…"
-}
-```
-
-### Troubleshooting Drive images
+### Troubleshooting
 
 | Problem | Fix |
 |---------|-----|
-| Broken image on site | Confirm link is *Anyone with the link*; use `uc?export=view&id=` format |
-| Image loads in browser but not on the live site | Drive sometimes blocks hotlinking; re-share or use Phase 2 CDN upload |
-| Slow load | Prefer JPG/WebP under ~500 KB; resize before upload |
-
-**Long-term:** Phase 2 portal will copy images to a fast CDN (Vercel Blob, Cloudinary, or similar) so Drive is only the staging area.
+| Broken image | Check sharing is *Anyone with the link*; use the thumbnail link above |
+| Shows sometimes but not always | Drive limits images shown on other sites. For photos that must always load, put them in `public/assets/` |
+| Slow | Use a JPG or WebP under about 500 KB |
 
 ---
 
-## Phase 1 — YouTube (video)
+## 4. YouTube: video
 
-### When to use video
+Each story can have one photo (`img`) and, optionally, one video (`video`). Either URL shape works:
 
-- Educator or student **interview clips**
-- **Classroom b-roll** with voice-over quote
-- **Event highlights** (assemblies, trainings)
+- `https://www.youtube.com/watch?v=VIDEO_ID`
+- `https://youtu.be/VIDEO_ID`
 
-Each story can have **one photo** (`img`) and **optionally** one **video** (`video`).
+If there's a video but no `img`, the YouTube thumbnail is used automatically.
 
-### Getting the URL
+Checklist:
 
-From YouTube:
-
-- Full URL: `https://www.youtube.com/watch?v=dQw4j8KnQ0Y`
-- Short URL: `https://youtu.be/dQw4j8KnQ0Y`
-
-Paste either into the `video` field. The Board shows a **▶** on the card when `video` is set.
-
-### Thumbnail / poster image
-
-For best results, set **both** `video` and `img`:
-
-- **`img`** — Google Drive photo (preferred) or YouTube thumbnail:
-  `https://img.youtube.com/vi/VIDEO_ID/hqdefault.jpg`
-- **`video`** — YouTube watch URL
-
-```js
-{
-  q: "I used to feel like a volcano. Now I know how to breathe first.",
-  by: "Jayden, age 11, Texas",
-  role: "student",
-  img: "https://img.youtube.com/vi/VIDEO_ID/hqdefault.jpg",
-  video: "https://www.youtube.com/watch?v=VIDEO_ID",
-  cap: "Jayden after morning check-in, spring 2025",
-  text: "When I get really mad I do the four-corner breathing…",
-  full: "…"
-}
-```
-
-### YouTube checklist
-
-- Video must be **Public** or **Unlisted** (not Private)
-- Confirm **consent** for minors on camera (see below)
-- Add **captions** on YouTube for accessibility
+- Visibility is **Public** or **Unlisted**, not Private
+- Permission is in place for everyone on camera (see below)
+- **Captions** are turned on
 
 ---
 
-## Step-by-step — add a new story (Phase 1)
+## 5. Adding a story, step by step
 
-1. **Collect content** — quote, full story, attribution, role, country (and city if map pin).
-2. **Add media to Drive** — photo (required for launch); optional YouTube upload.
-3. **Get URLs** — Drive direct `img` link; YouTube `video` link if applicable.
-4. **Open** `public/stories.js` — find the right country (or `__City` key).
-5. **Append** a story object to that country’s `stories` array (comma after previous entry).
-6. **Preview locally:**
-   ```bash
-   npm run dev
-   ```
-   Open http://localhost:5173/board.html and http://localhost:5173/map.html.
-7. **Deploy** — `npm run build`, then publish `dist/` to your host.
+1. **Collect** the quote, full story, name, role and place (and city, for a city pin).
+2. **Check permission** using the checklist below.
+3. **Upload** the photo to Drive (and the video to YouTube, if any).
+4. **Open** `public/stories.js` and find the right place (or `__City` key).
+5. **Add** the story object to that place's `stories` list.
+6. **Preview:** `npm run dev`, then open http://localhost:5173/board.html and /map.html.
+7. **Publish:** commit and push to `main`. Netlify builds and deploys it.
 
 ---
 
-## Consent, privacy & quality
+## 6. Permission, privacy and quality
 
-Before publishing real names, faces, or voices:
+Stories are about real people. Nothing goes live without their agreement.
 
-- [ ] Signed **media release** on file (especially for students under 18)
-- [ ] **First name + last initial** or first name only for students, per school policy
-- [ ] No **identifying details** the family would not want public (addresses, school names if restricted)
-- [ ] Photo is **well lit**, respectful, and representative
-- [ ] Quote is **accurate** and approved by the speaker or school lead
-- [ ] **Captions** for video; **alt text** via descriptive `cap` for photos
+- [ ] Written permission to share the story, name and photo
+- [ ] For anyone under 18, a parent or guardian has agreed as well
+- [ ] The name is shown the way the person asked (first name and initial is common)
+- [ ] No details they would want kept private (home address, workplace, school, and so on)
+- [ ] The photo is respectful and shows them as they'd want to be seen
+- [ ] The quote is accurate and they've read the final wording
+- [ ] Videos have captions; photos have a descriptive `cap`
 
-Internal consent PDFs stay in Drive `_consent-forms/` — never linked in `stories.js`.
+Keep permission forms in a private folder. Never link them from `stories.js`.
 
 ---
 
-## Phase 2 — Admin portal (planned)
+## 7. Next: the sign-in page (planned)
 
-Goal: **non-technical staff** can add, edit, and unpublish stories without touching code or JSON.
-
-### Intended workflow
+Goal: trusted people can add, edit and take down stories without touching code.
 
 ```
-Staff logs in → New story form
-  → Pick country / city, role, quote, full text, attribution
-  → Upload photo OR paste Drive / YouTube link
-  → Preview (same card + modal as Board)
-  → Submit for review
-Reviewer approves → Published to live feed
+Sign in → New story
+  → Choose place, role; write quote, full story, name
+  → Upload a photo or paste a Drive / YouTube link
+  → Preview the card
+  → Send for review
+Reviewer approves → it goes live
 ```
 
-### Portal features (target)
+Technical direction:
 
-| Feature | Benefit |
-|---------|---------|
-| Simple story form | No JSON, no Git |
-| Media library | Reuse photos; auto-resize and CDN upload |
-| Drive / YouTube import | Paste link → portal fetches thumbnail and stores embed ID |
-| Draft / review / published | Comms reviews before go-live |
-| Country & region tags | Syncs with map and Board filters |
-| Unpublish / archive | Remove outdated stories without redeploying whole site |
+- **Storage:** a hosted database for stories, plus image storage
+- **Sign-in:** email links or the group's own accounts
+- **API:** `GET /api/stories` returning today's story shape, plus the `BOARD` settings
+- **Moving over:** a one-time import from `stories.js`
 
-### Technical direction (for developers)
-
-- **Storage:** Supabase or similar (stories table + media metadata)
-- **Auth:** SSO for your organisation’s domain
-- **API:** `GET /api/stories` → JSON matching today’s story shape
-- **Site integration:** Astro build fetches JSON, or client-side fetch with cache
-- **Migration:** One-time import from `stories.js` → database
-
-Until the portal ships, **`public/stories.js` remains the source of truth.**
+Until then, **`public/stories.js` is the source of truth.**
 
 ---
 
-## Quick copy-paste template
+## Copy-paste template
 
 ```js
 {
@@ -263,14 +234,12 @@ Until the portal ships, **`public/stories.js` remains the source of truth.**
   text: "",
   full: "",
   by: "",
-  role: "educator",
-  img: "https://drive.google.com/uc?export=view&id=",
+  role: "",           // one of the ids in BOARD.roles
+  img: "https://drive.google.com/thumbnail?id=&sz=w1000",
   cap: "",
-  video: ""
+  video: ""           // delete this line if there's no video
 },
 ```
-
-Remove `video` entirely if there is no clip.
 
 ---
 
@@ -278,10 +247,7 @@ Remove `video` entirely if there is no clip.
 
 | Question | Contact |
 |----------|---------|
-| Adding stories, Drive/YouTube links | Program / comms lead |
-| Technical edit or deploy | Your site admin |
-| Consent or privacy | Your consent / privacy lead |
+| Adding stories, Drive or YouTube links | Whoever runs your board |
+| Corkfolk itself | corkfolk@someshbhardwaj.dev |
 
----
-
-*Last updated: December 2026 · Corkfolk design prototype*
+*Last updated: 3 December 2026*

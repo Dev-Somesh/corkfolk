@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Corkfolk · How to add stories &amp; media</title>
+  <title>How to add stories &amp; media · Corkfolk</title>
   <link rel="icon" type="image/svg+xml" href="./brand/favicon.svg" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -78,21 +78,35 @@
   <div class="wrap">
     <header>
       <div class="eyebrow">Corkfolk</div>
-      <h1>How to feed stories &amp; media to Corkfolk</h1>
-      <p class="lede">A practical guide for adding educator and student voices — photos, quotes, and video — using Google Drive and YouTube today, with a staff-friendly admin portal planned next.</p>
+      <h1>How to add stories &amp; media to Corkfolk</h1>
+      <p class="lede">A practical guide for gathering your people's stories (a quote, a photo, maybe a short video) and getting them onto your Board and Map. It works the same for a school, a community group, a team, a family or an event.</p>
     </header>
 
-    <h2>Two phases</h2>
+    <h2>How it works today, and what's next</h2>
     <div class="phase">
       <div class="phase-card now">
-        <strong>Phase 1 — Now</strong>
-        <span>Collect media in <strong>Google Drive</strong> and <strong>YouTube</strong>. A technical teammate adds story entries to one shared data file. Changes appear on the Board and world map after deploy.</span>
+        <strong>Now</strong>
+        <span>Collect photos in <strong>Google Drive</strong> and videos on <strong>YouTube</strong>. Whoever runs your board adds each story to one shared data file, and it appears on the Board and the Map after the next update.</span>
       </div>
       <div class="phase-card later">
-        <strong>Phase 2 — Coming</strong>
-        <span>A <strong>web admin portal</strong> so program and comms staff can add, preview, and publish stories without editing code — with photo upload, link import, and a review step before go-live. The Pin form's device-upload option today previews that photo-upload experience, but needs a real backend before it can actually publish anything.</span>
+        <strong>Coming next</strong>
+        <span>A simple <strong>sign-in page</strong> where anyone you trust can add, preview and publish stories without touching code, with photo upload and a review step before anything goes live. The "upload from your device" option in the Pin form shows what that will feel like, but it can't publish anything yet.</span>
       </div>
     </div>
+
+    <h2>First, decide who the stories come from</h2>
+    <p>Every story has a <strong>role</strong>: the kind of person telling it. Roles become the filter buttons on the Board and the badge on each card. Pick two to four that fit your group, for example:</p>
+    <table>
+      <thead><tr><th>Your board</th><th>Possible roles</th></tr></thead>
+      <tbody>
+        <tr><td>School</td><td>Educator, Student</td></tr>
+        <tr><td>Community group</td><td>Member, Volunteer, Neighbour</td></tr>
+        <tr><td>Team or company</td><td>Colleague, Customer, Partner</td></tr>
+        <tr><td>Family</td><td>Elder, Parent, Kid</td></tr>
+        <tr><td>Event</td><td>Guest, Speaker, Organiser</td></tr>
+      </tbody>
+    </table>
+    <p>Tell whoever runs your board which roles you want. They're set once, in one place, and everything else follows.</p>
 
     <h2>What you need for each story</h2>
     <table>
@@ -100,114 +114,112 @@
         <tr><th>Item</th><th>Example</th><th>Notes</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>Headline quote</strong></td><td>“I used to feel like a volcano…”</td><td>Short, human, stands alone on a card</td></tr>
-        <tr><td><strong>Full story</strong></td><td>2–4 paragraphs</td><td>Shown when someone clicks the card</td></tr>
-        <tr><td><strong>Attribution</strong></td><td>Jayden, age 11, Texas</td><td>Follow school privacy rules</td></tr>
-        <tr><td><strong>Role</strong></td><td>Educator or Student</td><td>Powers the filter buttons</td></tr>
-        <tr><td><strong>Country</strong></td><td>United States of America</td><td>Must match the map country name</td></tr>
-        <tr><td><strong>Photo</strong></td><td>Google Drive link</td><td>Direct image URL (see below). The Pin form's "upload from device" option is preview-only for now — see below</td></tr>
-        <tr><td><strong>Video</strong> (optional)</td><td>YouTube link</td><td>Public or Unlisted; captions recommended</td></tr>
-        <tr><td><strong>Photo caption</strong> (optional)</td><td>Jayden after morning check-in, 2025</td><td>Helps accessibility</td></tr>
+        <tr><td><strong>Headline quote</strong></td><td>"Same recipe, four generations."</td><td>Short and human. It has to make sense on its own, on a small card.</td></tr>
+        <tr><td><strong>Full story</strong></td><td>One to four short paragraphs</td><td>Shown when someone opens the card</td></tr>
+        <tr><td><strong>Name</strong></td><td>Ada K., Lisbon</td><td>Use only what the person agreed to (first name and initial is common)</td></tr>
+        <tr><td><strong>Role</strong></td><td>Volunteer</td><td>One of the roles you chose above</td></tr>
+        <tr><td><strong>Place</strong></td><td>Portugal</td><td>The country it happened in, so it lands on the right spot on the Map</td></tr>
+        <tr><td><strong>Photo</strong></td><td>A Google Drive link</td><td>See "Google Drive: photos" below</td></tr>
+        <tr><td><strong>Video</strong> (optional)</td><td>A YouTube link</td><td>Public or Unlisted, with captions if you can</td></tr>
+        <tr><td><strong>Photo caption</strong> (optional)</td><td>Ada in her kitchen, 2025</td><td>Read aloud by screen readers, so describe what's in the picture</td></tr>
       </tbody>
     </table>
 
     <div class="callout">
-      <strong>One file, two places.</strong> Stories added today live in <code>public/stories.js</code>. That same data powers both the <a href="board.html">Board</a> and the <a href="map.html">Map</a>.
+      <strong>One file, two places.</strong> Stories live in one data file, <code>public/stories.js</code>. That same file powers both the <a href="board.html">Board</a> and the <a href="map.html">Map</a>, so you only ever add a story once.
     </div>
 
-    <h2>Uploading a photo directly (in the Pin form)</h2>
-    <p>The Pin/Edit form on <a href="board.html">the Board</a> has an "upload from your device" option, listed first and recommended over pasting a link. It reads the photo straight out of your browser and shows it on the card instantly — no Google Drive sharing, no link, no waiting on anything external.</p>
+    <h2>Trying a photo in the Pin form</h2>
+    <p>The "Pin a story" form on <a href="board.html">the Board</a> lets you upload a photo from your device and see straight away how it looks on a card. It's handy during a review call.</p>
     <div class="callout">
-      <strong>Prototype only — nothing is saved.</strong> The uploaded photo lives only in your browser tab's memory for that session. Refresh the page, close the tab, or open the Board on another device, and it's gone — it never gets written to <code>stories.js</code>, and no one else viewing the live site sees it. It's genuinely useful for previewing how a photo will crop into a given card style during a live review call, but it is <strong>not</strong> a way to publish a real story yet.
+      <strong>Preview only: nothing is saved.</strong> The photo stays in your browser tab. If you refresh, close the tab or open the Board somewhere else, it's gone, and no one else ever sees it. To actually publish a photo today, use Google Drive (below) or send it to whoever runs your board so they can add it to the site's own files in <code>public/assets/</code>.
     </div>
-    <p>Making an upload actually stick — persisting it, serving it to every visitor, showing up after a refresh — needs a real backend: somewhere to store the file long-term (a database or file storage service) and a server to save it there and hand it back out. A static site with no backend can't do that on its own; this is exactly the Phase 2 admin portal described below, and the upload button in the Pin form today is a preview of that experience, not the finished thing.</p>
-    <p>For a photo that needs to actually go live right now, still route it through Google Drive (below) or send it to the technical contact for <code>site/assets/</code> — either of those actually persists.</p>
 
-    <h2>Google Drive — photos</h2>
+    <h2>Google Drive: photos</h2>
 
-    <h3>1. Organize your folder</h3>
-    <p>Create a shared Drive folder, e.g. <em>Corkfolk Media</em>, with subfolders for Educators and Students. Use clear filenames: <code>kenya-aisha-teacher.jpg</code>.</p>
+    <h3>1. Make a folder</h3>
+    <p>Create a shared Drive folder such as <em>Corkfolk Media</em>, with a subfolder for each role. Give files clear names, for example <code>portugal-ada-volunteer.jpg</code>.</p>
 
-    <h3>2. Share the image</h3>
+    <h3>2. Share the photo</h3>
     <ol>
       <li>Upload the photo.</li>
-      <li>Right-click → <strong>Share</strong> → General access: <strong>Anyone with the link</strong> → Viewer.</li>
-      <li>Copy the link. It looks like:<br>
+      <li>Right-click it, choose <strong>Share</strong>, and set General access to <strong>Anyone with the link</strong>, as Viewer.</li>
+      <li>Copy the link. It looks like this:<br>
         <code>https://drive.google.com/file/d/1ABC…xyz/view?usp=sharing</code></li>
     </ol>
 
-    <h3>3. Paste it into the Pin form — no manual conversion needed</h3>
-    <p>Paste that share link straight into the <strong>Photo — Google Drive link</strong> field on <a href="board.html">the Board</a>'s Pin/Edit form. It extracts the file ID and builds the direct preview link for you automatically, and shows a live preview right there so you can confirm it worked before saving. You don't need to hand-edit the URL yourself.</p>
+    <h3>3. Paste the link into the Pin form</h3>
+    <p>Paste it into the <strong>Photo: Google Drive link</strong> field on <a href="board.html">the Board</a>'s Pin form. The form converts it for you and shows a preview, so you can check it worked. No need to edit the link yourself.</p>
     <div class="callout">
-      <strong>Only if you're hand-editing <code>stories.js</code> directly</strong> (developers, not content contributors): the direct format is
-      <code>https://drive.google.com/thumbnail?id=FILE_ID&amp;sz=w1000</code> — Drive's own thumbnail service, not the older <code>uc?export=view</code> trick. The old format is meant for downloading the original file and often fails to hotlink (a "can't scan this file for viruses" page instead of the image, or intermittent throttling), especially on larger photos.
+      <strong>For whoever edits <code>stories.js</code> by hand:</strong> use the form
+      <code>https://drive.google.com/thumbnail?id=FILE_ID&amp;sz=w1000</code>. The older <code>uc?export=view</code> form often shows a "can't scan this file" page instead of the image.
     </div>
 
-    <h3>If the image still doesn't show</h3>
+    <h3>If the photo doesn't show</h3>
     <ul>
-      <li>Confirm sharing is <em>Anyone with the link</em> — this is the most common cause</li>
-      <li>Try re-sharing and re-copying the link — Drive occasionally issues a fresh link with a different ID</li>
-      <li>Use a JPG under ~500 KB if loading is slow</li>
+      <li>Check sharing is set to <em>Anyone with the link</em>. This is the usual cause.</li>
+      <li>Share it again and copy a fresh link.</li>
+      <li>Use a JPG under about 500 KB if it loads slowly.</li>
     </ul>
-    <p><strong>Be aware:</strong> Google Drive isn't an official image CDN, and hotlinking a Drive file on a public website is best-effort — Google can still intermittently rate-limit or block repeated external requests to a file even when it's correctly shared and correctly formatted. This isn't something our conversion step can fix; it's a Drive-side limitation. For any photo that needs to be reliably up for launch (not just a quick prototype pass), ask engineering to add it directly to <code>site/assets/</code> instead — that's fully under our control and doesn't depend on Google's hotlinking behavior at all.</p>
+    <p><strong>Good to know:</strong> Google Drive isn't built for showing images on websites, so it can occasionally refuse to show a photo even when everything is set up right. For photos that must always appear, ask whoever runs your board to add them to the site's own files instead.</p>
 
-    <h2>YouTube — video</h2>
+    <h2>YouTube: video</h2>
 
     <h3>Adding a clip</h3>
     <ol>
-      <li>Upload to your organisation’s YouTube channel (or an approved school channel).</li>
-      <li>Set visibility to <strong>Public</strong> or <strong>Unlisted</strong> — not Private.</li>
-      <li>Turn on <strong>captions</strong> for accessibility.</li>
-      <li>Copy the watch URL, e.g. <code>https://www.youtube.com/watch?v=VIDEO_ID</code></li>
+      <li>Upload it to your group's YouTube channel.</li>
+      <li>Set visibility to <strong>Public</strong> or <strong>Unlisted</strong>, not Private.</li>
+      <li>Turn on <strong>captions</strong>.</li>
+      <li>Copy the link, for example <code>https://www.youtube.com/watch?v=VIDEO_ID</code></li>
     </ol>
 
-    <h3>Photo + video together</h3>
-    <p>For the best card appearance, provide <strong>both</strong> a Google Drive photo (<code>img</code>) and a YouTube URL (<code>video</code>). The photo appears on the hanging card; clicking opens the full story and plays the video in the modal.</p>
-    <p>If you only have video, you can use YouTube’s thumbnail as the photo:<br>
-      <code>https://img.youtube.com/vi/VIDEO_ID/hqdefault.jpg</code></p>
+    <h3>Photo and video together</h3>
+    <p>Cards look best with <strong>both</strong> a photo and a video. The photo shows on the card, and the video plays when someone opens the full story. If you only have a video, its YouTube thumbnail is used as the photo automatically.</p>
 
-    <h2>Step-by-step — add a story (Phase 1)</h2>
+    <h2>Adding a story, step by step</h2>
     <ol class="steps">
-      <li>Gather quote, full story, name/attribution, role, and country.</li>
-      <li>Upload photo to Drive (and video to YouTube if applicable).</li>
-      <li>Get the direct Drive image URL and YouTube watch URL.</li>
-      <li>Send everything to the technical contact (see footer) or add to <code>stories.js</code> under the correct country’s <code>stories</code> list.</li>
-      <li>Preview on <a href="board.html">the Board</a> and <a href="map.html">map</a> after deploy.</li>
+      <li>Gather the quote, full story, name, role and place.</li>
+      <li>Check you have the person's permission (see the checklist below).</li>
+      <li>Upload the photo to Drive, and the video to YouTube if there is one.</li>
+      <li>Send everything to whoever runs your board, or add it to <code>stories.js</code> under the right country.</li>
+      <li>Check it on <a href="board.html">the Board</a> and <a href="map.html">the Map</a> once it's live.</li>
     </ol>
 
-    <h3>Example entry (for developers)</h3>
+    <h3>Example entry (for whoever edits the file)</h3>
     <pre><code>{
-  q: "The curriculum changed how our whole school handles conflict.",
-  by: "Maria S., Principal, Ohio",
-  role: "educator",
+  q: "Same recipe, four generations.",
+  by: "Ada K., Lisbon",
+  role: "elder",
   img: "https://drive.google.com/thumbnail?id=YOUR_FILE_ID&amp;sz=w1000",
-  cap: "Maria leading a restorative circle, 2025",
+  cap: "Ada in her kitchen, 2025",
   video: "https://www.youtube.com/watch?v=YOUR_VIDEO_ID",
-  text: "Short teaser for the map popup…",
-  full: "Full story text for the modal…"
+  text: "A short teaser shown on the Map…",
+  full: "The full story shown when the card is opened…"
 }</code></pre>
+    <p>The <code>role</code> must match one of the role ids set in the <code>BOARD</code> settings at the top of <code>stories.js</code>.</p>
 
-    <h2>Consent &amp; quality checklist</h2>
-    <p>Before any real name, face, or voice goes live:</p>
+    <h2>Permission &amp; quality checklist</h2>
+    <p>These are real people. Before any real name, face or voice goes live:</p>
     <ul class="checklist">
-      <li>Media release on file (especially for students under 18)</li>
-      <li>Name format approved by the school (first name + last initial is common)</li>
-      <li>No identifying details the family would not want public</li>
-      <li>Photo is respectful, well lit, and representative</li>
-      <li>Quote is accurate and approved by the speaker or school lead</li>
-      <li>Video has captions; photo has a descriptive caption</li>
+      <li>The person has agreed, in writing, to their story, name and photo being shared</li>
+      <li>For anyone under 18, a parent or guardian has agreed too</li>
+      <li>The name is shown the way they asked (often first name and initial)</li>
+      <li>Nothing in the story or photo reveals details they'd want kept private</li>
+      <li>The photo is respectful and shows them as they'd want to be seen</li>
+      <li>The quote is accurate and they've read the final wording</li>
+      <li>Videos have captions and photos have a caption</li>
     </ul>
-    <p>Keep consent forms in a private Drive folder — never linked on the public site.</p>
+    <p>Keep permission forms in a private folder. Never link them from the site.</p>
 
-    <h2>Phase 2 — admin portal (planned)</h2>
-    <p>Non-technical staff will sign in to a simple web form:</p>
+    <h2>Coming next: the sign-in page</h2>
+    <p>People you trust will sign in to a simple form where they can:</p>
     <ul>
-      <li>Pick country, role, and write the quote + full story</li>
-      <li>Upload a photo or paste Google Drive / YouTube links — and have it actually persist, unlike the preview-only upload in the Pin form today</li>
-      <li>Preview exactly how the card and modal will look</li>
-      <li>Submit for review → approved stories publish automatically</li>
+      <li>Choose the place and role, and write the quote and full story</li>
+      <li>Upload a photo or paste a Drive or YouTube link, and have it saved for real</li>
+      <li>See exactly how the card will look</li>
+      <li>Send it for review, so approved stories go live on their own</li>
     </ul>
-    <p>The portal will store stories in a database and serve them to the website — no more hand-editing JSON. Until then, <code>stories.js</code> is the source of truth.</p>
+    <p>Until then, <code>stories.js</code> is where every story lives.</p>
 
     <footer>
       <p><strong>Questions?</strong> Email <a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a></p>

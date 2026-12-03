@@ -54,16 +54,17 @@ docs/BRAND.md                  logo, colours, fonts and how to use them
 
 ## Data
 
-Both pages read `public/stories.js`. Each place has `region`, a few stats and a `stories` list.
+Both pages read `public/stories.js`. At the top, `BOARD` holds the board's settings (roles,
+tagline, Map legend words), with ready-made role sets in `BOARD_TEMPLATES` (school, community,
+team, family, event). Below that, `PROGRAM` holds each place's `region` and `stories` list.
 Each story: `{ q, text, full, by, role, img, cap, video? }`. See `docs/FEED-GUIDE.md`.
 
-The data model still reflects where Corkfolk came from (schools: `role` is `educator` or
-`student`, stats are schools/educators/students). Making that generic is on the roadmap below.
+The demo uses the school role set because the demo stories are school-themed.
 
 ## Roadmap
 
-1. **Generalise the data model**: configurable roles, stat labels and region list, so any
-   community (not only schools) can run a board.
+1. **Templates and onboarding**: let a new board pick a role set (already in `BOARD_TEMPLATES`)
+   through a short questionnaire, and swap the demo content to match.
 2. **Real persistence**: stories saved from the Pin/Edit form (today they live only in the tab).
 3. **Admin portal** for non-technical editors, with a consent step built in (see FEED-GUIDE).
 4. **Own design system**: one set of colour and type tokens across all pages (starting point:
