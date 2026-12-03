@@ -458,6 +458,12 @@
 <script src="stories.js"></script>
 <script src="assets/countries-110m.js"></script>
 <script>
+// Fallback for opening the source HTML straight from the project folder (file://):
+// there the data lives in public/, while built pages (dist/, Netlify) have it alongside.
+if (typeof PROGRAM === "undefined") document.write('<script src="public/stories.js"><\/script>');
+if (typeof WORLD_ATLAS === "undefined") document.write('<script src="public/assets/countries-110m.js"><\/script>');
+</script>
+<script>
 
 const REGIONS    = ["All","Americas","Africa","Asia","Europe","Oceania"];
 const CARD_W     = 72;

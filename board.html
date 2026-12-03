@@ -548,6 +548,12 @@
 <script src="stories.js"></script>
 <script src="assets/countries-110m.js"></script>
 <script>
+// Fallback for opening the source HTML straight from the project folder (file://):
+// there the data lives in public/, while built pages (dist/, Netlify) have it alongside.
+if (typeof PROGRAM === "undefined") document.write('<script src="public/stories.js"><\/script>');
+if (typeof WORLD_ATLAS === "undefined") document.write('<script src="public/assets/countries-110m.js"><\/script>');
+</script>
+<script>
 const PIN_COLORS=[
   ["#ff8a8a","#e74c3c"],["#7ec8e8","#3498db"],["#9be7b8","#4FA98C"],
   ["#ffd07a","#f39c12"],["#d7b0ff","#9b59b6"],["#ffb8b8","#e67e80"]
