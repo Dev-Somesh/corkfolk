@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <!-- Switch to "index, follow" at launch -->
   <link rel="canonical" href="https://corkfolk.com/" />
-  <title>Corkfolk — Living cork board &amp; world map for your people's stories</title>
+  <title>Corkfolk: Living cork board &amp; world map for your people's stories</title>
   <link rel="icon" type="image/svg+xml" href="./brand/favicon.svg" />
   <script data-goatcounter="https://corkfolk.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -43,10 +43,10 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Who can see our Corkfolk board and map?",
+            "name": "Who will be able to see our Corkfolk board and map?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "You decide. Boards can be shared as a private link within a team, family, or school, or published openly when your group wants to share its story."
+              "text": "Right now, Corkfolk is a live demo with sample stories. Once early access opens, you will be able to share a board via a private link within your group or publish it openly."
             }
           },
           {
@@ -54,7 +54,7 @@
             "name": "Do contributors need an account to share a story?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Contributors can share a quote, photo, or video clip without signing up, and whoever manages the board reviews every card before it goes live."
+              "text": "A contributor invite link is planned so people can share a quote, photo, or video clip without signing up, held for review before going live. Today's demo Pin a story form previews cards in your browser tab only."
             }
           },
           {
@@ -62,7 +62,7 @@
             "name": "How do you handle consent and privacy?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Consent comes first. Our content guide includes a built-in permission checklist for names, photos, and videos, and any story can be edited or removed anytime."
+              "text": "Consent comes first. Our content guide includes a permission checklist to follow before anything is added, and once live boards launch, editors will be able to edit or remove any story anytime."
             }
           },
           {
@@ -70,7 +70,7 @@
             "name": "What photos, quotes, and videos work?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "A short headline quote, a 1-4 paragraph story, photos (via Google Drive or hosted assets), and Public or Unlisted YouTube links. Cards without photos render cleanly as handwritten sticky notes or tickets."
+              "text": "A short headline quote, a 1 to 4 paragraph story, photos (uploaded up to 5 MB in the preview, or via Google Drive / hosted assets), and Public or Unlisted YouTube links. Cards without photos render cleanly as handwritten sticky notes or tickets."
             }
           },
           {
@@ -78,7 +78,7 @@
             "name": "What happens when I request early access?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "We reply personally to learn about your group, set up a role template that fits, and help you pin your first batch of stories for free during early testing."
+              "text": "We reply personally to learn about your group, see what kind of board you'd like to make, and let you know when early access opens for your use case."
             }
           }
         ]
@@ -240,6 +240,14 @@
       border-color: var(--teal);
       color: var(--deep);
       background: #fff;
+    }
+    @media (max-width: 600px) {
+      header.site-header { position: static; }
+      header.site-header .inner { gap: 10px; padding-block: 10px; }
+      .brand-link img { height: 28px; }
+      nav.primary-nav { gap: 6px; }
+      .nav-link { min-block-size: 34px; padding: 5px 11px; font-size: 13px; }
+      header.site-header .btn-primary.small { min-block-size: 34px; padding: 5px 12px; font-size: 13px; }
     }
 
     .btn-primary {
@@ -1566,9 +1574,9 @@
     <section class="hero" aria-labelledby="hero-heading">
       <div class="wrap">
         <div class="hero-head">
-          <div class="eyebrow-pill">One story file, two living views</div>
+          <div class="eyebrow-pill">A living cork board and world map</div>
           <h1 id="hero-heading">Stories, pinned <em>where they happened.</em></h1>
-          <p class="hero-lede">Corkfolk gathers your people's photos, quotes, and short videos onto a tactile cork board—and pins every voice to the world map.</p>
+          <p class="hero-lede">Corkfolk gathers your people's photos, quotes, and short videos onto a tactile cork board, and pins every voice to the world map.</p>
           <div class="hero-actions">
             <a class="btn-primary" href="#early">Get early access</a>
             <a class="btn-ghost" href="board.html">Open live demo board &rarr;</a>
@@ -1642,7 +1650,7 @@
       <div class="wrap">
         <div class="section-head">
           <h2 id="surfaces-heading">Two ways to walk through <span>your stories</span></h2>
-          <p>Add a story once and it lives in both places—as a warm wall to browse up close, and a map to see your reach at a glance.</p>
+          <p>Each story appears in both places: a warm wall to browse up close, and a map to see your reach at a glance.</p>
         </div>
 
         <div class="surfaces">
@@ -1665,9 +1673,9 @@
             <h3>Every story anchored to where it happened</h3>
             <p>See every country or region represented at a glance, then open any pin stack to read the people behind it.</p>
             <ul class="surface-list">
-              <li>Interactive D3 world map that works offline too</li>
+              <li>Interactive world map that loads quickly, even offline</li>
               <li>Swinging pin stacks on desktop, tidy drawer on mobile</li>
-              <li>Role filters sync smoothly across every pin</li>
+              <li>Filter by region across every country (role filters coming soon)</li>
             </ul>
             <div class="card-action">
               <a class="btn-map" href="map.html">Explore the demo map &rarr;</a>
@@ -1682,7 +1690,7 @@
       <div class="wrap">
         <div class="section-head">
           <h2 id="templates-heading">Shaped for <span>your kind of group</span></h2>
-          <p>Pick a ready-made role set or answer a short questionnaire—Corkfolk adapts its labels, badges, and filters automatically.</p>
+          <p>Choose from ready-made role sets today. A short setup questionnaire is coming soon so every new board adapts its labels, badges, and filters automatically.</p>
         </div>
 
         <div class="template-layout">
@@ -1719,7 +1727,7 @@
             <span class="washi t0" aria-hidden="true"></span>
             <div class="step-num">1</div>
             <h3>Pick your roles &amp; tone</h3>
-            <p>Start with a template for teams, communities, families, events, or schools—and name the roles that fit your people.</p>
+            <p>Start with a template for teams, communities, families, events, or schools, and name the roles that fit your people.</p>
           </li>
           <li>
             <span class="washi t2" aria-hidden="true"></span>
@@ -1750,33 +1758,33 @@
         </div>
         <div class="faq-list">
           <details>
-            <summary>Who can see our Corkfolk board and map?</summary>
+            <summary>Who will be able to see our Corkfolk board and map?</summary>
             <div class="faq-answer">
-              <p>You decide. Boards can be shared as a private link within a team, family, or school, or published openly when your group wants to share its story.</p>
+              <p>Right now, Corkfolk is a live demo with sample stories. Once early access opens, you will be able to share a board via a private link within your group or publish it openly.</p>
             </div>
           </details>
           <details>
             <summary>Do contributors need an account to share a story?</summary>
             <div class="faq-answer">
-              <p>No. Contributors can share a quote, photo, or video clip without signing up, and whoever manages the board reviews every card before it goes live.</p>
+              <p>A contributor invite link is planned so people can share a quote, photo, or video clip without signing up, held for your review before it goes live. Today's demo Pin a story form previews cards in your browser tab only.</p>
             </div>
           </details>
           <details>
             <summary>How do you handle consent and privacy?</summary>
             <div class="faq-answer">
-              <p>Consent comes first. Our <a href="guide.html">content guide</a> includes a built-in permission checklist for names, photos, and videos, and any story can be edited or removed anytime.</p>
+              <p>Consent comes first. Our <a href="guide.html">content guide</a> includes a permission checklist to follow before anything is added, and once live boards launch, editors will be able to edit or remove any story anytime.</p>
             </div>
           </details>
           <details>
             <summary>What photos, quotes, and videos work?</summary>
             <div class="faq-answer">
-              <p>A short headline quote, a 1&ndash;4 paragraph story, photos (via Google Drive or hosted assets), and Public or Unlisted YouTube links. Cards without photos render cleanly as handwritten sticky notes or tickets.</p>
+              <p>A short headline quote, a 1 to 4 paragraph story, photos (uploaded up to 5 MB in the preview, or via Google Drive and hosted assets), and Public or Unlisted YouTube links. Cards without photos render cleanly as handwritten sticky notes or tickets.</p>
             </div>
           </details>
           <details>
             <summary>What happens when I request early access?</summary>
             <div class="faq-answer">
-              <p>We reply personally to learn about your group, set up a role template that fits, and help you pin your first batch of stories for free during early testing.</p>
+              <p>We reply personally to learn about your group, see what kind of board you'd like to make, and let you know when early access opens for your use case.</p>
             </div>
           </details>
         </div>
@@ -1793,11 +1801,11 @@
             <ul class="trust-list">
               <li>
                 <strong>Built for real people, not feeds</strong>
-                No algorithmic timelines or noisy social metrics—just voices worth keeping.
+                No algorithmic timelines or noisy social metrics. Just voices worth keeping.
               </li>
               <li>
                 <strong>Consent-first by design</strong>
-                Clear permission checks before any person's photo, quote, or story goes live.
+                Built around a clear permission checklist in our guide, with guided consent records planned before live publishing launches.
               </li>
               <li>
                 <strong>Independent &amp; lightweight</strong>
@@ -1806,7 +1814,8 @@
             </ul>
             <aside class="founder-note" aria-label="Founder note">
               <span class="caveat">Why I'm building Corkfolk</span>
-              Most group memories end up buried in chat threads or shared Drive folders. Corkfolk gives them one warm wall and a map you can revisit anytime. &mdash; Somesh
+              Most group memories end up buried in chat threads or shared Drive folders. Corkfolk gives them one warm wall and a map you can revisit anytime.
+              <br /><strong>Somesh Bhardwaj</strong>
             </aside>
           </div>
 

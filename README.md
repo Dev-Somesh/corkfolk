@@ -10,8 +10,8 @@ now growing into its own product.
 
 | Page | What it is |
 |------|------------|
-| `index.html` | Landing page linking the three below. |
-| `board.html` | **The Board**: stories hang as cards on a cork board. Board view (pan, zoom, gentle sway) and Grid view; region and role filters; full-story modal with YouTube embed; a Pin/Edit form for previewing a new story (nothing is saved yet). |
+| `index.html` | Landing page with an interactive Board &amp; Map preview (including a quick-pin bar), group template showcase, FAQ, and an Early Access signup form (Netlify Forms). |
+| `board.html` | **The Board**: stories hang as cards on a cork board. Board view (pan, zoom, gentle sway) and Grid view; region, role, and search filters; full-story modal with YouTube embed; a Pin/Edit modal with group role presets (`BOARD_TEMPLATES`), custom roles, and local image upload (JPG/PNG/WebP/GIF up to 5 MB) for previewing a new story (nothing is saved yet). |
 | `map.html` | **The Map**: D3 world map. Pin cards on desktop; balloon pins plus a bottom-sheet picker on touch screens. |
 | `guide.html` | Plain-language guide for people adding stories and media. |
 | `privacy.html`, `terms.html` | Privacy policy and terms of use (drafts, need a human review). |
@@ -29,21 +29,23 @@ npm run preview    # serve dist/
 ```
 
 The pages also open straight from disk (`file://`). D3 and topojson-client are bundled in
-`public/vendor/` (refresh with `npm run vendor`); only Google Fonts and the demo photos need a
-connection.
+`public/vendor/` (refresh with `npm run vendor`); only Google Fonts, the demo photos, and
+cookieless visit counts (GoatCounter) use the network.
 
 ## Layout
 
 ```
-index.html                     landing page
-privacy.html, terms.html       legal pages
-brand/                         logo files (see docs/BRAND.md)
-  source/                      the original logo trace
+index.html                     landing page (interactive preview + early-access form)
 board.html                     the Board (inline CSS + JS)
 map.html                       the Map (inline CSS + JS)
 guide.html                     content guide for non-technical teammates
+privacy.html, terms.html       legal pages
+vite.config.js                 multi-page static build entrypoints
+brand/                         logo files (see docs/BRAND.md)
+  source/                      the original logo trace
 public/
   apple-touch-icon.png, og-image.jpg   home-screen icon and link-preview image
+  robots.txt, sitemap.xml      crawler and sitemap files (pages stay noindex until launch)
   vendor/                      D3 and topojson-client browser builds (npm run vendor)
   stories.js                   THE data file (global PROGRAM): places, stats, stories
   assets/countries-110m.json   Natural Earth world-atlas TopoJSON
@@ -57,7 +59,7 @@ docs/BRAND.md                  logo, colours, fonts and how to use them
 
 ## Data
 
-Both pages read `public/stories.js`. At the top, `BOARD` holds the board's settings (roles,
+`index.html`, `board.html`, and `map.html` all read `public/stories.js`. At the top, `BOARD` holds the board's settings (roles,
 tagline, Map legend words), with ready-made role sets in `BOARD_TEMPLATES` (school, community,
 team, family, event). Below that, `PROGRAM` holds each place's `region` and `stories` list.
 Each story: `{ q, text, full, by, role, img, cap, video? }`. See `docs/FEED-GUIDE.md`.

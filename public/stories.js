@@ -38,6 +38,7 @@ const SAMPLE = {
 //   pick a ready-made set from BOARD_TEMPLATES, or write your own list.
 const BOARD_TEMPLATES = {
   school: {
+    label: "School (demo)",
     tagline: "voices pinned from classrooms around the world",
     storyNoun: "classroom story",
     roles: [
@@ -46,6 +47,7 @@ const BOARD_TEMPLATES = {
     ]
   },
   community: {
+    label: "Community / Club",
     tagline: "stories from the people who make our community",
     storyNoun: "story",
     roles: [
@@ -55,6 +57,7 @@ const BOARD_TEMPLATES = {
     ]
   },
   team: {
+    label: "Team / Company",
     tagline: "moments from our team, wherever we work",
     storyNoun: "team story",
     roles: [
@@ -64,6 +67,7 @@ const BOARD_TEMPLATES = {
     ]
   },
   family: {
+    label: "Family / Friends",
     tagline: "our family's stories, pinned where they happened",
     storyNoun: "family story",
     roles: [
@@ -73,6 +77,7 @@ const BOARD_TEMPLATES = {
     ]
   },
   event: {
+    label: "Event / Festival",
     tagline: "memories from everyone who was there",
     storyNoun: "memory",
     roles: [

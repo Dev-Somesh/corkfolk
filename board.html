@@ -455,7 +455,7 @@
       <div id="boardSurface"></div>
     </div>
     <div class="zoom-hint">drag to explore · scroll to zoom · tap a story ♥</div>
-    <div id="emptyState"><p>No stories match yet — try a different region, role, or search term.</p></div>
+    <div id="emptyState"><p>No stories match yet. Try a different region, role, or search term.</p></div>
   </div>
 </div>
 <div id="modalBg"></div>
@@ -528,21 +528,21 @@
       </div>
     </div>
 
-    <label class="pm-label" for="pmUpload">Photo — upload from your device <span style="text-transform:none;font-weight:400;">(recommended · max 5 MB)</span></label>
+    <label class="pm-label" for="pmUpload">Photo: upload from your device <span style="text-transform:none;font-weight:400;">(recommended · max 5 MB)</span></label>
     <input type="file" id="pmUpload" accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="pmUploadHint" aria-invalid="false" />
     <div class="pm-error" id="pmUploadError" role="alert"></div>
     <div class="pm-hint" id="pmUploadHint">JPG, PNG, WebP, or GIF up to 5 MB. Loads instantly and stays in your browser for this preview, with no Google Drive dependency.</div>
 
-    <label class="pm-label" for="pmDrive">— or a Google Drive link <span style="text-transform:none;font-weight:400;">(optional, used only if no file is uploaded above)</span></label>
+    <label class="pm-label" for="pmDrive">Or paste a Google Drive link <span style="text-transform:none;font-weight:400;">(optional, used only if no file is uploaded above)</span></label>
     <input type="text" id="pmDrive" placeholder="Paste a Google Drive share link (Anyone with the link)" />
-    <div class="pm-hint">Share the file as "Anyone with the link" first. Heads up: Google Drive actively rate-limits repeated external requests to a file (we've confirmed this — Drive returns "429 Too Many Requests" once it detects hotlinking from another site), so it can fail intermittently even when set up correctly. Prefer the upload option above; add permanent photos to <code>public/assets/</code> instead of relying on a Drive link long-term.</div>
+    <div class="pm-hint">Share the file as "Anyone with the link" first. Heads up: Google Drive actively rate-limits repeated external requests to a file (we've confirmed this: Drive returns "429 Too Many Requests" once it detects hotlinking from another site), so it can fail intermittently even when set up correctly. Prefer the upload option above; add permanent photos to <code>public/assets/</code> instead of relying on a Drive link long-term.</div>
 
-    <label class="pm-label" for="pmVideo">Video — YouTube link <span style="text-transform:none;font-weight:400;">(optional)</span></label>
+    <label class="pm-label" for="pmVideo">Video: YouTube link <span style="text-transform:none;font-weight:400;">(optional)</span></label>
     <input type="text" id="pmVideo" placeholder="Paste a YouTube watch or share link" />
 
     <label class="pm-label">Preview</label>
     <div class="pm-preview" id="pmPreview">
-      <div class="pm-preview-empty" id="pmPreviewEmpty">No media yet — add a Drive photo link or YouTube link above</div>
+      <div class="pm-preview-empty" id="pmPreviewEmpty">No media yet. Add a photo or YouTube link above.</div>
       <img id="pmPreviewImg" alt="" />
       <span class="pm-preview-play" id="pmPreviewPlay" aria-hidden="true">▶</span>
     </div>
@@ -707,7 +707,7 @@ function renderCards(){
           <span class="badge ${roleTone(role)}">${esc(roleOf(role).label)}</span>
           <div class="place">${esc(s.place)} · ${esc(s.region)}</div>
           <p class="quote">“${esc(s.q)}”</p>
-          <div class="by">— ${esc(s.by)}</div>
+          <div class="by">- ${esc(s.by)}</div>
         </div>
       </article>
     </div>`;
@@ -959,7 +959,7 @@ function openModal(id){
   document.getElementById("mPlace").textContent=s.place+" · "+s.region;
   document.getElementById("mQ").textContent="“"+s.q+"”";
   document.getElementById("mText").textContent=s.full;
-  document.getElementById("mBy").textContent="— "+s.by;
+  document.getElementById("mBy").textContent="- "+s.by;
   modal.dataset.storyId=s.id;
   resetDeleteConfirm();
   modal.classList.add("show"); modalBg.classList.add("show");
@@ -1054,18 +1054,11 @@ const pmRoleGroup=document.getElementById("pmRoleGroup");
 const pmTemplateSel=document.getElementById("pmTemplate");
 const pmCustomRoleWrap=document.getElementById("pmCustomRoleWrap");
 const pmCustomRole=document.getElementById("pmCustomRole");
-const TEMPLATE_LABELS={
-  school:"Group: School (demo)",
-  community:"Group: Community / Club",
-  team:"Group: Team / Company",
-  family:"Group: Family / Friends",
-  event:"Group: Event / Festival"
-};
-const allTemplates=(typeof BOARD_TEMPLATES!=="undefined"&&BOARD_TEMPLATES)||{[BOARD.template||"default"]:{roles:BOARD.roles}};
+const allTemplates=(typeof BOARD_TEMPLATES!=="undefined"&&BOARD_TEMPLATES)||{[BOARD.template||"default"]:{label:"Default",roles:BOARD.roles}};
 Object.keys(allTemplates).forEach(k=>{
   const o=document.createElement("option");
   o.value=k;
-  o.textContent=TEMPLATE_LABELS[k]||("Group: "+k);
+  o.textContent="Group: "+(allTemplates[k].label||k);
   pmTemplateSel.appendChild(o);
 });
 pmTemplateSel.value=allTemplates[BOARD.template]?BOARD.template:Object.keys(allTemplates)[0];
@@ -1120,7 +1113,7 @@ function updatePmPreview(){
     const hasLink=!!(pmUploadedImg||pmDrive.value.trim()||pmVideo.value.trim());
     pmPreviewEmpty.style.display="block";
     pmPreviewEmpty.textContent=hasLink
-      ? "Sticky Note cards show text only — the photo/link is kept as reference, not shown as a photo."
+      ? "Sticky Note cards show text only. The photo or link is kept as reference, not shown as a photo."
       : PM_EMPTY_TEXT;
     return;
   }
@@ -1150,7 +1143,7 @@ pmPreviewImg.onerror=()=>{
   if(pmUploadedImg) return; // a local data URI never fails to load — an error here means a Drive/YouTube fetch failed
   pmPreviewImg.style.display="none";
   pmPreviewEmpty.style.display="block"; pmPreviewPlay.style.display="none";
-  pmPreviewEmpty.textContent="Couldn't load that — Drive may be rate-limiting this file, or check it's shared \"Anyone with the link\". Try the upload option instead.";
+  pmPreviewEmpty.textContent="Couldn't load that. Drive may be rate-limiting this file, or check it's shared \"Anyone with the link\". Try the upload option instead.";
 };
 pmUpload.addEventListener("change",()=>{
   setUploadError("");
@@ -1316,8 +1309,16 @@ document.getElementById("pmSubmit").onclick=()=>{
     const customLabel=pmCustomRole.value.trim().slice(0,32);
     if(!customLabel){ pmCustomRole.focus(); pmCustomRole.style.borderColor="#E2553F"; return; }
     pmCustomRole.style.borderColor="";
-    const slug=customLabel.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"storyteller";
-    chosenRoleId=ensureBoardRole({ id:slug, label:customLabel, plural:customLabel, icon:"✦", tone:BOARD.roles.length%4 });
+    const existing=BOARD.roles.find(r=>r.label.toLowerCase()===customLabel.toLowerCase());
+    if(existing){
+      chosenRoleId=existing.id;
+    }else{
+      const baseSlug=customLabel.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"")
+        .replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"");
+      let slug=baseSlug==="all"?"all-role":(baseSlug||("role-"+(BOARD.roles.length+1)));
+      if(BOARD.roles.some(r=>r.id===slug)) slug=slug+"-"+(BOARD.roles.length+1);
+      chosenRoleId=ensureBoardRole({ id:slug, label:customLabel, plural:customLabel, icon:"✦", tone:BOARD.roles.length%4 });
+    }
   }else{
     const tplRole=currentTemplateRoles.find(r=>r.id===pmRole);
     if(tplRole) chosenRoleId=ensureBoardRole({...tplRole});
