@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://corkfolk.com/sitemap.xml

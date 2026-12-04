@@ -31,9 +31,12 @@
 
   header { position:relative; display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:12px 20px;
     background:rgba(255,255,255,.92); border-bottom:1px solid var(--line); backdrop-filter:blur(8px); z-index:20; }
-  header h1 { margin:0; font-family:Newsreader,Georgia,serif; font-size:20px; font-weight:500; white-space:nowrap; }
-  header h1 span { color:var(--ocean); position:relative; }
-  header h1 span::after { content:""; position:absolute; left:-2px; right:-2px; bottom:1px; height:6px;
+  header h1 { margin:0; font-family:Newsreader,Georgia,serif; font-size:19px; font-weight:500; white-space:nowrap;
+    display:flex; align-items:center; gap:8px; }
+  header h1 .board-logo { display:inline-flex; align-items:center; text-decoration:none; }
+  header h1 .board-logo img { display:block; height:28px; width:auto; }
+  header h1 .board-word { color:var(--ocean); position:relative; }
+  header h1 .board-word::after { content:""; position:absolute; left:-2px; right:-2px; bottom:1px; height:6px;
     background:linear-gradient(90deg,var(--marker-mint),var(--marker-sky)); opacity:.55; border-radius:2px; z-index:-1;
     transform:rotate(-1deg); }
   .diy-sub { display:block; font-family:Caveat,cursive; font-size:15px; font-weight:600; color:var(--ocean);
@@ -338,6 +341,10 @@
   #pinModal .pm-label { display:block; font-size:11px; font-weight:700; letter-spacing:.5px;
     text-transform:uppercase; color:var(--muted); margin:16px 0 7px; }
   #pinModal .pm-label:first-child { margin-top:0; }
+  #pinModal .pm-role-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 8px; }
+  #pinModal .pm-role-head .pm-label { margin:0; }
+  #pinModal select.pm-tpl-select { width:auto; padding:5px 11px; font-size:12px; border-radius:999px; font-weight:600; color:var(--deep); background:var(--paper); }
+  #pmCustomRoleWrap { margin-top:10px; }
   #pinModal .pm-role { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; }
   #pinModal .pm-role-btn { display:flex; align-items:center; justify-content:center; gap:7px;
     padding:12px; border:1.5px solid var(--line); border-radius:10px; background:#fff;
@@ -376,6 +383,9 @@
     transition:.15s; }
   #pinModal .pm-submit:hover { transform:translateY(-1px); box-shadow:0 10px 24px rgba(224,123,31,.4); }
   #pinModal .pm-hint { font-size:10.5px; color:var(--muted); margin-top:5px; line-height:1.4; }
+  #pinModal .pm-error { display:none; font-size:12px; font-weight:600; color:#b91c1c; background:#fef2f2;
+    border:1px solid rgba(185,28,28,.22); border-radius:8px; padding:8px 11px; margin-top:8px; }
+  #pinModal .pm-error.show { display:block; }
   #pinModal .pm-preview { position:relative; margin-top:10px; height:130px; border-radius:10px;
     border:1.5px dashed var(--line); background:#f7f9fa; overflow:hidden;
     display:flex; align-items:center; justify-content:center; }
@@ -398,7 +408,7 @@
   </div>
   <header>
     <div>
-      <h1>Story <span>Board</span></h1>
+      <h1><a href="./" class="board-logo"><img src="./brand/corkfolk-wordmark.svg" alt="Corkfolk" width="110" height="28" /></a><span class="board-word">Board</span></h1>
       <span class="diy-sub" id="boardTagline">stories pinned where they happened</span>
     </div>
     <span class="count" id="countLabel" aria-live="polite">0 stories</span>
@@ -475,12 +485,18 @@
 <div id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
   <div class="pm-head">
     <span class="pm-spark" aria-hidden="true">✦</span>
-    <h2 id="pmTitle">Pin Your Classroom Story</h2>
+    <h2 id="pmTitle">Pin a Story</h2>
     <button type="button" class="pm-close" id="pmClose" aria-label="Close">×</button>
   </div>
   <div class="pm-body">
-    <label class="pm-label">Who is sharing this?</label>
+    <div class="pm-role-head">
+      <label class="pm-label" for="pmTemplate">Who is sharing this?</label>
+      <select id="pmTemplate" class="pm-tpl-select" aria-label="Choose group role preset"></select>
+    </div>
     <div class="pm-role" role="group" aria-label="Who is sharing this?" id="pmRoleGroup"></div>
+    <div id="pmCustomRoleWrap" hidden>
+      <input type="text" id="pmCustomRole" maxlength="32" placeholder="Role name (e.g. Friend, Founder, Alumni, Neighbour)" aria-label="Custom role name" />
+    </div>
 
     <label class="pm-label" for="pmQuote" id="pmQuoteLabel">Your story / quote</label>
     <textarea id="pmQuote" maxlength="180" placeholder="Share a moment, a discovery or a change you saw…"></textarea>
@@ -489,7 +505,7 @@
     <div class="pm-row2">
       <div>
         <label class="pm-label" for="pmName">Your name</label>
-        <input type="text" id="pmName" placeholder="e.g. Ms. Clara or Aiden T." maxlength="40" />
+        <input type="text" id="pmName" placeholder="e.g. Priya N. or Alex T." maxlength="40" />
       </div>
       <div>
         <label class="pm-label" for="pmLocation">Your location</label>
@@ -512,13 +528,14 @@
       </div>
     </div>
 
-    <label class="pm-label" for="pmUpload">Photo — upload from your device <span style="text-transform:none;font-weight:400;">(recommended)</span></label>
-    <input type="file" id="pmUpload" accept="image/*" />
-    <div class="pm-hint">Loads instantly and always works — the file never leaves your browser for this preview, no Google Drive dependency at all.</div>
+    <label class="pm-label" for="pmUpload">Photo — upload from your device <span style="text-transform:none;font-weight:400;">(recommended · max 5 MB)</span></label>
+    <input type="file" id="pmUpload" accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="pmUploadHint" aria-invalid="false" />
+    <div class="pm-error" id="pmUploadError" role="alert"></div>
+    <div class="pm-hint" id="pmUploadHint">JPG, PNG, WebP, or GIF up to 5 MB. Loads instantly and stays in your browser for this preview, with no Google Drive dependency.</div>
 
     <label class="pm-label" for="pmDrive">— or a Google Drive link <span style="text-transform:none;font-weight:400;">(optional, used only if no file is uploaded above)</span></label>
     <input type="text" id="pmDrive" placeholder="Paste a Google Drive share link (Anyone with the link)" />
-    <div class="pm-hint">Share the file as "Anyone with the link" first. Heads up: Google Drive actively rate-limits repeated external requests to a file (we've confirmed this — Drive returns "429 Too Many Requests" once it detects hotlinking from another site), so it can fail intermittently even when set up correctly. Prefer the upload option above; ask engineering to add anything permanent to <code>site/assets/</code> instead of relying on a Drive link long-term.</div>
+    <div class="pm-hint">Share the file as "Anyone with the link" first. Heads up: Google Drive actively rate-limits repeated external requests to a file (we've confirmed this — Drive returns "429 Too Many Requests" once it detects hotlinking from another site), so it can fail intermittently even when set up correctly. Prefer the upload option above; add permanent photos to <code>public/assets/</code> instead of relying on a Drive link long-term.</div>
 
     <label class="pm-label" for="pmVideo">Video — YouTube link <span style="text-transform:none;font-weight:400;">(optional)</span></label>
     <input type="text" id="pmVideo" placeholder="Paste a YouTube watch or share link" />
@@ -846,27 +863,36 @@ REGIONS.forEach(r=>{
   };
   rWrap.appendChild(b);
 });
-// Role filter chips come from BOARD.roles (stories.js)
+// Role filter chips come from BOARD.roles (stories.js) + any roles added in-session
 const roleWrap=document.getElementById("roleFilters");
-BOARD.roles.forEach(r=>{
+function addRoleFilterChip(r){
+  if(roleWrap.querySelector(`[data-role="${CSS.escape(r.id)}"]`)) return;
   const b=document.createElement("button");
   b.type="button"; b.className="chip"; b.dataset.role=r.id;
   b.setAttribute("aria-pressed","false"); b.textContent=r.plural||r.label;
-  roleWrap.appendChild(b);
-});
-document.getElementById("boardTagline").textContent=BOARD.tagline||"stories pinned where they happened";
-roleWrap.querySelectorAll("[data-role]").forEach(b=>{
   b.onclick=()=>{
-    activeRole=b.dataset.role;
+    activeRole=r.id;
     roleWrap.querySelectorAll("[data-role]").forEach(c=>{
       c.classList.toggle("active",c===b);
       c.setAttribute("aria-pressed",c===b);
     });
     renderCards();
   };
-});
-roleWrap.querySelector('[data-role="all"]').classList.add("active");
-roleWrap.querySelector('[data-role="all"]').setAttribute("aria-pressed","true");
+  roleWrap.appendChild(b);
+}
+BOARD.roles.forEach(addRoleFilterChip);
+document.getElementById("boardTagline").textContent=BOARD.tagline||"stories pinned where they happened";
+const allRoleChip=roleWrap.querySelector('[data-role="all"]');
+allRoleChip.onclick=()=>{
+  activeRole="all";
+  roleWrap.querySelectorAll("[data-role]").forEach(c=>{
+    c.classList.toggle("active",c===allRoleChip);
+    c.setAttribute("aria-pressed",c===allRoleChip);
+  });
+  renderCards();
+};
+allRoleChip.classList.add("active");
+allRoleChip.setAttribute("aria-pressed","true");
 
 function resetFilters(){
   activeRegion="All"; activeRole="all"; activeSearch="";
@@ -1006,6 +1032,14 @@ const pmName=document.getElementById("pmName"), pmLocation=document.getElementBy
 const pmRegionSel=document.getElementById("pmRegion"), pmSizeSel=document.getElementById("pmSize");
 const pmDrive=document.getElementById("pmDrive"), pmVideo=document.getElementById("pmVideo");
 const pmUpload=document.getElementById("pmUpload");
+const pmUploadError=document.getElementById("pmUploadError");
+const MAX_UPLOAD_BYTES=5*1024*1024;
+const ALLOWED_UPLOAD_TYPES=new Set(["image/jpeg","image/png","image/webp","image/gif"]);
+function setUploadError(msg){
+  pmUploadError.textContent=msg||"";
+  pmUploadError.classList.toggle("show",!!msg);
+  pmUpload.setAttribute("aria-invalid",msg?"true":"false");
+}
 const pmPreview=document.getElementById("pmPreview");
 const pmPreviewImg=document.getElementById("pmPreviewImg"), pmPreviewEmpty=document.getElementById("pmPreviewEmpty"),
   pmPreviewPlay=document.getElementById("pmPreviewPlay");
@@ -1017,16 +1051,59 @@ REGIONS.filter(r=>r!=="All").forEach(r=>{
   const o=document.createElement("option"); o.value=r; o.textContent=r; pmRegionSel.appendChild(o);
 });
 const pmRoleGroup=document.getElementById("pmRoleGroup");
-BOARD.roles.forEach((r,i)=>{
-  const b=document.createElement("button");
-  b.type="button"; b.className="pm-role-btn"+(i===0?" active":""); b.dataset.role=r.id;
-  b.textContent=(r.icon?r.icon+" ":"")+(r.formLabel||r.label);
-  pmRoleGroup.appendChild(b);
+const pmTemplateSel=document.getElementById("pmTemplate");
+const pmCustomRoleWrap=document.getElementById("pmCustomRoleWrap");
+const pmCustomRole=document.getElementById("pmCustomRole");
+const TEMPLATE_LABELS={
+  school:"Group: School (demo)",
+  community:"Group: Community / Club",
+  team:"Group: Team / Company",
+  family:"Group: Family / Friends",
+  event:"Group: Event / Festival"
+};
+const allTemplates=(typeof BOARD_TEMPLATES!=="undefined"&&BOARD_TEMPLATES)||{[BOARD.template||"default"]:{roles:BOARD.roles}};
+Object.keys(allTemplates).forEach(k=>{
+  const o=document.createElement("option");
+  o.value=k;
+  o.textContent=TEMPLATE_LABELS[k]||("Group: "+k);
+  pmTemplateSel.appendChild(o);
 });
-document.getElementById("pmQuoteLabel").textContent="Your "+(BOARD.storyNoun||"story")+" / quote";
-document.querySelectorAll(".pm-role-btn").forEach(b=>{
-  b.onclick=()=>{ pmRole=b.dataset.role; document.querySelectorAll(".pm-role-btn").forEach(x=>x.classList.toggle("active",x===b)); };
-});
+pmTemplateSel.value=allTemplates[BOARD.template]?BOARD.template:Object.keys(allTemplates)[0];
+
+let currentTemplateRoles=[];
+function renderPmRoles(templateKey, selectedRoleId){
+  const tpl=allTemplates[templateKey];
+  currentTemplateRoles=(tpl&&tpl.roles)?tpl.roles.slice():BOARD.roles.slice();
+  pmRoleGroup.innerHTML="";
+  currentTemplateRoles.forEach((r,i)=>{
+    const b=document.createElement("button");
+    b.type="button"; b.className="pm-role-btn"; b.dataset.role=r.id;
+    b.textContent=(r.icon?r.icon+" ":"")+(r.formLabel||r.label);
+    b.onclick=()=>setPmRole(r.id);
+    pmRoleGroup.appendChild(b);
+  });
+  const customBtn=document.createElement("button");
+  customBtn.type="button"; customBtn.className="pm-role-btn"; customBtn.dataset.role="__custom__";
+  customBtn.textContent="✦ Custom role";
+  customBtn.onclick=()=>{
+    setPmRole("__custom__");
+    requestAnimationFrame(()=>pmCustomRole.focus());
+  };
+  pmRoleGroup.appendChild(customBtn);
+
+  const fallbackId=(currentTemplateRoles[0]&&currentTemplateRoles[0].id)||BOARD.roles[0].id;
+  setPmRole(selectedRoleId||fallbackId);
+}
+pmTemplateSel.addEventListener("change",()=>renderPmRoles(pmTemplateSel.value));
+renderPmRoles(pmTemplateSel.value, BOARD.roles[0].id);
+
+function ensureBoardRole(roleObj){
+  if(!BOARD.roles.some(r=>r.id===roleObj.id)){
+    BOARD.roles.push(roleObj);
+    addRoleFilterChip(roleObj);
+  }
+  return roleObj.id;
+}
 document.querySelectorAll(".pm-swatch").forEach(b=>{
   b.onclick=()=>setPmShape(b.dataset.shape);
 });
@@ -1076,10 +1153,37 @@ pmPreviewImg.onerror=()=>{
   pmPreviewEmpty.textContent="Couldn't load that — Drive may be rate-limiting this file, or check it's shared \"Anyone with the link\". Try the upload option instead.";
 };
 pmUpload.addEventListener("change",()=>{
+  setUploadError("");
   const file=pmUpload.files&&pmUpload.files[0];
   if(!file){ pmUploadedImg=null; updatePmPreview(); return; }
+  if(file.type&&!ALLOWED_UPLOAD_TYPES.has(file.type)){
+    pmUpload.value="";
+    pmUploadedImg=null;
+    setUploadError("Please choose a JPG, PNG, WebP, or GIF image.");
+    updatePmPreview();
+    return;
+  }
+  if(file.size>MAX_UPLOAD_BYTES){
+    const sizeMb=(file.size/(1024*1024)).toFixed(1);
+    pmUpload.value="";
+    pmUploadedImg=null;
+    setUploadError(`That image is ${sizeMb} MB. Please choose a photo under 5 MB.`);
+    updatePmPreview();
+    return;
+  }
   const reader=new FileReader();
-  reader.onload=()=>{ pmUploadedImg=reader.result; updatePmPreview(); };
+  reader.onload=()=>{
+    const res=typeof reader.result==="string"?reader.result:"";
+    pmUploadedImg=/^data:image\/(jpeg|png|webp|gif);base64,/i.test(res)?res:null;
+    if(!pmUploadedImg) setUploadError("Could not read that image. Please try a JPG, PNG, WebP, or GIF file.");
+    updatePmPreview();
+  };
+  reader.onerror=()=>{
+    pmUpload.value="";
+    pmUploadedImg=null;
+    setUploadError("Could not read that file. Please try another photo.");
+    updatePmPreview();
+  };
   reader.readAsDataURL(file);
 });
 // Debounced so editing/pasting a link doesn't re-fetch on every keystroke — reduces the odds of
@@ -1094,7 +1198,10 @@ pmVideo.addEventListener("input",schedulePmPreview);
 
 function setPmRole(role){
   pmRole=role;
-  document.querySelectorAll(".pm-role-btn").forEach(b=>b.classList.toggle("active",b.dataset.role===role));
+  const isCustom=role==="__custom__";
+  pmCustomRoleWrap.hidden=!isCustom;
+  if(!isCustom) pmCustomRole.style.borderColor="";
+  pmRoleGroup.querySelectorAll(".pm-role-btn").forEach(b=>b.classList.toggle("active",b.dataset.role===role));
 }
 function setPmShape(shape){
   pmShape=shape;
@@ -1102,7 +1209,15 @@ function setPmShape(shape){
   updatePmPreview();
 }
 function fillPinForm(s){
-  setPmRole(safeRoleId(s.role));
+  const rid=safeRoleId(s.role);
+  const matchingTpl=Object.keys(allTemplates).find(k=>allTemplates[k].roles.some(r=>r.id===rid));
+  if(matchingTpl){
+    pmTemplateSel.value=matchingTpl;
+    renderPmRoles(matchingTpl, rid);
+  }else{
+    renderPmRoles(pmTemplateSel.value, "__custom__");
+    pmCustomRole.value=roleOf(rid).label||rid;
+  }
   pmQuote.value=s.q||""; pmCount.textContent=Math.max(0,180-pmQuote.value.length);
   pmName.value=s.by||""; pmLocation.value=s.place||"";
   pmRegionSel.value=s.region||pmRegionSel.options[0].value;
@@ -1112,22 +1227,24 @@ function fillPinForm(s){
   // A browser can't restore a File into an <input type=file>, but if the story's image is a
   // previously-uploaded data URI (not our placeholder SVG), keep it so editing doesn't lose the photo.
   pmUploadedImg=(s.img&&s.img.startsWith("data:")&&!s.img.includes("svg+xml"))?s.img:null;
-  pmUpload.value="";
+  pmUpload.value=""; setUploadError("");
   updatePmPreview();
 }
 function resetPinForm(){
-  setPmRole(BOARD.roles[0].id);
+  pmTemplateSel.value=allTemplates[BOARD.template]?BOARD.template:Object.keys(allTemplates)[0];
+  pmCustomRole.value=""; pmCustomRole.style.borderColor="";
+  renderPmRoles(pmTemplateSel.value, BOARD.roles[0].id);
   pmQuote.value=""; pmCount.textContent="180";
   pmName.value=""; pmLocation.value="";
   pmRegionSel.selectedIndex=0; pmSizeSel.value="240";
   setPmShape("shape-notebook");
   pmDrive.value=""; pmVideo.value="";
-  pmUploadedImg=null; pmUpload.value="";
+  pmUploadedImg=null; pmUpload.value=""; setUploadError("");
   updatePmPreview();
 }
 function openPinModal(story){
   editingId=story?story.id:null;
-  document.getElementById("pmTitle").textContent=story?"Edit Your Classroom Story":"Pin Your Classroom Story";
+  document.getElementById("pmTitle").textContent=story?"Edit Story":"Pin a Story";
   document.getElementById("pmSubmit").textContent=story?"Save Changes":"+ Pin Story Live";
   pmQuote.style.borderColor="";
   if(story) fillPinForm(story); else resetPinForm();
@@ -1194,6 +1311,17 @@ function flashCard(id){
 }
 
 document.getElementById("pmSubmit").onclick=()=>{
+  let chosenRoleId=pmRole;
+  if(pmRole==="__custom__"){
+    const customLabel=pmCustomRole.value.trim().slice(0,32);
+    if(!customLabel){ pmCustomRole.focus(); pmCustomRole.style.borderColor="#E2553F"; return; }
+    pmCustomRole.style.borderColor="";
+    const slug=customLabel.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"storyteller";
+    chosenRoleId=ensureBoardRole({ id:slug, label:customLabel, plural:customLabel, icon:"✦", tone:BOARD.roles.length%4 });
+  }else{
+    const tplRole=currentTemplateRoles.find(r=>r.id===pmRole);
+    if(tplRole) chosenRoleId=ensureBoardRole({...tplRole});
+  }
   const q=pmQuote.value.trim().slice(0,2000);
   if(!q){ pmQuote.focus(); pmQuote.style.borderColor="#E2553F"; return; }
   pmQuote.style.borderColor="";
@@ -1203,7 +1331,7 @@ document.getElementById("pmSubmit").onclick=()=>{
   const cardWidth=+pmSizeSel.value||280;
   const driveUrl=pmDrive.value.trim().slice(0,500);
   const videoUrl=pmVideo.value.trim().slice(0,500);
-  const role=safeRole(pmRole);
+  const role=safeRole(chosenRoleId);
   const shape=safeShape(pmShape);
   const img=pmUploadedImg&&String(pmUploadedImg).startsWith("data:image/")
     ? pmUploadedImg

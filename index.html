@@ -4,394 +4,1957 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Corkfolk: stories, pinned where they happened</title>
+  <!-- Switch to "index, follow" at launch -->
+  <link rel="canonical" href="https://corkfolk.com/" />
+  <title>Corkfolk — Living cork board &amp; world map for your people's stories</title>
   <link rel="icon" type="image/svg+xml" href="./brand/favicon.svg" />
   <script data-goatcounter="https://corkfolk.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <meta property="og:title" content="Corkfolk: stories, pinned where they happened" />
   <meta property="og:description" content="A living cork board and world map of your people's stories." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://corkfolk.netlify.app/" />
-  <meta property="og:image" content="https://corkfolk.netlify.app/og-image.jpg" />
+  <meta property="og:url" content="https://corkfolk.com/" />
+  <meta property="og:image" content="https://corkfolk.com/og-image.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Corkfolk landing page: Stories, pinned where they happened, with story cards pinned over a world map" />
+  <meta property="og:image:alt" content="Corkfolk: Stories, pinned where they happened" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="https://corkfolk.netlify.app/og-image.jpg" />
+  <meta name="twitter:image" content="https://corkfolk.com/og-image.jpg" />
   <meta name="description" content="Corkfolk turns your people's stories into a living cork board and a world map. For teams, communities, families, events and anyone with stories worth keeping." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Corkfolk",
+        "applicationCategory": "CommunicationApplication",
+        "operatingSystem": "Web",
+        "url": "https://corkfolk.com/",
+        "description": "A living digital cork board and interactive world map for gathering and sharing your people's stories.",
+        "author": {
+          "@type": "Person",
+          "name": "Somesh Bhardwaj",
+          "url": "https://someshbhardwaj.dev"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Who can see our Corkfolk board and map?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You decide. Boards can be shared as a private link within a team, family, or school, or published openly when your group wants to share its story."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do contributors need an account to share a story?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Contributors can share a quote, photo, or video clip without signing up, and whoever manages the board reviews every card before it goes live."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do you handle consent and privacy?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Consent comes first. Our content guide includes a built-in permission checklist for names, photos, and videos, and any story can be edited or removed anytime."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What photos, quotes, and videos work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A short headline quote, a 1-4 paragraph story, photos (via Google Drive or hosted assets), and Public or Unlisted YouTube links. Cards without photos render cleanly as handwritten sticky notes or tickets."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens when I request early access?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "We reply personally to learn about your group, set up a role template that fits, and help you pin your first batch of stories for free during early testing."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;600;700&family=Newsreader:ital,wght@0,500;1,500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet" />
   <style>
-    /* Palette shared with board.html (light) and map.html (indigo band) */
+    /* Corkfolk palette (shared across light pages & indigo map) */
     :root {
-      --paper:#FCFAF5; --teal:#2AA7B0; --ocean:#0E7490; --deep:#0B4A5E; --green:#4E9F7E;
-      --ink:#1E2A30; --muted:#6b7a82; --line:rgba(11,74,94,.1); --cork:#EAE1D1;
-      --marker-yellow:#fff4b8; --marker-coral:#ffc9ad; --marker-mint:#c8f0e4; --marker-sky:#cce9ff;
-      --washi-pink:rgba(255,190,200,.55); --washi-teal:rgba(42,167,176,.35); --washi-gold:rgba(255,220,130,.6);
-      --map-bg:#343A6E; --country:#6C76A4; --country-stroke:#383F6E; --served:#82C79A; --map-text:#eef0f8; --map-muted:#b9bbd6;
+      --paper: #FCFAF5;
+      --paper-warm: #F6F1E7;
+      --cork: #EAE1D1;
+      --teal: #2AA7B0;
+      --ocean: #0E7490;
+      --deep: #0B4A5E;
+      --green: #4E9F7E;
+      --ink: #1E2A30;
+      --muted: #5b6a72;
+      --line: rgba(11, 74, 94, .12);
+      --pin-red: #E2553F;
+      --marker-yellow: #fff4b8;
+      --marker-coral: #ffc9ad;
+      --marker-mint: #c8f0e4;
+      --marker-sky: #cce9ff;
+      --washi-pink: rgba(255, 190, 200, .55);
+      --washi-teal: rgba(42, 167, 176, .35);
+      --washi-gold: rgba(255, 220, 130, .6);
+      --map-bg: #343A6E;
+      --map-panel: #424A7E;
+      --country: #6C76A4;
+      --country-stroke: #383F6E;
+      --served: #82C79A;
+      --served-hi: #A8DDB9;
+      --map-text: #eef0f8;
+      --map-muted: #c2c5df;
+      --error: #b91c1c;
+      --error-bg: #fef2f2;
+      --success: #18794e;
+      --radius-lg: 18px;
+      --radius-md: 12px;
     }
-    * { box-sizing:border-box; }
-    html { scroll-behavior:smooth; }
-    body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 Inter, system-ui, sans-serif; }
-    a { color:var(--ocean); }
-    .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
-    .caveat { font-family:Caveat, cursive; font-weight:600; }
 
-    /* Header: same treatment as the Board's */
-    header.top { position:sticky; top:0; z-index:20; background:rgba(255,255,255,.92); backdrop-filter:blur(8px);
-      border-bottom:1px solid var(--line); }
-    header.top .wrap { display:flex; align-items:center; gap:16px; padding-top:12px; padding-bottom:12px; }
-    .logo { text-decoration:none; color:var(--ink); }
-    .logo b { font-family:Newsreader, Georgia, serif; font-weight:500; font-size:22px; }
-    .logo b span { color:var(--ocean); position:relative; }
-    .logo b span::after { content:""; position:absolute; left:-2px; right:-2px; bottom:2px; height:7px; z-index:-1;
-      background:linear-gradient(90deg,var(--marker-mint),var(--marker-sky)); opacity:.6; border-radius:2px; transform:rotate(-1deg); }
-    .logo small { display:block; font-family:Caveat, cursive; font-weight:600; font-size:15px; color:var(--ocean); line-height:1; }
-    nav.links { margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-    .chip { border:1.5px solid var(--line); background:#fff; color:var(--ink); padding:6px 14px; border-radius:999px;
-      font-size:13px; text-decoration:none; transition:border-color .15s; }
-    .chip:hover { border-color:var(--teal); }
-    .cta { display:inline-block; background:var(--ocean); color:#fff; border:none; padding:10px 18px; border-radius:10px;
-      font:600 14px Inter, sans-serif; text-decoration:none; cursor:pointer; box-shadow:0 4px 12px rgba(14,116,144,.25); }
-    .cta:hover { background:var(--deep); }
-    .cta.small { padding:7px 14px; font-size:13px; }
-    .ghost { display:inline-block; padding:9px 16px; border-radius:10px; border:1.5px solid var(--line); background:#fff;
-      color:var(--deep); font-weight:600; font-size:14px; text-decoration:none; }
-    .ghost:hover { border-color:var(--teal); }
+    *, *::before, *::after { box-sizing: border-box; }
 
-    /* Hero: a slice of the Board */
-    .hero { position:relative; overflow:hidden;
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--ocean); }
+    a:hover { color: var(--deep); }
+
+    :where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
+      outline: 3px solid var(--ocean);
+      outline-offset: 2px;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link:focus {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      background: var(--deep);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      text-decoration: none;
+      box-shadow: 0 8px 24px rgba(11, 74, 94, .25);
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding-inline: 24px;
+    }
+
+    .caveat {
+      font-family: Caveat, cursive;
+      font-weight: 600;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────────── */
+    header.site-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(252, 250, 245, .92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    header.site-header .inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-block: 12px;
+      flex-wrap: wrap;
+    }
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      padding: 4px 2px;
+      border-radius: 8px;
+    }
+    .brand-link img {
+      display: block;
+      height: 32px;
+      width: auto;
+    }
+    nav.primary-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 38px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: border-color .15s, background-color .15s, color .15s;
+    }
+    .nav-link:hover {
+      border-color: var(--teal);
+      color: var(--deep);
+      background: #fff;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-block-size: 44px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: 1.5px solid transparent;
+      background: var(--ocean);
+      color: #fff;
+      font: 600 15px/1.2 Inter, system-ui, sans-serif;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(14, 116, 144, .24);
+      transition: background-color .15s, transform .15s;
+    }
+    .btn-primary:hover {
+      background: var(--deep);
+      color: #fff;
+    }
+    .btn-primary.small {
+      min-block-size: 38px;
+      padding: 7px 15px;
+      font-size: 13.5px;
+      border-radius: 999px;
+    }
+    .btn-primary:disabled {
+      opacity: .65;
+      cursor: wait;
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-block-size: 44px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line);
+      background: #fff;
+      color: var(--deep);
+      font: 600 15px/1.2 Inter, system-ui, sans-serif;
+      text-decoration: none;
+      cursor: pointer;
+      transition: border-color .15s, background-color .15s;
+    }
+    .btn-ghost:hover {
+      border-color: var(--teal);
+      background: #f5fbfc;
+      color: var(--deep);
+    }
+
+    /* ── Hero: Editorial + Live Dual-Surface Stage ──────────────────────────── */
+    .hero {
+      padding-block: 48px 64px;
       background:
-        radial-gradient(ellipse 80% 50% at 15% 20%, rgba(78,159,126,.07), transparent 50%),
-        radial-gradient(ellipse 60% 40% at 85% 75%, rgba(42,167,176,.06), transparent 45%),
-        linear-gradient(165deg, #ebe3d5 0%, var(--cork) 40%, #f2ebe2 100%); }
-    .hero svg.mapbg { position:absolute; inset:0; width:100%; height:100%; opacity:.42; pointer-events:none; }
-    .hero svg.mapbg path { fill:#b8d4e0; stroke:rgba(11,74,94,.12); stroke-width:.75px; }
-    .hero .wrap { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:32px; align-items:center; padding-top:56px; padding-bottom:72px; }
-    .hero-copy { background:rgba(255,255,255,.88); border-radius:14px; padding:32px; box-shadow:0 8px 28px rgba(11,74,94,.12);
-      border:1px solid var(--line); position:relative; }
-    h1 { font-family:Newsreader, Georgia, serif; font-weight:500; font-size:clamp(2.2rem, 4.6vw, 3.3rem); line-height:1.06; margin:0 0 14px; color:var(--ink); }
-    h1 em { color:var(--ocean); }
-    .lede { font-size:1.08rem; color:#3d4d55; margin:0 0 24px; }
-    .ctas { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-    .scribble { font-family:Caveat, cursive; font-weight:600; font-size:17px; color:var(--muted); margin-top:16px; }
-
-    /* Pinned cards (shapes borrowed from the Board) */
-    .pins { position:relative; height:440px; }
-    .frame-wrap { position:absolute; width:200px; transform-origin:50% 0;
-      animation:pendulum var(--dur,4.4s) ease-in-out infinite; animation-delay:var(--delay,0s); }
-    .frame-wrap::after { content:""; position:absolute; top:-22px; left:50%; width:11px; height:11px; border-radius:50%; z-index:2;
-      background:radial-gradient(circle at 32% 28%, var(--pin-hi,#ff8a8a), var(--pin,#E2553F));
-      box-shadow:0 2px 3px rgba(11,74,94,.28), inset 0 -2px 0 rgba(0,0,0,.12); transform:translateX(-50%); }
-    .frame-wrap::before { content:""; position:absolute; top:-14px; left:50%; width:2px; height:14px; z-index:1;
-      background:linear-gradient(to top, rgba(80,60,40,.35), rgba(80,60,40,.12)); transform:translateX(-50%); }
-    @keyframes pendulum {
-      0%,100% { transform:rotate(calc(var(--rot,0deg) - var(--swing,1.6deg))); }
-      50% { transform:rotate(calc(var(--rot,0deg) + var(--swing,1.6deg))); }
+        radial-gradient(ellipse 70% 45% at 20% 0%, rgba(42, 167, 176, .09), transparent 60%),
+        radial-gradient(ellipse 65% 40% at 85% 15%, rgba(78, 159, 126, .09), transparent 55%),
+        linear-gradient(180deg, var(--paper) 0%, var(--paper-warm) 100%);
+      border-bottom: 1px solid var(--line);
     }
-    .frame { position:relative; background:#fff; box-shadow:0 8px 28px rgba(11,74,94,.12); border:1px solid var(--line); overflow:hidden; }
-    .frame .media { aspect-ratio:4/3; overflow:hidden; background:#e8eef1; }
-    .frame .media img { width:100%; height:100%; object-fit:cover; display:block; }
-    .frame .body { padding:10px 12px 12px; }
-    .frame.polaroid { border-radius:4px; padding:9px 9px 12px; border-color:#e0e4ea; }
-    .frame.polaroid .body { padding:9px 3px 0; }
-    .frame.postcard { border-color:#c5d5de; border-radius:2px; box-shadow:3px 4px 0 rgba(11,74,94,.07), 0 8px 24px rgba(11,74,94,.1); }
-    .frame.postcard::before { content:""; position:absolute; left:0; top:0; bottom:0; width:12px; z-index:1; opacity:.75;
-      background:repeating-linear-gradient(180deg,#E2553F 0,#E2553F 6px,#fff 6px,#fff 10px,#3b82c4 10px,#3b82c4 16px,#fff 16px,#fff 20px); }
-    .frame.postcard .media, .frame.postcard .body { margin-left:12px; }
-    .frame.sticky { border:none; background:var(--marker-yellow); box-shadow:2px 4px 0 rgba(11,74,94,.08), 0 10px 24px rgba(11,74,94,.1); }
-    .frame.sticky .body { padding:16px 14px 18px; }
-    .frame.sticky .quote { font-family:Caveat, cursive; font-style:normal; font-size:20px; font-weight:600; line-height:1.2; }
-    .frame.ticket { border:2px dashed rgba(11,74,94,.28); border-radius:3px; background:linear-gradient(180deg,#fffef2,#fff);
-      clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px); }
-    .frame.ticket .body { padding:16px 14px; }
-    .badge { display:inline-block; font-family:Caveat, cursive; font-size:14px; font-weight:600; padding:0 9px 2px; border-radius:4px;
-      margin-bottom:4px; transform:rotate(-1.5deg); box-shadow:0 1px 0 rgba(0,0,0,.06); }
-    .badge.sky { background:var(--marker-sky); color:#1a5f8a; }
-    .badge.mint { background:var(--marker-mint); color:#1f6b4a; }
-    .badge.coral { background:var(--marker-coral); color:#8a3d1a; }
-    .frame .quote { font-family:Newsreader, Georgia, serif; font-style:italic; font-size:14px; line-height:1.35; color:var(--deep); margin:0 0 4px; }
-    .frame .by { font-size:11px; color:var(--muted); font-weight:600; }
-    .washi { position:absolute; z-index:4; height:16px; width:54px; opacity:.78; mix-blend-mode:multiply; box-shadow:0 1px 2px rgba(0,0,0,.06); }
-    .washi.t0 { top:-7px; left:14px; transform:rotate(-7deg); background:var(--washi-gold); }
-    .washi.t1 { top:-6px; right:12px; transform:rotate(9deg); background:var(--washi-teal); }
-    .washi.t2 { top:-7px; left:50%; margin-left:-27px; transform:rotate(-3deg); background:var(--washi-pink); }
+    .hero-head {
+      max-width: 740px;
+      margin: 0 auto 36px;
+      text-align: center;
+    }
+    .eyebrow-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: var(--marker-mint);
+      color: #18573c;
+      border: 1px solid rgba(31, 107, 74, .18);
+      font-family: Caveat, cursive;
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      transform: rotate(-1deg);
+    }
+    .hero h1 {
+      font-family: Newsreader, Georgia, serif;
+      font-weight: 500;
+      font-size: clamp(2.4rem, 5.2vw, 3.8rem);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      margin: 0 0 16px;
+      color: var(--ink);
+    }
+    .hero h1 em {
+      color: var(--ocean);
+      font-style: italic;
+    }
+    .hero-lede {
+      font-size: clamp(1.02rem, 1.8vw, 1.18rem);
+      color: #3a4a52;
+      margin: 0 auto 24px;
+      max-width: 56ch;
+    }
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .share-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .share-tip {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--deep);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .15s;
+    }
+    .btn-ghost[data-copied] + .share-tip,
+    .btn-ghost[data-failed] + .share-tip {
+      opacity: 1;
+    }
 
-    /* Sections */
-    section { padding:72px 0; }
-    h2 { font-family:Newsreader, Georgia, serif; font-weight:500; font-size:clamp(1.8rem, 3.4vw, 2.3rem); line-height:1.15; margin:0 0 8px; }
-    h2 span { color:var(--ocean); }
-    .sub { color:var(--muted); margin:0 0 40px; max-width:42em; }
+    /* Try-pinning mini bar inside board preview */
+    .quick-pin-bar {
+      position: relative;
+      z-index: 2;
+      margin-top: 22px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .92);
+      border: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 1.5fr 1fr auto auto;
+      gap: 10px;
+      align-items: end;
+    }
+    @media (max-width: 820px) {
+      .quick-pin-bar { grid-template-columns: 1fr 1fr; }
+      .quick-pin-bar .qp-submit { grid-column: 1 / -1; justify-self: start; }
+    }
+    @media (max-width: 520px) {
+      .quick-pin-bar { grid-template-columns: 1fr; }
+    }
+    .qp-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .qp-field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--deep);
+    }
+    .qp-field input,
+    .qp-field select {
+      min-block-size: 40px;
+      padding: 7px 11px;
+      border: 1.5px solid rgba(11, 74, 94, .18);
+      border-radius: 8px;
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+      font-size: max(1rem, 14px);
+    }
+    .pin-card-wrap.is-custom-pin .frame {
+      box-shadow: 0 14px 32px rgba(14, 116, 144, .22);
+      border-color: rgba(14, 116, 144, .35);
+    }
 
-    /* Who it's for: sticky notes */
-    .notes { display:grid; grid-template-columns:repeat(3, 1fr); gap:34px 24px; }
-    .note { position:relative; padding:22px 20px 20px; box-shadow:2px 4px 0 rgba(11,74,94,.08), 0 10px 24px rgba(11,74,94,.08); }
-    .note::after { content:""; position:absolute; top:-6px; left:50%; width:12px; height:12px; margin-left:-6px; border-radius:50%;
-      background:radial-gradient(circle at 32% 28%, var(--pin-hi,#ff8a8a), var(--pin,#E2553F)); box-shadow:0 2px 3px rgba(11,74,94,.28); }
-    .note h3 { margin:0 0 4px; font-family:Caveat, cursive; font-weight:600; font-size:24px; line-height:1.1; color:var(--deep); }
-    .note p { margin:0; color:#3d4d55; font-size:.95rem; }
-    .note:nth-child(6n+1) { background:var(--marker-yellow); transform:rotate(-1.2deg); }
-    .note:nth-child(6n+2) { background:var(--marker-sky); transform:rotate(.8deg); --pin:#1c6fb8; --pin-hi:#7fb6ea; }
-    .note:nth-child(6n+3) { background:var(--marker-mint); transform:rotate(-.6deg); --pin:#2a7d47; --pin-hi:#86d3a0; }
-    .note:nth-child(6n+4) { background:var(--marker-coral); transform:rotate(1deg); --pin:#c25a14; --pin-hi:#f4a66b; }
-    .note:nth-child(6n+5) { background:#fff; transform:rotate(-.9deg); --pin:#8e44ad; --pin-hi:#c79be0; }
-    .note:nth-child(6n+6) { background:var(--marker-yellow); transform:rotate(.7deg); --pin:#2AA7B0; --pin-hi:#8fe3ec; }
+    /* Interactive Stage */
+    .stage {
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      background: #fff;
+      box-shadow: 0 20px 48px rgba(11, 74, 94, .12);
+      overflow: hidden;
+    }
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      background: rgba(252, 250, 245, .95);
+      border-bottom: 1px solid var(--line);
+    }
+    .stage-tabs {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(11, 74, 94, .06);
+      border: 1px solid var(--line);
+      gap: 4px;
+    }
+    .stage-tab {
+      min-block-size: 36px;
+      padding: 6px 14px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--deep);
+      font: 600 13.5px/1.2 Inter, system-ui, sans-serif;
+      cursor: pointer;
+      transition: background-color .15s, color .15s, box-shadow .15s;
+    }
+    .stage-tab:hover {
+      background: rgba(255, 255, 255, .65);
+    }
+    .stage-tab[aria-selected="true"] {
+      background: var(--ocean);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(14, 116, 144, .25);
+    }
+    .stage-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .stage-stat {
+      font-family: Caveat, cursive;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--ocean);
+    }
+    .sway-toggle {
+      min-block-size: 34px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--deep);
+      font: 600 12.5px/1.2 Inter, system-ui, sans-serif;
+      cursor: pointer;
+    }
+    .sway-toggle:hover {
+      border-color: var(--teal);
+    }
+    .stage[data-active="map"] .sway-toggle {
+      display: none;
+    }
 
-    /* How it works: polaroid-style cards with tape */
-    .how { background:#fff; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
-    .steps { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(3, 1fr); gap:28px; }
-    .steps li { position:relative; background:var(--paper); border:1px solid #e0e4ea; border-radius:4px; padding:26px 22px 22px;
-      box-shadow:0 8px 28px rgba(11,74,94,.08); }
-    .steps .num { font-family:Caveat, cursive; font-weight:600; font-size:44px; line-height:1; color:var(--teal); }
-    .steps h3 { margin:6px 0 6px; font-size:1.05rem; color:var(--deep); }
-    .steps p { margin:0; color:var(--muted); font-size:.95rem; }
+    /* Board Panel */
+    .stage-panel[hidden] { display: none; }
 
-    /* Map band: same indigo world as map.html */
-    .mapband { background:var(--map-bg); color:var(--map-text); position:relative; overflow:hidden; }
-    .mapband .wrap { display:grid; grid-template-columns:.8fr 1.2fr; gap:32px; align-items:center; }
-    .mapband h2 span { color:var(--served); }
-    .mapband .sub { color:var(--map-muted); margin-bottom:24px; }
-    .mapband .stat { font-family:Caveat, cursive; font-weight:600; font-size:22px; color:var(--served); margin:0 0 20px; }
-    .mapband .btn-map { display:inline-block; background:var(--served); color:#12331e; font-weight:700; font-size:14px;
-      padding:10px 18px; border-radius:999px; text-decoration:none; }
-    .mapband .btn-map:hover { background:#A8DDB9; }
-    .mapband .demo-note { font-size:.8rem; color:var(--map-muted); margin-top:14px; }
-    .mapframe { background:#424A7E; border-radius:14px; padding:8px; box-shadow:0 18px 40px rgba(0,0,0,.25); }
-    .mapframe svg { display:block; width:100%; height:auto; }
-    .mapframe .country { fill:var(--country); stroke:var(--country-stroke); stroke-width:.5px; }
-    .mapframe .country.served { fill:var(--served); }
-    .mapframe circle { fill:#ff6b6b; stroke:#fff; stroke-width:1.2px; }
-
-    /* Early access */
-    #early .card { position:relative; max-width:640px; margin:0 auto; background:#fff; border:1px solid var(--line); border-radius:14px;
-      padding:40px; box-shadow:0 12px 36px rgba(11,74,94,.12); }
-    #early .card .washi { width:80px; height:20px; }
-    #early h2 { text-align:left; }
-    form { display:grid; gap:16px; }
-    label { display:grid; gap:6px; font-weight:600; font-size:.92rem; color:var(--deep); }
-    .opt { font-weight:400; color:var(--muted); }
-    input, select, textarea { font:inherit; font-weight:400; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px;
-      background:var(--paper); color:var(--ink); }
-    input:focus, select:focus, textarea:focus { outline:none; border-color:var(--ocean); background:#fff; }
-    textarea { min-height:90px; resize:vertical; }
-    .hidden { position:absolute; left:-9999px; }
-    form .row2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-    @media (max-width:560px){ form .row2 { grid-template-columns:1fr; } }
-    form .cta { justify-self:start; padding:12px 22px; font-size:15px; }
-    .privacy { font-size:.82rem; color:var(--muted); margin:0; }
-    .thanks { display:none; font-family:Caveat, cursive; font-weight:600; font-size:26px; color:var(--deep); margin:0; }
-    .thanks.show { display:block; }
-    .error { color:#c0392b; display:none; margin:0; font-size:.9rem; }
-    .error.show { display:block; }
-
-    /* Site footer (same markup on privacy.html and terms.html) */
-    .site-footer { background:#fff; border-top:1px solid var(--line); font-size:.9rem; color:var(--muted); }
-    .site-footer .cols { display:grid; grid-template-columns:1.4fr 1fr 1fr 1.2fr; gap:28px; padding-top:44px; padding-bottom:32px; }
-    .site-footer h4 { margin:0 0 10px; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--deep); }
-    .site-footer ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
-    .site-footer a { color:var(--muted); text-decoration:none; }
-    .site-footer a:hover { color:var(--ocean); text-decoration:underline; }
-    .site-footer .brandline { font-family:Newsreader, Georgia, serif; font-size:20px; color:var(--ink); margin:0 0 2px; }
-    .site-footer .brandline span { color:var(--ocean); }
-    .site-footer .tag { font-family:Caveat, cursive; font-weight:600; font-size:16px; color:var(--ocean); margin:0 0 10px; }
-    .site-footer .bottom { border-top:1px solid var(--line); padding-top:16px; padding-bottom:28px; display:flex; flex-wrap:wrap;
-      gap:6px 20px; justify-content:space-between; font-size:.82rem; }
-    .site-footer .bottom a { color:var(--ocean); font-weight:600; }
-    @media (max-width:760px){ .site-footer .cols { grid-template-columns:1fr 1fr; } }
-    @media (max-width:440px){ .site-footer .cols { grid-template-columns:1fr; } }
-
-    @media (max-width: 860px) {
-      .hero .wrap, .mapband .wrap { grid-template-columns:1fr; }
-      .pins { height:380px; max-width:440px; margin:0 auto; width:100%; }
-      .notes, .steps { grid-template-columns:1fr 1fr; }
+    .board-canvas {
+      position: relative;
+      padding: 36px 24px 32px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 80% 50% at 15% 20%, rgba(78, 159, 126, .08), transparent 50%),
+        radial-gradient(ellipse 60% 45% at 85% 75%, rgba(42, 167, 176, .07), transparent 45%),
+        repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(11, 74, 94, .014) 3px, rgba(11, 74, 94, .014) 4px),
+        linear-gradient(165deg, #ebe3d5 0%, var(--cork) 45%, #f2ebe2 100%);
+    }
+    .board-canvas svg.map-silhouette {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: .38;
+      pointer-events: none;
+    }
+    .board-canvas svg.map-silhouette path {
+      fill: #b8d4e0;
+      stroke: rgba(11, 74, 94, .12);
+      stroke-width: .7px;
+    }
+    .card-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px 20px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 560px) {
-      nav.links .chip { display:none; }
-      .hero-copy, #early .card { padding:24px; }
-      .notes, .steps { grid-template-columns:1fr; }
-      .pins { transform:scale(.86); transform-origin:50% 0; height:340px; }
+      .card-grid { grid-template-columns: 1fr; }
     }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior:auto; }
-      .frame-wrap { animation:none; transform:rotate(var(--rot,0deg)); }
+
+    .pin-card-wrap {
+      position: relative;
+      transform-origin: 50% 0;
+      padding-top: 10px;
+      transform: rotate(var(--rot, 0deg));
     }
-    .logo img { display:block; height:34px; width:auto; }
-    .site-footer .footer-logo { display:block; width:220px; height:auto; margin:0 0 12px -4px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .stage:not(.sway-paused) .pin-card-wrap {
+        animation: gentle-sway var(--dur, 4.8s) ease-in-out infinite;
+        animation-delay: var(--delay, 0s);
+      }
+    }
+    .pin-card-wrap:hover,
+    .pin-card-wrap:focus-within {
+      animation-play-state: paused !important;
+      z-index: 5;
+    }
+    @keyframes gentle-sway {
+      0%, 100% { transform: rotate(calc(var(--rot, 0deg) - 1.3deg)); }
+      50% { transform: rotate(calc(var(--rot, 0deg) + 1.3deg)); }
+    }
+
+    .pin-card-wrap::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 2px;
+      height: 12px;
+      background: linear-gradient(to top, rgba(80, 60, 40, .35), rgba(80, 60, 40, .1));
+      transform: translateX(-50%);
+      z-index: 2;
+      pointer-events: none;
+    }
+    .pin-card-wrap::after {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      transform: translateX(-50%);
+      background: radial-gradient(circle at 32% 28%, var(--pin-hi, #ff8a8a), var(--pin, var(--pin-red)));
+      box-shadow: 0 2px 4px rgba(11, 74, 94, .32), inset 0 -2px 0 rgba(0, 0, 0, .12);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .story-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 0;
+      border: none;
+      background: transparent;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .frame {
+      position: relative;
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 28px rgba(11, 74, 94, .13);
+      overflow: hidden;
+      transition: box-shadow .2s, transform .2s;
+    }
+    .story-btn:hover .frame,
+    .story-btn:focus-visible .frame {
+      box-shadow: 0 18px 36px rgba(11, 74, 94, .22);
+      transform: translateY(-2px);
+    }
+
+    .frame .media {
+      aspect-ratio: 4 / 3;
+      background: #e8eef1;
+      overflow: hidden;
+    }
+    .frame .media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .frame .body {
+      padding: 12px 14px 14px;
+    }
+
+    /* Card Shapes (from board.html) */
+    .frame.shape-polaroid {
+      border-radius: 4px;
+      padding: 9px 9px 14px;
+      border-color: #e0e4ea;
+    }
+    .frame.shape-polaroid .body { padding: 10px 4px 0; }
+
+    .frame.shape-postcard {
+      border-color: #c5d5de;
+      border-radius: 2px;
+      box-shadow: 3px 4px 0 rgba(11, 74, 94, .08), 0 10px 24px rgba(11, 74, 94, .12);
+    }
+    .frame.shape-postcard::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 12px;
+      z-index: 1;
+      opacity: .75;
+      background: repeating-linear-gradient(180deg, #E2553F 0, #E2553F 6px, #fff 6px, #fff 10px, #3b82c4 10px, #3b82c4 16px, #fff 16px, #fff 20px);
+    }
+    .frame.shape-postcard .media,
+    .frame.shape-postcard .body { margin-left: 12px; }
+
+    .frame.shape-sticky {
+      border: none;
+      background: var(--marker-yellow);
+      box-shadow: 2px 4px 0 rgba(11, 74, 94, .09), 0 10px 24px rgba(11, 74, 94, .12);
+    }
+    .frame.shape-sticky .media { display: none; }
+    .frame.shape-sticky .body { padding: 18px 16px; min-height: 190px; display: flex; flex-direction: column; justify-content: space-between; }
+    .frame.shape-sticky .quote {
+      font-family: Caveat, cursive;
+      font-style: normal;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--deep);
+    }
+
+    .frame.shape-ticket {
+      border: 2px dashed rgba(11, 74, 94, .28);
+      border-radius: 4px;
+      background: linear-gradient(180deg, #fffef2, #fff);
+      clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+    }
+
+    .washi {
+      position: absolute;
+      z-index: 4;
+      height: 15px;
+      width: 52px;
+      opacity: .8;
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+    }
+    .washi.t0 { top: -6px; left: 14px; transform: rotate(-6deg); background: var(--washi-gold); }
+    .washi.t1 { top: -6px; right: 14px; transform: rotate(8deg); background: var(--washi-teal); }
+    .washi.t2 { top: -6px; left: 50%; margin-left: -26px; transform: rotate(-3deg); background: var(--washi-pink); }
+
+    /* Dynamic role tones matching stories.js roleTone() */
+    .badge {
+      display: inline-block;
+      font-family: Caveat, cursive;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 1px 9px 2px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+      transform: rotate(-1.5deg);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, .06);
+    }
+    .badge.tone-0 { background: var(--marker-sky); color: #164e73; border: 1px solid rgba(28, 111, 184, .18); }
+    .badge.tone-1 { background: var(--marker-mint); color: #18573c; border: 1px solid rgba(42, 125, 71, .18); }
+    .badge.tone-2 { background: #fde9c8; color: #784b0d; border: 1px solid rgba(160, 110, 30, .2); }
+    .badge.tone-3 { background: #f6dbe4; color: #7d2547; border: 1px solid rgba(150, 50, 90, .18); }
+
+    .frame .place {
+      font-family: Caveat, cursive;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .frame .quote {
+      font-family: Newsreader, Georgia, serif;
+      font-style: italic;
+      font-size: 15px;
+      line-height: 1.35;
+      color: var(--deep);
+      margin: 0 0 8px;
+    }
+    .frame .by {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .board-footer-bar {
+      position: relative;
+      z-index: 2;
+      margin-top: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, .86);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-size: 13.5px;
+      color: #3a4a52;
+    }
+
+    /* Map Panel inside Stage */
+    .map-canvas {
+      background: var(--map-bg);
+      color: var(--map-text);
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1.35fr .85fr;
+      gap: 24px;
+      align-items: center;
+    }
+    @media (max-width: 860px) {
+      .map-canvas { grid-template-columns: 1fr; }
+    }
+    .map-frame {
+      background: var(--map-panel);
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, .25);
+    }
+    .map-frame svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .map-frame .country {
+      fill: var(--country);
+      stroke: var(--country-stroke);
+      stroke-width: .5px;
+      transition: fill .15s;
+    }
+    .map-frame .country.served {
+      fill: var(--served);
+      cursor: pointer;
+    }
+    .map-frame .country.served:hover,
+    .map-frame .country.served.is-picked {
+      fill: var(--served-hi);
+    }
+    .map-frame circle.pin-dot {
+      fill: var(--pin-red);
+      stroke: #fff;
+      stroke-width: 1.3px;
+      pointer-events: none;
+    }
+    .map-inspector {
+      background: rgba(255, 255, 255, .07);
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .map-inspector .country-kicker {
+      font-family: Caveat, cursive;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--served);
+      margin: 0;
+    }
+    .map-inspector h3 {
+      font-family: Newsreader, Georgia, serif;
+      font-weight: 500;
+      font-size: 1.4rem;
+      line-height: 1.25;
+      margin: 0;
+      color: #fff;
+    }
+    .map-inspector blockquote {
+      margin: 0;
+      font-family: Newsreader, Georgia, serif;
+      font-style: italic;
+      font-size: 1rem;
+      line-height: 1.45;
+      color: var(--map-text);
+      border-left: 3px solid var(--served);
+      padding-left: 12px;
+    }
+    .map-inspector .byline {
+      font-size: 13px;
+      color: var(--map-muted);
+      margin: 0;
+    }
+    .map-inspector .country-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .country-pill {
+      min-block-size: 30px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, .22);
+      background: transparent;
+      color: var(--map-text);
+      font: 500 12px/1.2 Inter, system-ui, sans-serif;
+      cursor: pointer;
+    }
+    .country-pill:hover {
+      background: rgba(255, 255, 255, .1);
+    }
+    .country-pill[aria-pressed="true"] {
+      background: var(--served);
+      color: #12331e;
+      border-color: var(--served);
+      font-weight: 700;
+    }
+    .btn-map {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: 42px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: var(--served);
+      color: #12331e;
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      align-self: flex-start;
+    }
+    .btn-map:hover {
+      background: var(--served-hi);
+      color: #12331e;
+    }
+
+    /* ── Sections ───────────────────────────────────────────────────────────── */
+    section {
+      padding-block: 72px;
+    }
+    .section-head {
+      max-width: 640px;
+      margin-bottom: 36px;
+    }
+    .section-head h2 {
+      font-family: Newsreader, Georgia, serif;
+      font-weight: 500;
+      font-size: clamp(1.85rem, 3.5vw, 2.45rem);
+      line-height: 1.12;
+      margin: 0 0 10px;
+      color: var(--ink);
+    }
+    .section-head h2 span {
+      color: var(--ocean);
+    }
+    .section-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    /* Two Surfaces Comparison */
+    .surfaces {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 780px) {
+      .surfaces { grid-template-columns: 1fr; }
+    }
+    .surface-card {
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .surface-card.is-cork {
+      background: linear-gradient(155deg, #efe7d9 0%, var(--cork) 100%);
+    }
+    .surface-card.is-indigo {
+      background: var(--map-bg);
+      color: var(--map-text);
+      border-color: rgba(255, 255, 255, .1);
+    }
+    .surface-kicker {
+      font-family: Caveat, cursive;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ocean);
+    }
+    .surface-card.is-indigo .surface-kicker {
+      color: var(--served);
+    }
+    .surface-card h3 {
+      font-family: Newsreader, Georgia, serif;
+      font-weight: 500;
+      font-size: 1.65rem;
+      line-height: 1.2;
+      margin: 0;
+    }
+    .surface-card p {
+      margin: 0;
+      color: #3a4a52;
+    }
+    .surface-card.is-indigo p {
+      color: var(--map-muted);
+    }
+    .surface-list {
+      margin: 4px 0 8px;
+      padding-left: 1.15rem;
+      display: grid;
+      gap: 6px;
+      font-size: .95rem;
+    }
+    .surface-card .card-action {
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    /* Template Explorer (powered by BOARD_TEMPLATES) */
+    .templates-band {
+      background: #fff;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .template-layout {
+      display: grid;
+      grid-template-columns: .9fr 1.1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .template-layout { grid-template-columns: 1fr; }
+    }
+    .template-pills {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tpl-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      min-block-size: 52px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+      transition: border-color .15s, background-color .15s, box-shadow .15s;
+    }
+    .tpl-btn:hover {
+      border-color: var(--teal);
+      background: #fff;
+    }
+    .tpl-btn[aria-pressed="true"] {
+      border-color: var(--ocean);
+      background: #fff;
+      box-shadow: 0 8px 20px rgba(14, 116, 144, .12);
+    }
+    .tpl-btn strong {
+      display: block;
+      font-size: 15px;
+      color: var(--deep);
+    }
+    .tpl-btn span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .tpl-arrow {
+      font-weight: 700;
+      color: var(--ocean);
+      flex-shrink: 0;
+    }
+
+    .tpl-preview {
+      position: relative;
+      background: var(--cork);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 12px 32px rgba(11, 74, 94, .09);
+    }
+    .tpl-preview-card {
+      position: relative;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      padding: 24px;
+      box-shadow: 0 10px 26px rgba(11, 74, 94, .1);
+    }
+    .tpl-header {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    .tpl-header .tpl-name {
+      font-family: Newsreader, Georgia, serif;
+      font-size: 1.45rem;
+      font-weight: 500;
+      color: var(--ink);
+      margin: 0 0 2px;
+    }
+    .tpl-header .tpl-tagline {
+      font-family: Caveat, cursive;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ocean);
+      margin: 0;
+    }
+    .tpl-roles-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+    .tpl-roles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tpl-role-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .tpl-role-chip.tone-0 { background: var(--marker-sky); color: #164e73; }
+    .tpl-role-chip.tone-1 { background: var(--marker-mint); color: #18573c; }
+    .tpl-role-chip.tone-2 { background: #fde9c8; color: #784b0d; }
+    .tpl-role-chip.tone-3 { background: #f6dbe4; color: #7d2547; }
+    .tpl-example {
+      background: var(--paper);
+      border: 1px dashed rgba(11, 74, 94, .22);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .tpl-example blockquote {
+      margin: 0 0 6px;
+      font-family: Newsreader, Georgia, serif;
+      font-style: italic;
+      font-size: 1.05rem;
+      color: var(--deep);
+    }
+    .tpl-example p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* How it works */
+    .steps-grid {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    @media (max-width: 780px) {
+      .steps-grid { grid-template-columns: 1fr; }
+    }
+    .steps-grid li {
+      position: relative;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 8px 24px rgba(11, 74, 94, .07);
+    }
+    .step-num {
+      font-family: Caveat, cursive;
+      font-size: 44px;
+      font-weight: 600;
+      line-height: 1;
+      color: var(--teal);
+      margin-bottom: 8px;
+    }
+    .steps-grid h3 {
+      margin: 0 0 8px;
+      font-size: 1.08rem;
+      color: var(--deep);
+    }
+    .steps-grid p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+    .guide-callout {
+      margin-top: 28px;
+      padding: 18px 22px;
+      border-radius: 12px;
+      background: rgba(42, 167, 176, .08);
+      border: 1px solid rgba(42, 167, 176, .24);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .guide-callout p {
+      margin: 0;
+      color: var(--deep);
+      font-size: .95rem;
+    }
+
+    /* FAQ Accordion */
+    .faq-section {
+      background: #fff;
+      border-top: 1px solid var(--line);
+    }
+    .faq-list {
+      display: grid;
+      gap: 12px;
+      max-width: 820px;
+    }
+    .faq-list details {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--paper);
+      overflow: hidden;
+    }
+    .faq-list summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 20px;
+      font-weight: 600;
+      font-size: 1.02rem;
+      color: var(--deep);
+      cursor: pointer;
+    }
+    .faq-list summary::-webkit-details-marker { display: none; }
+    .faq-list summary::before {
+      content: "";
+      inline-size: 10px;
+      block-size: 10px;
+      flex-shrink: 0;
+      border-right: 2px solid var(--ocean);
+      border-bottom: 2px solid var(--ocean);
+      transform: rotate(-45deg);
+      transform-origin: 50% 50%;
+    }
+    .faq-list details[open] > summary::before {
+      transform: rotate(45deg);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .faq-list summary::before { transition: transform .2s ease; }
+      .faq-list details::details-content {
+        interpolate-size: allow-keywords;
+        overflow: clip;
+        contain: layout;
+        transition: block-size .28s ease, content-visibility .28s ease, display .28s ease;
+        transition-behavior: allow-discrete;
+      }
+      .faq-list details:not([open])::details-content {
+        block-size: 0;
+      }
+    }
+    .faq-answer {
+      padding: 0 20px 18px 40px;
+      color: #3a4a52;
+      font-size: .96rem;
+    }
+    .faq-answer p { margin: 0; }
+
+    /* Founder note in Early Access */
+    .founder-note {
+      margin-top: 16px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background: var(--marker-yellow);
+      border: 1px solid rgba(11, 74, 94, .12);
+      color: var(--ink);
+      font-size: .93rem;
+    }
+    .founder-note .caveat {
+      display: block;
+      font-size: 20px;
+      color: var(--deep);
+      margin-bottom: 4px;
+    }
+
+    /* Early Access Split Section */
+    .early-section {
+      background: linear-gradient(180deg, var(--paper-warm) 0%, var(--paper) 100%);
+      border-top: 1px solid var(--line);
+    }
+    .early-grid {
+      display: grid;
+      grid-template-columns: .85fr 1.15fr;
+      gap: 40px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .early-grid { grid-template-columns: 1fr; }
+    }
+    .early-aside h2 {
+      font-family: Newsreader, Georgia, serif;
+      font-weight: 500;
+      font-size: clamp(1.9rem, 3.6vw, 2.5rem);
+      line-height: 1.12;
+      margin: 0 0 12px;
+    }
+    .early-aside h2 span { color: var(--ocean); }
+    .early-aside p {
+      color: #3a4a52;
+      margin: 0 0 20px;
+    }
+    .trust-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 12px;
+    }
+    .trust-list li {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid var(--line);
+      font-size: .93rem;
+      color: #3a4a52;
+    }
+    .trust-list strong {
+      color: var(--deep);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .form-card {
+      position: relative;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 36px;
+      box-shadow: 0 16px 40px rgba(11, 74, 94, .11);
+    }
+    @media (max-width: 560px) {
+      .form-card { padding: 24px 20px; }
+    }
+    .form-card .washi { width: 76px; height: 18px; }
+
+    form.early-form {
+      display: grid;
+      gap: 18px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+    }
+    .field label {
+      font-weight: 600;
+      font-size: .92rem;
+      color: var(--deep);
+    }
+    .opt {
+      font-weight: 400;
+      color: var(--muted);
+    }
+    .hint {
+      display: block;
+      font-size: .84rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      font: inherit;
+      font-size: max(1rem, 1em);
+      min-height: 48px;
+      padding: 11px 13px;
+      border: 1.5px solid rgba(11, 74, 94, .22);
+      border-radius: 10px;
+      background: var(--paper);
+      color: var(--ink);
+      transition: border-color .15s, background-color .15s;
+    }
+    .field textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      background: #fff;
+      border-color: var(--ocean);
+    }
+    .row2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 560px) {
+      .row2 { grid-template-columns: 1fr; }
+    }
+
+    /* Validate-after-interaction styling (:user-invalid + fallback) */
+    :is(.field input, .field select):is(:user-invalid, .user-invalid-fallback) {
+      border-color: var(--error);
+      background-color: var(--error-bg);
+    }
+    :is(.field input, .field select):is(:user-valid, .user-valid-fallback) {
+      border-color: var(--success);
+    }
+    .error-msg {
+      display: none;
+      font-size: .86rem;
+      color: var(--error);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+    :is(.field input, .field select):is(:user-invalid, .user-invalid-fallback) + .error-msg {
+      display: block;
+    }
+
+    .privacy-note {
+      font-size: .83rem;
+      color: var(--muted);
+      margin: 0;
+    }
+    .form-error {
+      display: none;
+      margin: 0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--error-bg);
+      color: var(--error);
+      font-size: .92rem;
+    }
+    .form-error.show { display: block; }
+    .thanks {
+      display: none;
+      font-family: Caveat, cursive;
+      font-weight: 600;
+      font-size: 28px;
+      color: var(--deep);
+      margin: 0;
+      line-height: 1.25;
+    }
+    .thanks.show { display: block; }
+
+    /* ── Dialog (Story Reader) ──────────────────────────────────────────────── */
+    dialog.story-dialog {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 0;
+      width: min(520px, 92vw);
+      max-height: 86dvh;
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 24px 64px rgba(11, 74, 94, .28);
+      overflow: hidden;
+    }
+    dialog.story-dialog::backdrop {
+      background: rgba(11, 74, 94, .45);
+      backdrop-filter: blur(2px);
+    }
+    .dialog-inner {
+      display: flex;
+      flex-direction: column;
+      max-height: 86dvh;
+    }
+    .dialog-media {
+      position: relative;
+      background: #e8eef1;
+      max-height: 220px;
+      overflow: hidden;
+    }
+    .dialog-media img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      display: block;
+    }
+    .dialog-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(11, 74, 94, .75);
+      color: #fff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .dialog-close:hover {
+      background: var(--deep);
+    }
+    .dialog-body {
+      padding: 22px 24px 24px;
+      overflow-y: auto;
+    }
+    .dialog-place {
+      font-family: Caveat, cursive;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ocean);
+      margin: 6px 0 10px;
+    }
+    .dialog-quote {
+      font-family: Newsreader, Georgia, serif;
+      font-style: italic;
+      font-size: 1.35rem;
+      line-height: 1.35;
+      color: var(--deep);
+      margin: 0 0 12px;
+    }
+    .dialog-text {
+      font-size: .96rem;
+      line-height: 1.65;
+      color: #3a4a52;
+      margin: 0 0 14px;
+    }
+    .dialog-by {
+      font-size: .85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+
+    /* ── Footer ─────────────────────────────────────────────────────────────── */
+    .site-footer {
+      background: #fff;
+      border-top: 1px solid var(--line);
+      font-size: .9rem;
+      color: var(--muted);
+    }
+    .site-footer .cols {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+      gap: 28px;
+      padding-top: 44px;
+      padding-bottom: 32px;
+    }
+    .site-footer .footer-logo {
+      display: block;
+      width: 210px;
+      height: auto;
+      margin: 0 0 12px -4px;
+    }
+    .site-footer h3 {
+      margin: 0 0 10px;
+      font-size: .78rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--deep);
+    }
+    .site-footer ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+    }
+    .site-footer a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .site-footer a:hover {
+      color: var(--ocean);
+      text-decoration: underline;
+    }
+    .site-footer .bottom {
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+      padding-bottom: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      justify-content: space-between;
+      font-size: .82rem;
+    }
+    .site-footer .bottom a {
+      color: var(--ocean);
+      font-weight: 600;
+    }
+    @media (max-width: 760px) {
+      .site-footer .cols { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 440px) {
+      .site-footer .cols { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <header class="top">
-    <div class="wrap">
-      <a class="logo" href="./"><img src="./brand/corkfolk-wordmark.svg" alt="Corkfolk" width="134" height="34" /></a>
-      <nav class="links">
-        <a class="chip" href="board.html">Board</a>
-        <a class="chip" href="map.html">Map</a>
-        <a class="cta small" href="#early">Get early access</a>
+  <a class="skip-link visually-hidden" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap inner">
+      <a class="brand-link" href="./" aria-label="Corkfolk home">
+        <img src="./brand/corkfolk-wordmark.svg" alt="Corkfolk" width="134" height="34" />
+      </a>
+      <nav class="primary-nav" aria-label="Primary">
+        <a class="nav-link" href="board.html">Board</a>
+        <a class="nav-link" href="map.html">Map</a>
+        <a class="nav-link" href="guide.html">Guide</a>
+        <a class="btn-primary small" href="#early">Get early access</a>
       </nav>
     </div>
   </header>
 
-  <main>
-    <div class="hero">
-      <svg class="mapbg" id="heroMap" aria-hidden="true"></svg>
+  <main id="main-content" tabindex="-1">
+    <!-- Hero + Interactive Dual-Surface Stage -->
+    <section class="hero" aria-labelledby="hero-heading">
       <div class="wrap">
-        <div class="hero-copy">
-          <h1>Stories, pinned <em>where they happened.</em></h1>
-          <p class="lede">Corkfolk turns the stories of your people into a living cork board and a world map. Photos, quotes and short videos, each pinned to the place it comes from.</p>
-          <div class="ctas">
-            <a class="cta" href="#early">Get early access</a>
-            <a class="ghost" href="board.html">See a demo board &rarr;</a>
+        <div class="hero-head">
+          <div class="eyebrow-pill">One story file, two living views</div>
+          <h1 id="hero-heading">Stories, pinned <em>where they happened.</em></h1>
+          <p class="hero-lede">Corkfolk gathers your people's photos, quotes, and short videos onto a tactile cork board—and pins every voice to the world map.</p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="#early">Get early access</a>
+            <a class="btn-ghost" href="board.html">Open live demo board &rarr;</a>
+            <span class="share-wrap">
+              <button type="button" class="btn-ghost" id="share-btn" command="--copy" commandfor="share-url-source" aria-label="Copy link to share Corkfolk">Share link</button>
+              <span class="share-tip" role="status"></span>
+              <span id="share-url-source" class="visually-hidden">https://corkfolk.com/</span>
+            </span>
           </div>
-          <p class="scribble">for teams, families, communities, events&hellip; anyone with stories worth keeping</p>
         </div>
 
-        <div class="pins" aria-hidden="true">
-          <div class="frame-wrap" style="left:4%;top:28px;--rot:-3deg;--dur:4.6s;--delay:-1s">
-            <div class="frame polaroid"><span class="washi t0"></span>
-              <div class="media"><img src="https://images.pexels.com/photos/1267694/pexels-photo-1267694.jpeg?auto=compress&cs=tinysrgb&w=400&h=300&fit=crop" alt="" loading="eager" /></div>
-              <div class="body"><span class="badge mint">Community</span><p class="quote">"Every Saturday, the whole street shows up."</p><div class="by">Rui, coach &middot; Lisbon</div></div>
+        <div class="stage" id="preview-stage" data-active="board">
+          <div class="stage-bar">
+            <div class="stage-tabs" role="tablist" aria-label="Demo preview mode">
+              <button type="button" class="stage-tab" role="tab" id="tab-board" aria-selected="true" aria-controls="panel-board">Cork Board preview</button>
+              <button type="button" class="stage-tab" role="tab" id="tab-map" aria-selected="false" aria-controls="panel-map" tabindex="-1">World Map preview</button>
+            </div>
+            <div class="stage-meta">
+              <span class="stage-stat" id="stage-stat">Demo stories from around the world</span>
+              <button type="button" class="sway-toggle" id="sway-toggle">Pause sway</button>
             </div>
           </div>
-          <div class="frame-wrap" style="left:52%;top:18px;width:180px;--rot:3deg;--dur:5.1s;--delay:-2.4s;--pin:#1c6fb8;--pin-hi:#7fb6ea">
-            <div class="frame sticky"><div class="body"><p class="quote">"Same recipe, four generations."</p><div class="by">Grandma Ada's kitchen</div></div></div>
-          </div>
-          <div class="frame-wrap" style="left:2%;top:305px;width:190px;--rot:2deg;--dur:4.2s;--delay:-.6s;--pin:#2a7d47;--pin-hi:#86d3a0">
-            <div class="frame ticket"><div class="body"><span class="badge coral">Festival</span><p class="quote">"Came for one night. Stayed all weekend."</p><div class="by">Sam &middot; Edinburgh</div></div></div>
-          </div>
-          <div class="frame-wrap" style="left:58%;top:200px;width:190px;--rot:-2deg;--dur:4.9s;--delay:-3s;--pin:#c25a14;--pin-hi:#f4a66b">
-            <div class="frame postcard"><span class="washi t1"></span>
-              <div class="media"><img src="https://images.pexels.com/photos/1128317/pexels-photo-1128317.jpeg?auto=compress&cs=tinysrgb&w=400&h=300&fit=crop" alt="" loading="eager" /></div>
-              <div class="body"><span class="badge sky">Team</span><p class="quote">"Our first offsite. Rain and all."</p><div class="by">Priya &middot; Bengaluru</div></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
 
-    <section id="who">
-      <div class="wrap">
-        <h2>For anyone with <span>stories worth keeping</span></h2>
-        <p class="sub">Start from a template or answer a few questions, and Corkfolk sets up a board that fits your group.</p>
-        <div class="notes">
-          <div class="note"><h3>Teams and companies</h3><p>Welcome boards, farewells, milestones, and the people behind the work.</p></div>
-          <div class="note"><h3>Communities and clubs</h3><p>Members' stories, from the first meeting to the latest gathering.</p></div>
-          <div class="note"><h3>Families and friends</h3><p>Reunions, birthdays, travels and memories, all on one wall.</p></div>
-          <div class="note"><h3>Events and festivals</h3><p>Voices from everyone who came, and where they came from.</p></div>
-          <div class="note"><h3>Nonprofits</h3><p>Show the people and places your work reaches.</p></div>
-          <div class="note"><h3>Schools and classes</h3><p>Students' and teachers' stories, from one classroom to many.</p></div>
+          <div class="stage-panel" id="panel-board" role="tabpanel" aria-labelledby="tab-board">
+            <div class="board-canvas">
+              <svg class="map-silhouette" id="boardMapBg" aria-hidden="true"></svg>
+              <div class="card-grid" id="hero-cards"></div>
+              <form class="quick-pin-bar" id="quick-pin-form" aria-label="Try pinning a sample card to this preview">
+                <div class="qp-field">
+                  <label for="qp-quote">Try pinning a quote</label>
+                  <input id="qp-quote" type="text" maxlength="90" placeholder="Our first potluck under the rain." required />
+                </div>
+                <div class="qp-field">
+                  <label for="qp-place">Where it happened</label>
+                  <input id="qp-place" type="text" maxlength="40" placeholder="Lisbon" required />
+                </div>
+                <div class="qp-field">
+                  <label for="qp-role">Role</label>
+                  <select id="qp-role"></select>
+                </div>
+                <button type="submit" class="btn-primary small qp-submit">Pin to preview</button>
+              </form>
+              <div class="board-footer-bar">
+                <span>Click any pinned card above to read the story, or pan and filter the full demo wall.</span>
+                <a href="board.html"><strong>Open full Board &rarr;</strong></a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-panel" id="panel-map" role="tabpanel" aria-labelledby="tab-map" hidden>
+            <div class="map-canvas">
+              <div class="map-frame">
+                <svg id="stageWorldMap" viewBox="0 0 960 500" role="img" aria-label="Interactive world map preview with highlighted story locations"></svg>
+              </div>
+              <div class="map-inspector" aria-live="polite">
+                <p class="country-kicker" id="map-country-kicker">Featured pin</p>
+                <h3 id="map-country-name">Loading story location&hellip;</h3>
+                <blockquote id="map-country-quote">&ldquo;&hellip;&rdquo;</blockquote>
+                <p class="byline" id="map-country-by"></p>
+                <div class="country-pills" id="map-country-pills" role="group" aria-label="Jump to demo country"></div>
+                <a class="btn-map" href="map.html">Explore full demo map &rarr;</a>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="how" id="how">
+    <!-- Two Surfaces Comparison -->
+    <section aria-labelledby="surfaces-heading">
       <div class="wrap">
-        <h2>How it <span>works</span></h2>
-        <p class="sub">No design skills needed.</p>
-        <ol class="steps">
-          <li><span class="washi t0"></span><div class="num">1</div><h3>Pick your style</h3><p>Choose a theme or template, or answer a short questionnaire about your group.</p></li>
-          <li><span class="washi t2"></span><div class="num">2</div><h3>Pin your stories</h3><p>Add a photo, a quote or a video link, and the place it happened.</p></li>
-          <li><span class="washi t1"></span><div class="num">3</div><h3>Share the board</h3><p>Send one link. People browse the board, or explore the same stories on a map.</p></li>
+        <div class="section-head">
+          <h2 id="surfaces-heading">Two ways to walk through <span>your stories</span></h2>
+          <p>Add a story once and it lives in both places—as a warm wall to browse up close, and a map to see your reach at a glance.</p>
+        </div>
+
+        <div class="surfaces">
+          <article class="surface-card is-cork">
+            <span class="surface-kicker">The Board</span>
+            <h3>A tactile wall with room for every voice</h3>
+            <p>Browse stories in freeform cork-board view with pan and zoom, or switch to a clean responsive grid.</p>
+            <ul class="surface-list">
+              <li>Filter by region, role, or keyword search</li>
+              <li>Polaroids, postcards, tickets, and handwritten notes</li>
+              <li>Full-story reader with YouTube video playback</li>
+            </ul>
+            <div class="card-action">
+              <a class="btn-ghost" href="board.html">Try the demo board &rarr;</a>
+            </div>
+          </article>
+
+          <article class="surface-card is-indigo">
+            <span class="surface-kicker">The Map</span>
+            <h3>Every story anchored to where it happened</h3>
+            <p>See every country or region represented at a glance, then open any pin stack to read the people behind it.</p>
+            <ul class="surface-list">
+              <li>Interactive D3 world map that works offline too</li>
+              <li>Swinging pin stacks on desktop, tidy drawer on mobile</li>
+              <li>Role filters sync smoothly across every pin</li>
+            </ul>
+            <div class="card-action">
+              <a class="btn-map" href="map.html">Explore the demo map &rarr;</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Configurable Group Templates (driven by BOARD_TEMPLATES) -->
+    <section class="templates-band" id="who" aria-labelledby="templates-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="templates-heading">Shaped for <span>your kind of group</span></h2>
+          <p>Pick a ready-made role set or answer a short questionnaire—Corkfolk adapts its labels, badges, and filters automatically.</p>
+        </div>
+
+        <div class="template-layout">
+          <div class="template-pills" id="template-pills" role="group" aria-label="Choose a group template"></div>
+          <div class="tpl-preview" aria-live="polite">
+            <div class="tpl-preview-card">
+              <span class="washi t0" aria-hidden="true"></span>
+              <span class="washi t1" aria-hidden="true"></span>
+              <div class="tpl-header">
+                <h3 class="tpl-name" id="tpl-title">School network</h3>
+                <p class="tpl-tagline" id="tpl-tagline">voices pinned from classrooms around the world</p>
+              </div>
+              <p class="tpl-roles-label">Configurable role badges &amp; filters</p>
+              <div class="tpl-roles" id="tpl-roles"></div>
+              <div class="tpl-example">
+                <blockquote id="tpl-quote">&ldquo;I used to feel like a volcano. Now I know how to breathe first.&rdquo;</blockquote>
+                <p id="tpl-note">Demo board currently uses the school role set with invented sample stories.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Three Steps -->
+    <section aria-labelledby="how-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="how-heading">From shared folder to <span>living wall</span></h2>
+          <p>No design tools or custom layout work required.</p>
+        </div>
+        <ol class="steps-grid">
+          <li>
+            <span class="washi t0" aria-hidden="true"></span>
+            <div class="step-num">1</div>
+            <h3>Pick your roles &amp; tone</h3>
+            <p>Start with a template for teams, communities, families, events, or schools—and name the roles that fit your people.</p>
+          </li>
+          <li>
+            <span class="washi t2" aria-hidden="true"></span>
+            <div class="step-num">2</div>
+            <h3>Collect stories with consent</h3>
+            <p>Pair a short quote with a photo from Google Drive or a YouTube clip, plus the place it happened.</p>
+          </li>
+          <li>
+            <span class="washi t1" aria-hidden="true"></span>
+            <div class="step-num">3</div>
+            <h3>Share one clean link</h3>
+            <p>Send a single URL. Visitors wander the cork board or explore the exact same stories on the world map.</p>
+          </li>
         </ol>
-      </div>
-    </section>
-
-    <section class="mapband" id="map">
-      <div class="wrap">
-        <div>
-          <h2>Every story has <span>a place</span></h2>
-          <p class="sub">The same stories, pinned to a world map. See at a glance where your people are, and open any pin to read their story.</p>
-          <p class="stat" id="mapStat">&nbsp;</p>
-          <a class="btn-map" href="map.html">Explore the demo map &rarr;</a>
-          <p class="demo-note">The demo uses sample stories from a made-up school network. All names and numbers are invented.</p>
+        <div class="guide-callout">
+          <p><strong>Curious how stories are prepared?</strong> Read the plain-language media &amp; consent checklist.</p>
+          <a class="btn-ghost" href="guide.html">Read the guide &rarr;</a>
         </div>
-        <a class="mapframe" href="map.html" aria-label="Open the demo map"><svg id="bandMap" viewBox="0 0 960 500" role="img" aria-label="World map with demo story locations highlighted"></svg></a>
       </div>
     </section>
 
-    <section id="early">
+    <!-- FAQ Section -->
+    <section class="faq-section" id="faq" aria-labelledby="faq-heading">
       <div class="wrap">
-        <div class="card">
-          <span class="washi t0"></span><span class="washi t1"></span>
-          <h2>Get <span>early access</span></h2>
-          <p class="sub" style="margin-bottom:24px">Corkfolk is in early testing. Tell us who you'd make a board for, and we'll be in touch when it's ready for you.</p>
-
-          <form name="early-access" method="POST" action="/" data-netlify="true" netlify-honeypot="company" id="early-form">
-            <input type="hidden" name="form-name" value="early-access" />
-            <p class="hidden"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off" /></label></p>
-
-            <label>Email
-              <input type="email" name="email" required autocomplete="email" />
-            </label>
-            <label><span>Your name <span class="opt">(optional)</span></span>
-              <input type="text" name="name" autocomplete="name" />
-            </label>
-            <label>Who would the board be for?
-              <select name="audience" id="ea-audience" required>
-                <option value="">Choose one</option>
-                <option>A team or company</option>
-                <option>A community or club</option>
-                <option>Family or friends</option>
-                <option>An event or festival</option>
-                <option>A nonprofit</option>
-                <option>A school or class</option>
-                <option>Something else</option>
-              </select>
-            </label>
-            <label><span>Who would share the stories? <span class="opt">(optional)</span></span>
-              <input type="text" name="roles" id="ea-roles" placeholder="For example: colleagues, customers, partners" />
-            </label>
-            <div class="row2">
-              <label><span>Roughly how many stories? <span class="opt">(optional)</span></span>
-                <select name="size">
-                  <option value="">Choose one</option>
-                  <option>Fewer than 20</option>
-                  <option>20 to 100</option>
-                  <option>100 to 500</option>
-                  <option>More than 500</option>
-                  <option>Not sure yet</option>
-                </select>
-              </label>
-              <label><span>When would you use it? <span class="opt">(optional)</span></span>
-                <select name="timing">
-                  <option value="">Choose one</option>
-                  <option>Right away</option>
-                  <option>In the next few months</option>
-                  <option>Later this year</option>
-                  <option>Just curious for now</option>
-                </select>
-              </label>
+        <div class="section-head">
+          <h2 id="faq-heading">Common <span>questions</span></h2>
+          <p>Everything groups usually ask before starting their first board.</p>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>Who can see our Corkfolk board and map?</summary>
+            <div class="faq-answer">
+              <p>You decide. Boards can be shared as a private link within a team, family, or school, or published openly when your group wants to share its story.</p>
             </div>
-            <label><span>What stories would you pin? <span class="opt">(optional)</span></span>
-              <textarea name="idea" placeholder="For example: welcome stories from new team members around the world"></textarea>
-            </label>
-            <button class="cta" type="submit">Request early access</button>
-            <p class="privacy">We'll only use your email to contact you about Corkfolk. We won't share it, and you can ask us to delete it at any time. See our <a href="privacy.html">privacy policy</a>.</p>
-            <p class="error" id="form-error" role="alert">Sorry, that didn't go through. Please try again in a moment.</p>
-          </form>
-          <p class="thanks" id="form-thanks" role="status" tabindex="-1">Thank you! You're on the list. We'll be in touch soon.</p>
+          </details>
+          <details>
+            <summary>Do contributors need an account to share a story?</summary>
+            <div class="faq-answer">
+              <p>No. Contributors can share a quote, photo, or video clip without signing up, and whoever manages the board reviews every card before it goes live.</p>
+            </div>
+          </details>
+          <details>
+            <summary>How do you handle consent and privacy?</summary>
+            <div class="faq-answer">
+              <p>Consent comes first. Our <a href="guide.html">content guide</a> includes a built-in permission checklist for names, photos, and videos, and any story can be edited or removed anytime.</p>
+            </div>
+          </details>
+          <details>
+            <summary>What photos, quotes, and videos work?</summary>
+            <div class="faq-answer">
+              <p>A short headline quote, a 1&ndash;4 paragraph story, photos (via Google Drive or hosted assets), and Public or Unlisted YouTube links. Cards without photos render cleanly as handwritten sticky notes or tickets.</p>
+            </div>
+          </details>
+          <details>
+            <summary>What happens when I request early access?</summary>
+            <div class="faq-answer">
+              <p>We reply personally to learn about your group, set up a role template that fits, and help you pin your first batch of stories for free during early testing.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Early Access Split Section -->
+    <section class="early-section" id="early" aria-labelledby="early-heading">
+      <div class="wrap">
+        <div class="early-grid">
+          <div class="early-aside">
+            <h2 id="early-heading">Get <span>early access</span></h2>
+            <p>Corkfolk is in early testing. Tell us who you'd build a board for and we'll reach out as soon as onboarding opens for your group.</p>
+            <ul class="trust-list">
+              <li>
+                <strong>Built for real people, not feeds</strong>
+                No algorithmic timelines or noisy social metrics—just voices worth keeping.
+              </li>
+              <li>
+                <strong>Consent-first by design</strong>
+                Clear permission checks before any person's photo, quote, or story goes live.
+              </li>
+              <li>
+                <strong>Independent &amp; lightweight</strong>
+                Works cleanly on desktop and mobile with zero clutter.
+              </li>
+            </ul>
+            <aside class="founder-note" aria-label="Founder note">
+              <span class="caveat">Why I'm building Corkfolk</span>
+              Most group memories end up buried in chat threads or shared Drive folders. Corkfolk gives them one warm wall and a map you can revisit anytime. &mdash; Somesh
+            </aside>
+          </div>
+
+          <div class="form-card">
+            <span class="washi t0" aria-hidden="true"></span>
+            <span class="washi t1" aria-hidden="true"></span>
+            <form class="early-form" name="early-access" method="POST" action="/" data-netlify="true" netlify-honeypot="company" id="early-form" aria-labelledby="early-heading">
+              <input type="hidden" name="form-name" value="early-access" />
+              <p class="visually-hidden" aria-hidden="true">
+                <label for="ea-company">Leave this empty</label>
+                <input id="ea-company" name="company" tabindex="-1" autocomplete="off" />
+              </p>
+
+              <div class="field">
+                <label for="ea-email">Email <span aria-hidden="true">*</span></label>
+                <span id="email-hint" class="hint">Format: you@example.com</span>
+                <input
+                  type="email"
+                  id="ea-email"
+                  name="email"
+                  required
+                  autocomplete="email"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  aria-describedby="email-hint"
+                  data-error="email-error"
+                />
+                <div id="email-error" class="error-msg">
+                  <span role="img" aria-label="Error">!</span> Please enter a valid email address like you@example.com.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="ea-name">Your name <span class="opt">(optional)</span></label>
+                <input type="text" id="ea-name" name="name" autocomplete="name" />
+              </div>
+
+              <div class="field">
+                <label for="ea-audience">Who would the board be for? <span aria-hidden="true">*</span></label>
+                <select id="ea-audience" name="audience" required data-error="audience-error">
+                  <option value="">Choose one</option>
+                  <option>A team or company</option>
+                  <option>A community or club</option>
+                  <option>Family or friends</option>
+                  <option>An event or festival</option>
+                  <option>A nonprofit</option>
+                  <option>A school or class</option>
+                  <option>Something else</option>
+                </select>
+                <div id="audience-error" class="error-msg">
+                  <span role="img" aria-label="Error">!</span> Please choose who the board would be for.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="ea-roles">Who would share the stories? <span class="opt">(optional)</span></label>
+                <input type="text" name="roles" id="ea-roles" placeholder="For example: colleagues, customers, partners" />
+              </div>
+
+              <div class="row2">
+                <div class="field">
+                  <label for="ea-size">Roughly how many stories? <span class="opt">(optional)</span></label>
+                  <select id="ea-size" name="size">
+                    <option value="">Choose one</option>
+                    <option>Fewer than 20</option>
+                    <option>20 to 100</option>
+                    <option>100 to 500</option>
+                    <option>More than 500</option>
+                    <option>Not sure yet</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="ea-timing">When would you use it? <span class="opt">(optional)</span></label>
+                  <select id="ea-timing" name="timing">
+                    <option value="">Choose one</option>
+                    <option>Right away</option>
+                    <option>In the next few months</option>
+                    <option>Later this year</option>
+                    <option>Just curious for now</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="ea-idea">What stories would you pin? <span class="opt">(optional)</span></label>
+                <textarea id="ea-idea" name="idea" placeholder="For example: welcome stories from new team members around the world"></textarea>
+              </div>
+
+              <div>
+                <button class="btn-primary" type="submit">Request early access</button>
+              </div>
+
+              <p class="privacy-note">We'll only use your email to contact you about Corkfolk. We won't share it, and you can ask us to delete it at any time. See our <a href="privacy.html">privacy policy</a>.</p>
+              <p class="form-error" id="form-error" role="alert">Sorry, that didn't go through. Please try again in a moment.</p>
+            </form>
+            <p class="thanks" id="form-thanks" role="status" tabindex="-1">Thank you! You're on the list. We'll be in touch soon.</p>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
+  <dialog class="story-dialog" id="story-dialog" aria-labelledby="dialog-quote">
+    <div class="dialog-inner">
+      <div class="dialog-media" id="dialog-media">
+        <img id="dialog-img" src="" alt="" />
+        <button type="button" class="dialog-close" id="dialog-close" aria-label="Close story">&times;</button>
+      </div>
+      <div class="dialog-body">
+        <span class="badge" id="dialog-badge"></span>
+        <div class="dialog-place" id="dialog-place"></div>
+        <h2 class="dialog-quote" id="dialog-quote"></h2>
+        <p class="dialog-text" id="dialog-text"></p>
+        <p class="dialog-by" id="dialog-by"></p>
+        <a class="btn-primary small" href="board.html">Explore all stories on the Board &rarr;</a>
+      </div>
+    </div>
+  </dialog>
+
   <footer class="site-footer">
     <div class="wrap cols">
       <div>
-        <img class="footer-logo" src="./brand/corkfolk-logo.svg" alt="Corkfolk: stories, pinned where they happened" width="220" height="92" loading="lazy" />
+        <img class="footer-logo" src="./brand/corkfolk-logo.svg" alt="Corkfolk: stories, pinned where they happened" width="210" height="88" loading="lazy" />
         <p style="margin:0">An independent project, in early testing.</p>
       </div>
       <div>
-        <h4>Explore</h4>
-        <ul><li><a href="board.html">Demo board</a></li><li><a href="map.html">Demo map</a></li><li><a href="guide.html">How stories are added</a></li><li><a href="./#early">Early access</a></li></ul>
+        <h3>Explore</h3>
+        <ul>
+          <li><a href="board.html">Demo board</a></li>
+          <li><a href="map.html">Demo map</a></li>
+          <li><a href="guide.html">How stories are added</a></li>
+          <li><a href="./#early">Early access</a></li>
+        </ul>
       </div>
       <div>
-        <h4>Legal</h4>
-        <ul><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of use</a></li></ul>
+        <h3>Legal</h3>
+        <ul>
+          <li><a href="privacy.html">Privacy policy</a></li>
+          <li><a href="terms.html">Terms of use</a></li>
+        </ul>
       </div>
       <div>
-        <h4>Contact</h4>
-        <ul><li><a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a></li><li><a href="mailto:hello@someshbhardwaj.dev">hello@someshbhardwaj.dev</a></li></ul>
+        <h3>Contact</h3>
+        <ul>
+          <li><a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a></li>
+          <li><a href="mailto:hello@someshbhardwaj.dev">hello@someshbhardwaj.dev</a></li>
+        </ul>
       </div>
     </div>
     <div class="wrap bottom">
@@ -405,51 +1968,500 @@
   <script src="stories.js"></script>
   <script src="assets/countries-110m.js"></script>
   <script>
-  // Fallback for opening the source HTML straight from the project folder (file://).
-  if (typeof d3 === "undefined") document.write('<script src="public/vendor/d3.min.js"><\/script>');
-  if (typeof topojson === "undefined") document.write('<script src="public/vendor/topojson-client.min.js"><\/script>');
-  if (typeof PROGRAM === "undefined") document.write('<script src="public/stories.js"><\/script>');
-  if (typeof WORLD_ATLAS === "undefined") document.write('<script src="public/assets/countries-110m.js"><\/script>');
+    // Fallback for opening the source HTML straight from the project folder (file://).
+    if (typeof d3 === "undefined") document.write('<script src="public/vendor/d3.min.js"><\/script>');
+    if (typeof topojson === "undefined") document.write('<script src="public/vendor/topojson-client.min.js"><\/script>');
+    if (typeof PROGRAM === "undefined") document.write('<script src="public/stories.js"><\/script>');
+    if (typeof WORLD_ATLAS === "undefined") document.write('<script src="public/assets/countries-110m.js"><\/script>');
   </script>
   <script>
-    // Maps: faint Board-style backdrop in the hero, indigo Map preview in the band.
     (function () {
-      if (typeof d3 === "undefined" || typeof topojson === "undefined" || typeof WORLD_ATLAS === "undefined") return;
-      var countries = topojson.feature(WORLD_ATLAS, WORLD_ATLAS.objects.countries).features
-        .filter(function (f) { return f.id !== "010"; }); // drop Antarctica
-
-      var hero = document.getElementById("heroMap");
-      function drawHero() {
-        var w = hero.clientWidth, h = hero.clientHeight;
-        var proj = d3.geoNaturalEarth1().fitExtent([[0, 10], [w, h - 10]], { type: "FeatureCollection", features: countries });
-        d3.select(hero).attr("viewBox", "0 0 " + w + " " + h).selectAll("path").data(countries).join("path").attr("d", d3.geoPath(proj));
-      }
-      drawHero();
-      window.addEventListener("resize", drawHero);
-
       var program = typeof PROGRAM !== "undefined" ? PROGRAM : {};
-      var served = {}, stories = 0, names = Object.keys(program);
-      names.forEach(function (k) {
-        var iso = program[k] && program[k].iso;
-        if (iso) served[String(parseInt(iso, 10))] = true;
-        stories += (program[k].stories || []).length;
-      });
-      var proj = d3.geoNaturalEarth1().fitExtent([[6, 6], [954, 494]], { type: "FeatureCollection", features: countries });
-      var path = d3.geoPath(proj);
-      var svg = d3.select("#bandMap");
-      svg.selectAll("path").data(countries).join("path")
-        .attr("class", function (f) { return "country" + (served[String(parseInt(f.id, 10))] ? " served" : ""); })
-        .attr("d", path);
-      svg.selectAll("circle").data(countries.filter(function (f) { return served[String(parseInt(f.id, 10))]; }))
-        .join("circle").attr("r", 4.5)
-        .attr("cx", function (f) { return path.centroid(f)[0]; })
-        .attr("cy", function (f) { return path.centroid(f)[1]; });
-      if (names.length) document.getElementById("mapStat").textContent = stories + " demo stories from " + names.length + " countries";
-    })();
+      var templates = typeof BOARD_TEMPLATES !== "undefined" ? BOARD_TEMPLATES : {};
+      var activeBoard = typeof BOARD !== "undefined" ? BOARD : { roles: [{ id: "story", label: "Story", tone: 0 }] };
+      var getRole = typeof roleOf === "function" ? roleOf : function (id) { return { id: id, label: id, tone: 0 }; };
+      var getTone = typeof roleTone === "function" ? roleTone : function () { return "tone-0"; };
 
-    // Early-access form: suggest example roles that fit the chosen audience.
-    (function () {
-      var hints = {
+      // ── 1. Populate Hero Cards from PROGRAM using configurable roles ──
+      var countries = Object.keys(program);
+      var totalStories = 0;
+      var featuredCards = [];
+      var shapes = ["shape-polaroid", "shape-sticky", "shape-postcard", "shape-ticket"];
+      var pins = [
+        { pin: "#E2553F", hi: "#ff8a8a", rot: "-2.4deg", dur: "4.8s", delay: "-1.1s" },
+        { pin: "#1c6fb8", hi: "#7fb6ea", rot: "2.2deg", dur: "5.2s", delay: "-2.4s" },
+        { pin: "#2a7d47", hi: "#86d3a0", rot: "-1.6deg", dur: "4.4s", delay: "-0.7s" },
+        { pin: "#c25a14", hi: "#f4a66b", rot: "1.9deg", dur: "5.0s", delay: "-3.1s" }
+      ];
+
+      countries.forEach(function (countryName) {
+        var entry = program[countryName];
+        var list = (entry && entry.stories) || [];
+        totalStories += list.length;
+        if (featuredCards.length < 4 && list.length) {
+          // Pick a story with a photo for photo frames, or any for sticky note
+          var idx = featuredCards.length === 1 ? Math.min(1, list.length - 1) : 0;
+          var story = list[idx];
+          featuredCards.push({ country: countryName, story: story });
+        }
+      });
+
+      var statEl = document.getElementById("stage-stat");
+      if (countries.length && statEl) {
+        statEl.textContent = totalStories + " demo stories across " + countries.length + " countries";
+      }
+
+      var cardsRoot = document.getElementById("hero-cards");
+      var dialog = document.getElementById("story-dialog");
+      var dialogClose = document.getElementById("dialog-close");
+      var lastTrigger = null;
+
+      function openStoryDialog(item, triggerEl) {
+        lastTrigger = triggerEl;
+        var s = item.story;
+        var role = getRole(s.role);
+        var mediaWrap = document.getElementById("dialog-media");
+        var imgEl = document.getElementById("dialog-img");
+        if (s.img) {
+          imgEl.src = s.img;
+          imgEl.alt = s.cap || ("Story photo from " + item.country);
+          mediaWrap.style.display = "block";
+        } else {
+          mediaWrap.style.display = "none";
+        }
+        var badge = document.getElementById("dialog-badge");
+        badge.className = "badge " + getTone(s.role);
+        badge.textContent = role.label;
+        document.getElementById("dialog-place").textContent = item.country;
+        document.getElementById("dialog-quote").textContent = "\u201C" + s.q + "\u201D";
+        document.getElementById("dialog-text").textContent = s.full || s.text || "";
+        document.getElementById("dialog-by").textContent = s.by;
+        dialog.showModal();
+      }
+
+      if (dialogClose) {
+        dialogClose.addEventListener("click", function () { dialog.close(); });
+        dialog.addEventListener("click", function (e) {
+          if (e.target === dialog) dialog.close();
+        });
+        dialog.addEventListener("close", function () {
+          if (lastTrigger && typeof lastTrigger.focus === "function") lastTrigger.focus();
+        });
+      }
+
+      featuredCards.forEach(function (item, i) {
+        var s = item.story;
+        var role = getRole(s.role);
+        var shape = shapes[i % shapes.length];
+        if (shape !== "shape-sticky" && !s.img) shape = "shape-ticket";
+        var pinStyle = pins[i % pins.length];
+
+        var wrap = document.createElement("div");
+        wrap.className = "pin-card-wrap";
+        wrap.style.setProperty("--pin", pinStyle.pin);
+        wrap.style.setProperty("--pin-hi", pinStyle.hi);
+        wrap.style.setProperty("--rot", pinStyle.rot);
+        wrap.style.setProperty("--dur", pinStyle.dur);
+        wrap.style.setProperty("--delay", pinStyle.delay);
+
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "story-btn";
+        btn.setAttribute("aria-label", "Read story from " + item.country + ": " + s.q);
+
+        var frame = document.createElement("div");
+        frame.className = "frame " + shape;
+
+        if (i === 0 || i === 2) {
+          var washi = document.createElement("span");
+          washi.className = "washi " + (i === 0 ? "t0" : "t1");
+          washi.setAttribute("aria-hidden", "true");
+          frame.appendChild(washi);
+        }
+
+        if (s.img && shape !== "shape-sticky") {
+          var media = document.createElement("div");
+          media.className = "media";
+          var img = document.createElement("img");
+          img.src = s.img;
+          img.alt = s.cap || "";
+          img.loading = "eager";
+          media.appendChild(img);
+          frame.appendChild(media);
+        }
+
+        var body = document.createElement("div");
+        body.className = "body";
+
+        var badge = document.createElement("span");
+        badge.className = "badge " + getTone(s.role);
+        badge.textContent = role.label;
+
+        var place = document.createElement("div");
+        place.className = "place";
+        place.textContent = item.country;
+
+        var quote = document.createElement("p");
+        quote.className = "quote";
+        quote.textContent = "\u201C" + s.q + "\u201D";
+
+        var by = document.createElement("div");
+        by.className = "by";
+        by.textContent = s.by;
+
+        body.appendChild(badge);
+        body.appendChild(place);
+        body.appendChild(quote);
+        body.appendChild(by);
+        frame.appendChild(body);
+        btn.appendChild(frame);
+        wrap.appendChild(btn);
+        cardsRoot.appendChild(wrap);
+
+        btn.addEventListener("click", function () { openStoryDialog(item, btn); });
+      });
+
+      // ── 1b. Interactive "Pin to preview" micro-demo ──
+      var qpForm = document.getElementById("quick-pin-form");
+      var qpRole = document.getElementById("qp-role");
+      if (qpRole) {
+        (activeBoard.roles || []).forEach(function (r) {
+          var opt = document.createElement("option");
+          opt.value = r.id;
+          opt.textContent = r.label;
+          qpRole.appendChild(opt);
+        });
+      }
+      if (qpForm) {
+        qpForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var qInput = document.getElementById("qp-quote");
+          var pInput = document.getElementById("qp-place");
+          var qVal = qInput.value.trim();
+          var pVal = pInput.value.trim();
+          if (!qVal || !pVal) return;
+          var rId = qpRole && qpRole.value ? qpRole.value : (activeBoard.roles[0] && activeBoard.roles[0].id) || "story";
+          var role = getRole(rId);
+
+          var customCard = {
+            country: pVal,
+            story: {
+              q: qVal,
+              by: "You \u00B7 preview card",
+              role: rId,
+              full: "This is a live preview of how your quote and location appear on the Corkfolk Board. Head to board.html to test photos and full stories."
+            }
+          };
+
+          var existingCustom = cardsRoot.querySelector(".is-custom-pin");
+          if (existingCustom) existingCustom.remove();
+
+          var wrap = document.createElement("div");
+          wrap.className = "pin-card-wrap is-custom-pin";
+          wrap.style.setProperty("--pin", "#2AA7B0");
+          wrap.style.setProperty("--pin-hi", "#8fe3ec");
+          wrap.style.setProperty("--rot", "-1.2deg");
+
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "story-btn";
+          btn.setAttribute("aria-label", "Read your preview story from " + pVal + ": " + qVal);
+
+          var frame = document.createElement("div");
+          frame.className = "frame shape-sticky";
+          var body = document.createElement("div");
+          body.className = "body";
+
+          var badge = document.createElement("span");
+          badge.className = "badge " + getTone(rId);
+          badge.textContent = role.label;
+
+          var place = document.createElement("div");
+          place.className = "place";
+          place.textContent = pVal;
+
+          var quote = document.createElement("p");
+          quote.className = "quote";
+          quote.textContent = "\u201C" + qVal + "\u201D";
+
+          var by = document.createElement("div");
+          by.className = "by";
+          by.textContent = "Preview pin \u00B7 click to read";
+
+          body.appendChild(badge);
+          body.appendChild(place);
+          body.appendChild(quote);
+          body.appendChild(by);
+          frame.appendChild(body);
+          btn.appendChild(frame);
+          wrap.appendChild(btn);
+          cardsRoot.insertBefore(wrap, cardsRoot.firstChild);
+          btn.addEventListener("click", function () { openStoryDialog(customCard, btn); });
+          btn.focus();
+          qpForm.reset();
+        });
+      }
+
+      // ── 1c. Share / Copy Link button (Invoker Commands + fallback) ──
+      var lastCopyMsg = "";
+      var copyTimers = new WeakMap();
+      function legacyCopyText(text) {
+        var prev = document.activeElement;
+        var field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.appendChild(field);
+        field.select();
+        try { return document.execCommand("copy"); }
+        finally {
+          field.remove();
+          if (prev && typeof prev.focus === "function") prev.focus({ preventScroll: true });
+        }
+      }
+      function reportCopy(button, ok) {
+        var tip = button.nextElementSibling;
+        if (!tip) return;
+        clearTimeout(copyTimers.get(button));
+        button.removeAttribute("data-copied");
+        button.removeAttribute("data-failed");
+        var msg = ok ? "Link copied" : "Copy failed";
+        if (msg === lastCopyMsg) msg += "\u00A0";
+        lastCopyMsg = msg;
+        tip.textContent = "";
+        void button.offsetWidth;
+        button.setAttribute(ok ? "data-copied" : "data-failed", "");
+        requestAnimationFrame(function () { tip.textContent = msg; });
+        copyTimers.set(button, setTimeout(function () {
+          button.removeAttribute("data-copied");
+          button.removeAttribute("data-failed");
+          tip.textContent = "";
+        }, 2000));
+      }
+      async function runCopy(button, target) {
+        var text = (target && (target.textContent || "")).trim() || window.location.href;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else if (!legacyCopyText(text)) {
+            throw new Error("Copy failed");
+          }
+          reportCopy(button, true);
+        } catch (_err) {
+          try {
+            if (legacyCopyText(text)) reportCopy(button, true);
+            else reportCopy(button, false);
+          } catch (_e2) {
+            reportCopy(button, false);
+          }
+        }
+      }
+      if ("CommandEvent" in window) {
+        document.addEventListener("command", function (event) {
+          if (event.command === "--copy") runCopy(event.source, event.target);
+        }, true);
+      } else {
+        document.addEventListener("click", function (event) {
+          if (event.defaultPrevented) return;
+          var btn = event.target.closest('button[command="--copy"]');
+          if (!btn) return;
+          var target = document.getElementById(btn.getAttribute("commandfor"));
+          runCopy(btn, target);
+        });
+      }
+
+      // ── 2. Stage Tabs (Board vs Map) + Pause Sway Control ──
+      var stage = document.getElementById("preview-stage");
+      var tabs = [document.getElementById("tab-board"), document.getElementById("tab-map")];
+      var panels = [document.getElementById("panel-board"), document.getElementById("panel-map")];
+
+      function activateTab(idx) {
+        tabs.forEach(function (t, i) {
+          var selected = i === idx;
+          t.setAttribute("aria-selected", selected ? "true" : "false");
+          t.tabIndex = selected ? 0 : -1;
+          panels[i].hidden = !selected;
+        });
+        stage.dataset.active = idx === 0 ? "board" : "map";
+        if (idx === 1 && typeof window.__initStageMap === "function") window.__initStageMap();
+      }
+
+      tabs.forEach(function (tab, idx) {
+        tab.addEventListener("click", function () { activateTab(idx); });
+        tab.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+            e.preventDefault();
+            var next = (idx + 1) % tabs.length;
+            activateTab(next);
+            tabs[next].focus();
+          }
+        });
+      });
+
+      var swayBtn = document.getElementById("sway-toggle");
+      if (swayBtn) {
+        swayBtn.addEventListener("click", function () {
+          var paused = stage.classList.toggle("sway-paused");
+          swayBtn.textContent = paused ? "Resume sway" : "Pause sway";
+        });
+      }
+
+      // ── 3. D3 World Maps (faint board backdrop + interactive stage map) ──
+      if (typeof d3 !== "undefined" && typeof topojson !== "undefined" && typeof WORLD_ATLAS !== "undefined") {
+        var worldFeatures = topojson.feature(WORLD_ATLAS, WORLD_ATLAS.objects.countries).features
+          .filter(function (f) { return f.id !== "010"; });
+
+        var bgSvg = document.getElementById("boardMapBg");
+        function drawBoardBg() {
+          if (!bgSvg) return;
+          var w = bgSvg.clientWidth || 1000, h = bgSvg.clientHeight || 420;
+          var p = d3.geoNaturalEarth1().fitExtent([[10, 10], [w - 10, h - 10]], { type: "FeatureCollection", features: worldFeatures });
+          d3.select(bgSvg).attr("viewBox", "0 0 " + w + " " + h).selectAll("path").data(worldFeatures).join("path").attr("d", d3.geoPath(p));
+        }
+        drawBoardBg();
+        window.addEventListener("resize", drawBoardBg);
+
+        var mapInitialized = false;
+        window.__initStageMap = function initStageMap() {
+          if (mapInitialized) return;
+          mapInitialized = true;
+
+          var byIso = {};
+          countries.forEach(function (name) {
+            var iso = program[name] && program[name].iso;
+            if (iso) byIso[String(parseInt(iso, 10))] = name;
+          });
+
+          var proj = d3.geoNaturalEarth1().fitExtent([[8, 8], [952, 492]], { type: "FeatureCollection", features: worldFeatures });
+          var path = d3.geoPath(proj);
+          var mapSvg = d3.select("#stageWorldMap");
+
+          var kickerEl = document.getElementById("map-country-kicker");
+          var nameEl = document.getElementById("map-country-name");
+          var quoteEl = document.getElementById("map-country-quote");
+          var byEl = document.getElementById("map-country-by");
+          var pillsRoot = document.getElementById("map-country-pills");
+          var quickCountries = countries.slice(0, 6);
+
+          function selectCountry(countryName) {
+            var entry = program[countryName];
+            if (!entry || !entry.stories || !entry.stories.length) return;
+            var s = entry.stories[0];
+            var role = getRole(s.role);
+            kickerEl.textContent = entry.region + " \u00B7 " + entry.stories.length + (entry.stories.length === 1 ? " story" : " stories");
+            nameEl.textContent = countryName;
+            quoteEl.textContent = "\u201C" + s.q + "\u201D";
+            byEl.textContent = s.by + " (" + role.label + ")";
+
+            mapSvg.selectAll("path.country.served").classed("is-picked", function (f) {
+              return byIso[String(parseInt(f.id, 10))] === countryName;
+            });
+            pillsRoot.querySelectorAll(".country-pill").forEach(function (btn) {
+              btn.setAttribute("aria-pressed", btn.dataset.country === countryName ? "true" : "false");
+            });
+          }
+
+          mapSvg.selectAll("path").data(worldFeatures).join("path")
+            .attr("class", function (f) { return "country" + (byIso[String(parseInt(f.id, 10))] ? " served" : ""); })
+            .attr("d", path)
+            .on("click", function (_e, f) {
+              var name = byIso[String(parseInt(f.id, 10))];
+              if (name) selectCountry(name);
+            });
+
+          mapSvg.selectAll("circle.pin-dot")
+            .data(worldFeatures.filter(function (f) { return !!byIso[String(parseInt(f.id, 10))]; }))
+            .join("circle")
+            .attr("class", "pin-dot")
+            .attr("r", 4.5)
+            .attr("cx", function (f) { return path.centroid(f)[0]; })
+            .attr("cy", function (f) { return path.centroid(f)[1]; });
+
+          quickCountries.forEach(function (name) {
+            var pill = document.createElement("button");
+            pill.type = "button";
+            pill.className = "country-pill";
+            pill.dataset.country = name;
+            pill.textContent = name === "United States of America" ? "USA" : name;
+            pill.setAttribute("aria-pressed", "false");
+            pill.addEventListener("click", function () { selectCountry(name); });
+            pillsRoot.appendChild(pill);
+          });
+
+          if (quickCountries.length) selectCountry(quickCountries[0]);
+        };
+        if ("requestIdleCallback" in window) {
+          requestIdleCallback(window.__initStageMap, { timeout: 2000 });
+        }
+      }
+
+      // ── 4. Group Templates Explorer (reads BOARD_TEMPLATES) ──
+      var templateMeta = {
+        team:      { title: "Teams and companies", sub: "Welcome boards, milestones, remote teammates", quote: "\u201CMy first week, from three time zones away.\u201D" },
+        community: { title: "Communities and clubs", sub: "Members' voices from first meetups onward", quote: "\u201CEvery Saturday, the whole street shows up.\u201D" },
+        family:    { title: "Families and friends", sub: "Reunions, recipes, travels across generations", quote: "\u201CSame recipe, four generations.\u201D" },
+        event:     { title: "Events and festivals", sub: "Memories from guests, speakers, and organisers", quote: "\u201CCame for one night. Stayed all weekend.\u201D" },
+        school:    { title: "Schools and classes", sub: "Classroom reflections from educators and students", quote: "\u201CI used to feel like a volcano. Now I know how to breathe first.\u201D" }
+      };
+
+      var pillsEl = document.getElementById("template-pills");
+      var tplTitle = document.getElementById("tpl-title");
+      var tplTagline = document.getElementById("tpl-tagline");
+      var tplRoles = document.getElementById("tpl-roles");
+      var tplQuote = document.getElementById("tpl-quote");
+      var tplNote = document.getElementById("tpl-note");
+
+      var tplKeys = Object.keys(templates).length ? Object.keys(templates) : ["school"];
+      var orderedKeys = ["team", "community", "family", "event", "school"].filter(function (k) { return tplKeys.indexOf(k) !== -1; });
+      if (!orderedKeys.length) orderedKeys = tplKeys;
+
+      function renderTemplate(key) {
+        var tpl = templates[key] || activeBoard;
+        var meta = templateMeta[key] || { title: key, sub: "Custom group", quote: "" };
+        tplTitle.textContent = meta.title;
+        tplTagline.textContent = tpl.tagline || "";
+        tplQuote.textContent = meta.quote || "";
+        tplNote.textContent = "Configured in one place for " + (tpl.storyNoun || "story") + " cards and map pins.";
+        tplRoles.innerHTML = "";
+        (tpl.roles || []).forEach(function (r) {
+          var chip = document.createElement("span");
+          chip.className = "tpl-role-chip tone-" + (Number(r.tone || 0) % 4);
+          chip.textContent = (r.icon ? r.icon + " " : "") + r.label;
+          tplRoles.appendChild(chip);
+        });
+        pillsEl.querySelectorAll(".tpl-btn").forEach(function (b) {
+          b.setAttribute("aria-pressed", b.dataset.key === key ? "true" : "false");
+        });
+      }
+
+      orderedKeys.forEach(function (key) {
+        var meta = templateMeta[key] || { title: key, sub: "" };
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tpl-btn";
+        btn.dataset.key = key;
+        btn.setAttribute("aria-pressed", "false");
+        var left = document.createElement("div");
+        var strong = document.createElement("strong");
+        strong.textContent = meta.title;
+        var span = document.createElement("span");
+        span.textContent = meta.sub;
+        left.appendChild(strong);
+        left.appendChild(span);
+        var arrow = document.createElement("span");
+        arrow.className = "tpl-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = "\u2192";
+        btn.appendChild(left);
+        btn.appendChild(arrow);
+        btn.addEventListener("click", function () { renderTemplate(key); });
+        pillsEl.appendChild(btn);
+      });
+
+      renderTemplate(orderedKeys[0]);
+
+      // ── 5. Early Access Form: Role Hint + Accessible Validation + Netlify Submit ──
+      var audienceHints = {
         "A team or company": "colleagues, customers, partners",
         "A community or club": "members, volunteers, neighbours",
         "Family or friends": "grandparents, parents, kids",
@@ -457,21 +2469,110 @@
         "A nonprofit": "volunteers, people you support, donors",
         "A school or class": "teachers, students, parents"
       };
-      var sel = document.getElementById("ea-audience"), roles = document.getElementById("ea-roles");
+      var sel = document.getElementById("ea-audience");
+      var rolesInput = document.getElementById("ea-roles");
       sel.addEventListener("change", function () {
-        roles.placeholder = "For example: " + (hints[sel.value] || "the people whose stories you'd collect");
+        rolesInput.placeholder = "For example: " + (audienceHints[sel.value] || "the people whose stories you'd collect");
       });
-    })();
 
-    // Early-access form: submit to Netlify Forms without leaving the page.
-    // Without JS, the form still posts normally and Netlify shows its own thank-you page.
-    (function () {
+      // Accessible post-interaction validation (synced aria-invalid + aria-describedby + live announcer)
       var form = document.getElementById("early-form");
+      var supportsUserInvalid = false;
+      try { supportsUserInvalid = CSS.supports("selector(:user-invalid)"); } catch (_e) {}
+
+      var announcer = document.createElement("div");
+      announcer.setAttribute("aria-live", "polite");
+      announcer.className = "visually-hidden";
+      document.body.appendChild(announcer);
+
+      var dirtyState = new WeakMap();
+      var flagged = new WeakSet();
+      var announced = new WeakSet();
+      var announceTimer;
+
+      function linkError(el, shown) {
+        var errorId = el.dataset.error;
+        if (!errorId) return;
+        var ids = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(function (id) { return id && id !== errorId; });
+        if (shown) ids.push(errorId);
+        if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+        else el.removeAttribute("aria-describedby");
+      }
+
+      function announceError(el) {
+        var errorEl = document.getElementById(el.dataset.error);
+        if (!errorEl) return;
+        clearTimeout(announceTimer);
+        announcer.textContent = "";
+        announceTimer = setTimeout(function () {
+          announcer.textContent = errorEl.textContent.replace(/\s+/g, " ").trim();
+        }, 450);
+      }
+
+      function syncFieldState(el, allowAnnounce) {
+        if (!el || !el.matches || !el.matches("input, select, textarea")) return;
+        var invalid = supportsUserInvalid
+          ? el.matches(":user-invalid")
+          : (dirtyState.get(el) && dirtyState.get(el).hasBlurred && !el.validity.valid);
+
+        if (!supportsUserInvalid && dirtyState.get(el) && dirtyState.get(el).hasBlurred) {
+          el.classList.toggle("user-invalid-fallback", !el.validity.valid);
+          el.classList.toggle("user-valid-fallback", el.validity.valid);
+        }
+
+        if (invalid) {
+          if (allowAnnounce && !announced.has(el)) {
+            announceError(el);
+            announced.add(el);
+          }
+          el.setAttribute("aria-invalid", "true");
+          linkError(el, true);
+          flagged.add(el);
+        } else if (flagged.has(el) || el.getAttribute("aria-invalid") !== "true") {
+          el.setAttribute("aria-invalid", "false");
+          linkError(el, false);
+          flagged.delete(el);
+          announced.delete(el);
+        }
+      }
+
+      form.querySelectorAll("input, select, textarea").forEach(function (el) {
+        if (el.name !== "company") el.setAttribute("aria-invalid", "false");
+      });
+
+      form.addEventListener("blur", function (e) {
+        var st = dirtyState.get(e.target) || { hasInteracted: false, hasBlurred: false };
+        st.hasBlurred = true;
+        dirtyState.set(e.target, st);
+        if (supportsUserInvalid || st.hasInteracted) syncFieldState(e.target, true);
+      }, true);
+
+      form.addEventListener("input", function (e) {
+        var st = dirtyState.get(e.target) || { hasInteracted: false, hasBlurred: false };
+        st.hasInteracted = true;
+        dirtyState.set(e.target, st);
+        if (e.target.hasAttribute("aria-invalid")) syncFieldState(e.target, false);
+      });
+
+      form.addEventListener("change", function (e) {
+        var st = dirtyState.get(e.target) || { hasInteracted: false, hasBlurred: false };
+        st.hasInteracted = true;
+        st.hasBlurred = true;
+        dirtyState.set(e.target, st);
+        syncFieldState(e.target, true);
+      }, true);
+
+      form.addEventListener("invalid", function (e) {
+        dirtyState.set(e.target, { hasInteracted: true, hasBlurred: true });
+        announced.add(e.target);
+        syncFieldState(e.target, false);
+      }, true);
+
       var thanks = document.getElementById("form-thanks");
-      var error = document.getElementById("form-error");
+      var formError = document.getElementById("form-error");
       form.addEventListener("submit", function (e) {
         e.preventDefault();
-        error.classList.remove("show");
+        formError.classList.remove("show");
         var btn = form.querySelector('button[type="submit"]');
         btn.disabled = true;
         fetch("/", {
@@ -484,7 +2585,7 @@
           thanks.classList.add("show");
           thanks.focus();
         }).catch(function () {
-          error.classList.add("show");
+          formError.classList.add("show");
           btn.disabled = false;
         });
       });
