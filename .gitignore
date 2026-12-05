@@ -4,3 +4,9 @@ dist/
 .vercel
 .netlify
 archive/
+.env
+.env.*
+!.env.example
+.neon
+*.pem
+*.key
