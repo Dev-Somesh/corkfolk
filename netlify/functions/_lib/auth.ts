@@ -1,0 +1,342 @@
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import { withServiceContext, withUserContext, type DbClient } from "./db";
+import { ApiError } from "./http";
+
+export type AccountPlan = "free" | "pro" | "custom";
+export type AccountStatus = "active" | "suspended" | "banned";
+export type MemberRole = "owner" | "editor";
+
+export interface AccountRow extends Record<string, unknown> {
+  user_id: string;
+  email: string;
+  display_name: string | null;
+  company_name: string | null;
+  plan_tier: AccountPlan;
+  status: AccountStatus;
+  billing_ref: string | null;
+  max_boards: number | null;
+  max_stories_per_board: number | null;
+  max_media_per_board: number | null;
+  max_storage_bytes: number | string | null;
+  max_editors_per_board: number | null;
+  last_active_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AuthUser {
+  userId: string;
+  email: string;
+  displayName: string | null;
+  account: AccountRow;
+  isSuperAdmin: boolean;
+  isBanned: boolean;
+}
+
+export interface BearerClaims {
+  userId: string;
+  email: string;
+  displayName: string | null;
+}
+
+export type JwtVerifier = (
+  token: string
+) => Promise<{ sub: string; email: string; name?: string | null }>;
+
+let testJwtVerifier: JwtVerifier | null = null;
+let cachedJwksUrl: string | null = null;
+let cachedJwks: ReturnType<typeof createRemoteJWKSet> | null = null;
+
+export function setJwtVerifierForTests(verifier: JwtVerifier | null): void {
+  testJwtVerifier = verifier;
+}
+
+export function isSuperAdminEmail(email: string): boolean {
+  const normalized = String(email || "").trim().toLowerCase();
+  if (!normalized) return false;
+  const allowlist = (process.env.SUPERADMIN_EMAILS || "")
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  return allowlist.includes(normalized);
+}
+
+function getRemoteJwks(jwksUrl: string): ReturnType<typeof createRemoteJWKSet> {
+  if (!cachedJwks || cachedJwksUrl !== jwksUrl) {
+    cachedJwks = createRemoteJWKSet(new URL(jwksUrl));
+    cachedJwksUrl = jwksUrl;
+  }
+  return cachedJwks;
+}
+
+export async function verifyBearerToken(
+  req: Request
+): Promise<BearerClaims | null> {
+  const authHeader = req.headers.get("authorization");
+  if (!authHeader || !authHeader.trim()) {
+    return null;
+  }
+
+  const match = authHeader.trim().match(/^Bearer\s+(\S+)$/i);
+  if (!match || !match[1]) {
+    throw new ApiError(401, "UNAUTHORIZED", "Invalid Authorization header.");
+  }
+
+  const token = match[1];
+
+  if (testJwtVerifier) {
+    let verified: { sub: string; email: string; name?: string | null };
+    try {
+      verified = await testJwtVerifier(token);
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      throw new ApiError(401, "UNAUTHORIZED", "Invalid or expired token.");
+    }
+    const sub = typeof verified?.sub === "string" ? verified.sub.trim() : "";
+    const email =
+      typeof verified?.email === "string" ? verified.email.trim() : "";
+    if (!sub || !email) {
+      throw new ApiError(401, "UNAUTHORIZED", "Token missing required claims.");
+    }
+    const displayName =
+      typeof verified.name === "string" && verified.name.trim()
+        ? verified.name.trim()
+        : null;
+    return { userId: sub, email, displayName };
+  }
+
+  const jwksUrl = process.env.NEON_AUTH_JWKS_URL?.trim();
+  if (!jwksUrl) {
+    throw new ApiError(
+      503,
+      "SERVICE_UNAVAILABLE",
+      "Authentication JWKS endpoint is not configured."
+    );
+  }
+
+  try {
+    const jwks = getRemoteJwks(jwksUrl);
+    const issuer =
+      (process.env.NEON_AUTH_URL || process.env.NEON_AUTH_BASE_URL)?.trim() ||
+      undefined;
+    const { payload } = await jwtVerify(
+      token,
+      jwks,
+      issuer ? { issuer } : undefined
+    );
+
+    const sub = typeof payload.sub === "string" ? payload.sub.trim() : "";
+    const email =
+      typeof payload.email === "string" ? payload.email.trim() : "";
+    if (!sub || !email) {
+      throw new ApiError(401, "UNAUTHORIZED", "Token missing required claims.");
+    }
+    const displayName =
+      typeof payload.name === "string" && payload.name.trim()
+        ? payload.name.trim()
+        : null;
+
+    return { userId: sub, email, displayName };
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    throw new ApiError(401, "UNAUTHORIZED", "Invalid or expired token.");
+  }
+}
+
+export async function syncAndLoadAccount(
+  db: DbClient,
+  claims: BearerClaims
+): Promise<AccountRow> {
+  const res = await db.query<AccountRow>(
+    `INSERT INTO public.accounts (user_id, email, display_name, last_active_at)
+     VALUES ($1, $2, $3, now())
+     ON CONFLICT (user_id) DO UPDATE
+       SET email = EXCLUDED.email,
+           display_name = COALESCE(EXCLUDED.display_name, public.accounts.display_name),
+           last_active_at = now()
+     RETURNING *`,
+    [claims.userId, claims.email, claims.displayName]
+  );
+
+  const account = res.rows[0];
+  if (!account) {
+    throw new ApiError(500, "INTERNAL_ERROR", "Unable to load user account.");
+  }
+  return account;
+}
+
+function buildAuthUser(account: AccountRow): AuthUser {
+  return {
+    userId: account.user_id,
+    email: account.email,
+    displayName: account.display_name,
+    account,
+    isSuperAdmin: isSuperAdminEmail(account.email),
+    isBanned: account.status === "banned",
+  };
+}
+
+export async function withRequestAuth<T>(
+  req: Request,
+  options: { requireActive?: boolean; requireSuperAdmin?: boolean },
+  fn: (db: DbClient, user: AuthUser) => Promise<T>
+): Promise<T> {
+  const claims = await verifyBearerToken(req);
+  if (!claims) {
+    throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
+  }
+
+  const runWithContext = options.requireSuperAdmin
+    ? withServiceContext
+    : (cb: (db: DbClient) => Promise<T>) => withUserContext(claims.userId, cb);
+
+  return runWithContext(async (db) => {
+    const account = await syncAndLoadAccount(db, claims);
+    const user = buildAuthUser(account);
+
+    if (user.isBanned) {
+      throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
+    }
+
+    if (
+      (options.requireActive || options.requireSuperAdmin) &&
+      account.status !== "active"
+    ) {
+      throw new ApiError(403, "FORBIDDEN", "This account is suspended.");
+    }
+
+    if (options.requireSuperAdmin && !user.isSuperAdmin) {
+      throw new ApiError(403, "FORBIDDEN", "Super admin access required.");
+    }
+
+    return fn(db, user);
+  });
+}
+
+export async function withOptionalRequestAuth<T>(
+  req: Request,
+  fn: (db: DbClient, user: AuthUser | null) => Promise<T>
+): Promise<T> {
+  const claims = await verifyBearerToken(req);
+
+  return withUserContext(claims?.userId ?? null, async (db) => {
+    if (!claims) {
+      return fn(db, null);
+    }
+
+    const account = await syncAndLoadAccount(db, claims);
+    const user = buildAuthUser(account);
+
+    if (user.isBanned) {
+      throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
+    }
+
+    return fn(db, user);
+  });
+}
+
+export async function getOptionalUser(
+  req: Request,
+  db: DbClient
+): Promise<AuthUser | null> {
+  const claims = await verifyBearerToken(req);
+  if (!claims) return null;
+
+  const account = await syncAndLoadAccount(db, claims);
+  const user = buildAuthUser(account);
+  if (user.isBanned) {
+    throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
+  }
+  return user;
+}
+
+export async function requireAuth(
+  req: Request,
+  db: DbClient
+): Promise<AuthUser> {
+  const user = await getOptionalUser(req, db);
+  if (!user) {
+    throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
+  }
+  return user;
+}
+
+export async function requireActiveUser(
+  req: Request,
+  db: DbClient
+): Promise<AuthUser> {
+  const user = await requireAuth(req, db);
+  if (user.account.status !== "active") {
+    throw new ApiError(403, "FORBIDDEN", "This account is suspended.");
+  }
+  return user;
+}
+
+export async function requireSuperAdmin(
+  req: Request,
+  db: DbClient
+): Promise<AuthUser> {
+  const user = await requireActiveUser(req, db);
+  if (!user.isSuperAdmin) {
+    throw new ApiError(403, "FORBIDDEN", "Super admin access required.");
+  }
+  return user;
+}
+
+export interface BoardRoleAccess extends Record<string, unknown> {
+  id: string;
+  slug: string;
+  title: string;
+  status: "active" | "suspended";
+  visibility: "public" | "unlisted" | "private";
+  created_by: string;
+  story_count: number;
+  media_count: number;
+  storage_bytes_used: number | string;
+  egress_bytes_month: number | string;
+  member_role: MemberRole | null;
+  owner_status?: AccountStatus;
+}
+
+export async function requireBoardRole(
+  db: DbClient,
+  boardIdOrSlug: string,
+  userId: string,
+  allowedRoles: MemberRole[] = ["owner", "editor"],
+  bySlug = false
+): Promise<{ board: BoardRoleAccess; role: MemberRole }> {
+  const res = await db.query<BoardRoleAccess>(
+    `SELECT b.id, b.slug, b.title, b.status, b.visibility, b.created_by,
+            b.story_count, b.media_count, b.storage_bytes_used, b.egress_bytes_month,
+            bm.role AS member_role,
+            a.status AS owner_status
+     FROM public.boards b
+     LEFT JOIN public.board_members bm
+       ON bm.board_id = b.id AND bm.user_id = $2
+     JOIN public.accounts a
+       ON a.user_id = b.created_by
+     WHERE ${bySlug ? "b.slug = $1" : "b.id = $1"}`,
+    [boardIdOrSlug, userId]
+  );
+
+  const board = res.rows[0];
+  if (!board) {
+    throw new ApiError(404, "NOT_FOUND", "Board not found.");
+  }
+
+  if (!board.member_role || !allowedRoles.includes(board.member_role)) {
+    throw new ApiError(
+      403,
+      "FORBIDDEN",
+      "You do not have permission to perform this action on this board."
+    );
+  }
+
+  if (board.status === "suspended" || board.owner_status === "banned") {
+    throw new ApiError(403, "FORBIDDEN", "This board is currently suspended.", {
+      reason: "BOARD_SUSPENDED",
+    });
+  }
+
+  return { board, role: board.member_role };
+}

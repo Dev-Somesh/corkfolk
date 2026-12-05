@@ -1,0 +1,220 @@
+import type { Config, Context } from "@netlify/functions";
+import { z } from "zod";
+import { withRequestAuth } from "./_lib/auth";
+import {
+  ApiError,
+  errorResponse,
+  extractRouteParams,
+  json,
+  requireMethod,
+} from "./_lib/http";
+import { getStorageAdapter } from "./_lib/storage";
+
+export const config: Config = {
+  path: "/api/superadmin/stories/:storyId",
+  method: "DELETE",
+};
+
+const storyIdSchema = z.string().uuid();
+const deleteBodySchema = z.object({
+  reason: z.string().trim().max(500).optional(),
+});
+
+interface StoryRow extends Record<string, unknown> {
+  id: string;
+  board_id: string;
+  byline: string;
+  quote: string;
+  status: string;
+  media_id: string | null;
+}
+
+interface StoryMediaRow extends Record<string, unknown> {
+  id: string;
+  board_id: string;
+  raw_key: string;
+  display_key: string | null;
+  thumb_key: string | null;
+  byte_size: number;
+  processed_bytes: number | null;
+  status: "pending" | "ready" | "deleted";
+}
+
+async function parseOptionalReason(req: Request): Promise<string | null> {
+  const maxBytes = 65536;
+  const contentLength = req.headers.get("content-length");
+  if (contentLength) {
+    const declared = Number(contentLength);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      throw new ApiError(
+        413,
+        "PAYLOAD_TOO_LARGE",
+        `Request body exceeds ${maxBytes} bytes.`
+      );
+    }
+  }
+
+  let buf: ArrayBuffer;
+  try {
+    buf = await req.arrayBuffer();
+  } catch {
+    return null;
+  }
+
+  if (buf.byteLength === 0) {
+    return null;
+  }
+  if (buf.byteLength > maxBytes) {
+    throw new ApiError(
+      413,
+      "PAYLOAD_TOO_LARGE",
+      `Request body exceeds ${maxBytes} bytes.`
+    );
+  }
+
+  const rawText = new TextDecoder("utf-8", { fatal: false }).decode(buf).trim();
+  if (!rawText) {
+    return null;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    throw new ApiError(400, "BAD_REQUEST", "Malformed JSON request body.");
+  }
+
+  const validated = deleteBodySchema.parse(parsed);
+  return validated.reason && validated.reason.length > 0
+    ? validated.reason
+    : null;
+}
+
+export default async function handler(
+  req: Request,
+  context?: Context
+): Promise<Response> {
+  try {
+    requireMethod(req, ["DELETE"]);
+
+    const { storyId } = extractRouteParams(
+      req,
+      context,
+      /^\/(?:api\/superadmin\/stories|superadmin-story-delete|\.netlify\/functions\/superadmin-story-delete)\/([^/]+)\/?$/,
+      ["storyId"]
+    );
+    storyIdSchema.parse(storyId);
+
+    const reason = await parseOptionalReason(req);
+
+    return await withRequestAuth(
+      req,
+      { requireSuperAdmin: true },
+      async (db, actor) => {
+        const storyRes = await db.query<StoryRow>(
+          `SELECT id, board_id, byline, quote, status, media_id
+           FROM public.stories
+           WHERE id = $1
+           FOR UPDATE`,
+          [storyId]
+        );
+        const story = storyRes.rows[0];
+        if (!story) {
+          throw new ApiError(404, "NOT_FOUND", "Story not found.");
+        }
+
+        await db.query(
+          `SELECT id FROM public.boards WHERE id = $1 FOR UPDATE`,
+          [story.board_id]
+        );
+
+        let media: StoryMediaRow | null = null;
+        if (story.media_id) {
+          const mediaRes = await db.query<StoryMediaRow>(
+            `SELECT id, board_id, raw_key, display_key, thumb_key, byte_size, processed_bytes, status
+             FROM public.story_media
+             WHERE id = $1
+             FOR UPDATE`,
+            [story.media_id]
+          );
+          media = mediaRes.rows[0] ?? null;
+        }
+
+        await db.query(`DELETE FROM public.stories WHERE id = $1`, [storyId]);
+
+        const keysToPurge: string[] = [];
+        let decrementMediaCount = 0;
+        let decrementStorageBytes = 0;
+
+        if (media && media.status !== "deleted") {
+          for (const key of [
+            media.raw_key,
+            media.display_key,
+            media.thumb_key,
+          ]) {
+            if (typeof key === "string" && key.trim()) {
+              keysToPurge.push(key.trim());
+            }
+          }
+
+          if (media.status === "ready") {
+            decrementMediaCount = 1;
+            decrementStorageBytes = Number(
+              media.processed_bytes ?? media.byte_size ?? 0
+            );
+          }
+
+          await db.query(
+            `UPDATE public.story_media
+             SET status = 'deleted'
+             WHERE id = $1`,
+            [media.id]
+          );
+        }
+
+        await db.query(
+          `UPDATE public.boards
+           SET story_count = GREATEST(0, story_count - 1),
+               media_count = GREATEST(0, media_count - $2),
+               storage_bytes_used = GREATEST(0, storage_bytes_used - $3)
+           WHERE id = $1`,
+          [story.board_id, decrementMediaCount, decrementStorageBytes]
+        );
+
+        if (keysToPurge.length > 0) {
+          await getStorageAdapter().deleteObjects(keysToPurge);
+        }
+
+        await db.query(
+          `INSERT INTO public.platform_audit_log (
+             actor_user_id, actor_email, action, target_type, target_id, meta
+           )
+           VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
+          [
+            actor.userId,
+            actor.email,
+            "story.emergency_delete",
+            "story",
+            storyId,
+            JSON.stringify({
+              boardId: story.board_id,
+              mediaId: story.media_id,
+              previousStatus: story.status,
+              byline: story.byline,
+              reason,
+              purgedKeys: keysToPurge,
+              decrementedStorageBytes: decrementStorageBytes,
+            }),
+          ]
+        );
+
+        return json({
+          ok: true,
+          deletedStoryId: storyId,
+        });
+      }
+    );
+  } catch (err) {
+    return errorResponse(err);
+  }
+}

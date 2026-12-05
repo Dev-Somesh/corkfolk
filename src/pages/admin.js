@@ -1,0 +1,973 @@
+import {
+  getAccessToken,
+  getSession,
+  parseSessionFromHash,
+  refreshSession,
+  signOut,
+} from "/src/lib/auth.js";
+import {
+  ALLOWED_SHAPES,
+  esc,
+  safeImgUrl,
+  safeShape,
+  safeTape,
+} from "/src/lib/sanitize.js";
+
+const ROLE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
+
+function toAsciiRoleSlug(raw, fallback = "member") {
+  let s = String(raw || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^[^a-z0-9]+/, "")
+    .replace(/-+$/g, "")
+    .slice(0, 32);
+  if (!s || s === "all") {
+    s = s === "all" ? "all-role" : fallback;
+  }
+  return s;
+}
+
+export function detectAdminSlug(loc = window.location) {
+  const params = new URLSearchParams(loc.search || "");
+  const q = (params.get("b") || "").trim();
+  if (q) return q;
+  const m = (loc.pathname || "").match(/^\/b\/([^/]+)\/admin/);
+  if (m && m[1]) {
+    try {
+      return decodeURIComponent(m[1]).trim();
+    } catch {
+      return m[1].trim();
+    }
+  }
+  return "";
+}
+
+function setBanner(el, type, html) {
+  if (!el) return;
+  el.className = `alert-banner ${type}`;
+  el.innerHTML = html;
+  el.hidden = false;
+}
+
+function initAccessibleValidation(root = document) {
+  const linkError = (el, shown) => {
+    const errorId = el.dataset?.error;
+    if (!errorId) return;
+    const ids = (el.getAttribute("aria-describedby") || "")
+      .split(/\s+/)
+      .filter((id) => id && id !== errorId);
+    if (shown) ids.push(errorId);
+    if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+    else el.removeAttribute("aria-describedby");
+  };
+
+  const sync = (el) => {
+    if (!el?.matches?.("input, select, textarea")) return;
+    if (el.checkValidity()) {
+      el.classList.remove("user-invalid-fallback");
+    }
+    let userInvalid = false;
+    try {
+      userInvalid = el.matches(":user-invalid");
+    } catch {
+      userInvalid = false;
+    }
+    const invalid = userInvalid || el.classList.contains("user-invalid-fallback");
+    el.setAttribute("aria-invalid", invalid ? "true" : "false");
+    linkError(el, invalid);
+  };
+
+  root.querySelectorAll("input, select, textarea").forEach((el) => {
+    el.setAttribute("aria-invalid", "false");
+  });
+  root.addEventListener("blur", (e) => sync(e.target), true);
+  root.addEventListener("input", (e) => {
+    if (e.target?.setCustomValidity) e.target.setCustomValidity("");
+    if (e.target?.getAttribute?.("aria-invalid") === "true") sync(e.target);
+  });
+  root.addEventListener("change", (e) => sync(e.target), true);
+  root.addEventListener(
+    "invalid",
+    (e) => {
+      e.target?.classList?.add("user-invalid-fallback");
+      sync(e.target);
+    },
+    true
+  );
+}
+
+function resetFormValidation(form) {
+  if (!form) return;
+  form.querySelectorAll("input, select, textarea").forEach((el) => {
+    if (el.setCustomValidity) el.setCustomValidity("");
+    el.classList.remove("user-invalid-fallback");
+    el.setAttribute("aria-invalid", "false");
+  });
+}
+
+function markFormInvalidFields(form) {
+  if (!form) return null;
+  let firstInvalid = null;
+  form.querySelectorAll("input, select, textarea").forEach((el) => {
+    if (!el.checkValidity()) {
+      el.classList.add("user-invalid-fallback");
+      el.setAttribute("aria-invalid", "true");
+      if (!firstInvalid) firstInvalid = el;
+    }
+  });
+  return firstInvalid;
+}
+
+function getOrCreateDialogAlert(dialogEl, id) {
+  if (!dialogEl) return null;
+  let alertEl = document.getElementById(id);
+  if (!alertEl) {
+    alertEl = document.createElement("div");
+    alertEl.id = id;
+    alertEl.className = "alert-banner error";
+    alertEl.setAttribute("role", "alert");
+    alertEl.hidden = true;
+    const body = dialogEl.querySelector(".cf-dialog-body");
+    if (body) body.prepend(alertEl);
+  }
+  return alertEl;
+}
+
+function clearDialogError(dialogEl, id) {
+  const alertEl = document.getElementById(id) || getOrCreateDialogAlert(dialogEl, id);
+  if (!alertEl) return;
+  alertEl.hidden = true;
+  alertEl.innerHTML = "";
+}
+
+function formatBytesMb(bytes) {
+  const n = Number(bytes || 0);
+  return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function normalizeStory(s) {
+  return {
+    id: s.id,
+    status: s.status || "pending_review",
+    roleSlug: s.roleSlug ?? s.role_slug ?? "",
+    quote: s.quote ?? "",
+    teaser: s.teaser ?? "",
+    fullStory: s.fullStory ?? s.full_story ?? "",
+    byline: s.byline ?? "",
+    placeName: s.placeName ?? s.place_name ?? "",
+    countryName: s.countryName ?? s.country_name ?? "",
+    countryIso: s.countryIso ?? s.country_iso ?? "",
+    region: s.region ?? "Europe",
+    lat: s.lat ?? null,
+    lng: s.lng ?? null,
+    photoCaption: s.photoCaption ?? s.photo_caption ?? "",
+    youtubeId: s.youtubeId ?? s.youtube_id ?? "",
+    cardShape: safeShape(s.cardShape ?? s.card_shape),
+    cardTape: safeTape(s.cardTape ?? s.card_tape),
+    cardWidth: Number(s.cardWidth ?? s.card_width ?? 240),
+    thumbUrl: s.thumbUrl ?? s.thumb_url ?? s.displayUrl ?? s.display_url ?? s.externalImg ?? s.external_img ?? "",
+    displayUrl: s.displayUrl ?? s.display_url ?? s.externalImg ?? s.external_img ?? "",
+    consent: s.consent ?? s.consentSummary ?? null,
+    createdAt: s.createdAt ?? s.created_at ?? "",
+  };
+}
+
+async function apiJson(url, options = {}) {
+  const token = getAccessToken();
+  const headers = {
+    Accept: "application/json",
+    ...(options.body ? { "Content-Type": "application/json" } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
+  const res = await fetch(url, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data?.error?.message || `Request failed (${res.status}).`);
+    err.status = res.status;
+    err.code = data?.error?.code;
+    throw err;
+  }
+  return data;
+}
+
+async function init() {
+  initAccessibleValidation(document);
+  parseSessionFromHash();
+  let session = getSession();
+  if (!session) {
+    session = await refreshSession();
+  }
+
+  const slug = detectAdminSlug();
+  const authPrompt = document.getElementById("authPrompt");
+  const authLoginLink = document.getElementById("authLoginLink");
+  const slugPromptPanel = document.getElementById("slugPromptPanel");
+  const slugPickerForm = document.getElementById("slugPickerForm");
+  const slugPickerInput = document.getElementById("slugPickerInput");
+  const adminBanner = document.getElementById("adminBanner");
+  const quotaWarningBanner = document.getElementById("quotaWarningBanner");
+  const quotaWarningText = document.getElementById("quotaWarningText");
+  const adminWorkspace = document.getElementById("adminWorkspace");
+  const refreshAdminBtn = document.getElementById("refreshAdminBtn");
+  const signOutBtn = document.getElementById("signOutBtn");
+
+  const nextUrl = window.location.pathname + window.location.search;
+  if (authLoginLink) {
+    authLoginLink.href = `/login.html?next=${encodeURIComponent(nextUrl || "/admin.html")}`;
+  }
+
+  if (!session) {
+    authPrompt.hidden = false;
+    return;
+  }
+
+  signOutBtn.hidden = false;
+  signOutBtn.addEventListener("click", async () => {
+    await signOut();
+    window.location.assign(`/login.html?next=${encodeURIComponent(nextUrl || "/admin.html")}`);
+  });
+
+  if (!slug) {
+    slugPromptPanel.hidden = false;
+    slugPickerForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const chosen = slugPickerInput.value.trim();
+      if (chosen) {
+        window.location.assign(`/b/${encodeURIComponent(chosen)}/admin`);
+      }
+    });
+    return;
+  }
+
+  document.getElementById("navViewBoard").href = `/b/${encodeURIComponent(slug)}`;
+  document.getElementById("navViewMap").href = `/b/${encodeURIComponent(slug)}/map`;
+  document.getElementById("navSubmitStory").href = `/b/${encodeURIComponent(slug)}/submit`;
+
+  refreshAdminBtn.hidden = false;
+
+  const editCardShape = document.getElementById("editCardShape");
+  Array.from(ALLOWED_SHAPES).forEach((shape) => {
+    const opt = document.createElement("option");
+    opt.value = shape;
+    opt.textContent = shape.replace("shape-", "");
+    editCardShape.append(opt);
+  });
+
+  // Tab switching
+  const tabs = [
+    { tab: "tabStories", panel: "panelStories" },
+    { tab: "tabInvites", panel: "panelInvites" },
+    { tab: "tabMembers", panel: "panelMembers" },
+    { tab: "tabSettings", panel: "panelSettings" },
+  ];
+  tabs.forEach(({ tab, panel }) => {
+    document.getElementById(tab)?.addEventListener("click", () => {
+      tabs.forEach((item) => {
+        const active = item.tab === tab;
+        document.getElementById(item.tab).setAttribute("aria-selected", active ? "true" : "false");
+        document.getElementById(item.panel).hidden = !active;
+      });
+    });
+  });
+
+  // Dialog close handlers
+  document.querySelectorAll("[data-close-dialog]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const dlg = document.getElementById(btn.dataset.closeDialog);
+      if (dlg?.open) {
+        dlg.returnValue = "";
+        dlg.close();
+      }
+    });
+  });
+
+  let state = {
+    board: null,
+    roles: [],
+    stories: [],
+    invites: [],
+    members: [],
+    quota: null,
+    alerts: [],
+    statusFilter: "pending_review",
+    settingsRoles: [],
+    pendingDeleteStoryId: null,
+  };
+
+  function renderQuotaMeters() {
+    const container = document.getElementById("quotaMeters");
+    const q = state.quota || {};
+    const stories = q.stories || { used: 0, limit: 25, pct: 0 };
+    const media = q.media || { used: 0, limit: 25, pct: 0 };
+    const storage = q.storageBytes || { used: 0, limit: 26214400, pct: 0 };
+    const editors = q.editors || { used: 0, limit: 2, pct: 0 };
+
+    const items = [
+      { label: "Stories", val: `${stories.used} / ${stories.limit}`, pct: stories.pct ?? Math.round((stories.used / Math.max(1, stories.limit)) * 100) },
+      { label: "Media items", val: `${media.used} / ${media.limit}`, pct: media.pct ?? Math.round((media.used / Math.max(1, media.limit)) * 100) },
+      { label: "Storage", val: `${formatBytesMb(storage.used)} / ${formatBytesMb(storage.limit)}`, pct: storage.pct ?? Math.round((storage.used / Math.max(1, storage.limit)) * 100) },
+      { label: "Editors", val: `${editors.used} / ${editors.limit}`, pct: editors.pct ?? Math.round((editors.used / Math.max(1, editors.limit)) * 100) },
+    ];
+
+    container.innerHTML = items.map((m) => {
+      const pct = Math.min(100, Math.max(0, Number(m.pct) || 0));
+      const tone = pct >= 95 ? "danger" : pct >= 80 ? "warn" : "";
+      return `
+        <div class="cf-meter-card">
+          <div class="cf-meter-head">
+            <span class="cf-meter-label">${esc(m.label)}</span>
+            <span class="cf-meter-val">${esc(m.val)}</span>
+          </div>
+          <div class="cf-progress" aria-label="${esc(m.label)} usage ${pct}%">
+            <div class="cf-progress-fill ${tone}" style="width: ${pct}%"></div>
+          </div>
+          <div class="cf-meter-sub">${pct.toFixed(1)}% used</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderStories() {
+    const listEl = document.getElementById("storiesList");
+    const filtered = state.stories.filter((s) =>
+      state.statusFilter === "all" ? true : s.status === state.statusFilter
+    );
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<p class="hint">No stories match the "${esc(state.statusFilter.replace("_", " "))}" filter.</p>`;
+      return;
+    }
+
+    listEl.innerHTML = "";
+    filtered.forEach((story) => {
+      const thumb = safeImgUrl(story.thumbUrl);
+      const card = document.createElement("article");
+      card.className = `cf-story-card ${thumb ? "" : "no-thumb"}`;
+
+      const statusTone =
+        story.status === "published" ? "ok"
+          : story.status === "pending_review" ? "warn"
+            : story.status === "rejected" ? "danger"
+              : "info";
+
+      const consent = story.consent || {};
+      const checklistEntries = Object.entries(consent.checklist || {});
+
+      card.innerHTML = `
+        ${thumb ? `<img class="cf-story-thumb" src="${esc(thumb)}" alt="${esc(story.photoCaption || story.byline)}" loading="lazy" />` : ""}
+        <div>
+          <div class="cf-story-meta">
+            <span class="cf-pill ${statusTone}">${esc(story.status)}</span>
+            <span class="cf-pill info">${esc(story.roleSlug || "member")}</span>
+            <span><strong>${esc(story.byline)}</strong></span>
+            <span>${esc(story.placeName)}${story.countryName ? `, ${esc(story.countryName)}` : ""} (${esc(story.region)})</span>
+          </div>
+          <blockquote class="cf-story-quote">"${esc(story.quote)}"</blockquote>
+          ${story.fullStory ? `<p style="margin: 6px 0; font-size: 13.5px; color: var(--ink);">${esc(story.fullStory.slice(0, 240))}${story.fullStory.length > 240 ? "..." : ""}</p>` : ""}
+          ${story.photoCaption ? `<p class="hint">Caption: ${esc(story.photoCaption)}</p>` : ""}
+          <details class="cf-details">
+            <summary>Consent summary (${esc(consent.consentVersion ?? consent.consent_version ?? "v1")})</summary>
+            <div style="padding-top: 8px; font-size: 13px;">
+              <div><strong>Subject:</strong> ${esc(consent.subjectName ?? consent.subject_name ?? "Not provided")}</div>
+              <div><strong>Contact email:</strong> ${esc(consent.contactEmail ?? consent.contact_email ?? "Not provided")}</div>
+              <div><strong>Minor:</strong> ${(consent.isMinor ?? consent.is_minor) ? "Yes" : "No"} | <strong>Guardian confirmed:</strong> ${(consent.guardianConfirmed ?? consent.guardian_confirmed) ? "Yes" : "No"}</div>
+              <div><strong>Checklist:</strong> ${checklistEntries.length ? checklistEntries.map(([k, v]) => `${esc(k)}: ${v ? "yes" : "no"}`).join(", ") : "Recorded"}</div>
+            </div>
+          </details>
+          <div class="cf-actions-row">
+            ${story.status !== "published" ? `<button type="button" class="btn-success btn-sm" data-action="approve" data-story-id="${esc(story.id)}">Approve</button>` : ""}
+            <button type="button" class="btn-ghost btn-sm" data-action="edit" data-story-id="${esc(story.id)}">Edit</button>
+            <button type="button" class="btn-ghost btn-sm" data-action="consent" data-story-id="${esc(story.id)}">Consent details</button>
+            ${story.status !== "rejected" ? `<button type="button" class="btn-ghost btn-sm" data-action="reject" data-story-id="${esc(story.id)}">Reject</button>` : ""}
+            ${story.status !== "archived" ? `<button type="button" class="btn-ghost btn-sm" data-action="archive" data-story-id="${esc(story.id)}">Archive</button>` : ""}
+            <button type="button" class="btn-danger btn-sm" data-action="delete" data-story-id="${esc(story.id)}">Hard-delete</button>
+          </div>
+        </div>
+      `;
+      listEl.append(card);
+    });
+  }
+
+  function renderInvites() {
+    const wrap = document.getElementById("invitesList");
+    if (!state.invites.length) {
+      wrap.innerHTML = '<p class="hint">No invite links created yet.</p>';
+      return;
+    }
+
+    wrap.innerHTML = `
+      <div tabindex="0" role="region" aria-labelledby="invitesCaption" class="table-wrapper">
+        <table class="cf-table">
+          <caption id="invitesCaption">Contributor invite links</caption>
+          <thead>
+            <tr>
+              <th>Label</th>
+              <th>Status</th>
+              <th>Submissions</th>
+              <th>Expires</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.invites.map((inv) => {
+              const active = inv.isActive ?? inv.is_active;
+              const subs = inv.submissionCount ?? inv.submission_count ?? 0;
+              const maxSubs = inv.maxSubmissions ?? inv.max_submissions;
+              const exp = inv.expiresAt ?? inv.expires_at;
+              return `
+                <tr>
+                  <th>${esc(inv.label || "Invite")}</th>
+                  <td data-label="Status"><span class="cf-pill ${active ? "ok" : "danger"}">${active ? "Active" : "Inactive"}</span></td>
+                  <td data-label="Submissions">${esc(String(subs))}${maxSubs ? ` / ${esc(String(maxSubs))}` : ""}</td>
+                  <td data-label="Expires">${exp ? esc(new Date(exp).toLocaleDateString()) : "Never"}</td>
+                  <td data-label="Actions">
+                    ${active ? `<button type="button" class="btn-ghost btn-sm" data-revoke-invite="${esc(inv.id)}">Deactivate</button>` : '<span class="hint">Revoked</span>'}
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderMembers() {
+    const wrap = document.getElementById("membersList");
+    if (!state.members.length) {
+      wrap.innerHTML = '<p class="hint">No members found.</p>';
+      return;
+    }
+
+    wrap.innerHTML = `
+      <div tabindex="0" role="region" aria-labelledby="membersCaption" class="table-wrapper">
+        <table class="cf-table">
+          <caption id="membersCaption">Board owners and editors</caption>
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.members.map((m) => {
+              const userId = m.userId ?? m.user_id;
+              const name = m.displayName ?? m.display_name ?? m.email ?? userId;
+              return `
+                <tr>
+                  <th>${esc(name)}</th>
+                  <td data-label="Email">${esc(m.email || "")}</td>
+                  <td data-label="Role"><span class="cf-pill ${m.role === "owner" ? "info" : "ok"}">${esc(m.role)}</span></td>
+                  <td data-label="Actions">
+                    <button type="button" class="btn-ghost btn-sm" data-remove-member="${esc(userId)}">Remove</button>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderSettingsRoles() {
+    const wrap = document.getElementById("settingsRolesList");
+    wrap.innerHTML = "";
+    state.settingsRoles.forEach((role, idx) => {
+      const row = document.createElement("div");
+      row.className = "cf-role-row";
+      row.innerHTML = `
+        <input type="text" aria-label="Role icon" data-srole-field="icon" data-idx="${idx}" maxlength="8" value="${esc(role.icon || "✦")}" />
+        <input type="text" aria-label="Role label" data-srole-field="label" data-idx="${idx}" maxlength="32" required value="${esc(role.label || "")}" />
+        <input type="text" aria-label="Role plural" data-srole-field="plural" data-idx="${idx}" maxlength="36" required value="${esc(role.plural || "")}" />
+        <input type="text" aria-label="Role ASCII slug" data-srole-field="slug" data-idx="${idx}" maxlength="32" required value="${esc(role.slug || role.id || "")}" />
+        <select aria-label="Role tone" data-srole-field="tone" data-idx="${idx}">
+          <option value="0" ${Number(role.tone) === 0 ? "selected" : ""}>Sky</option>
+          <option value="1" ${Number(role.tone) === 1 ? "selected" : ""}>Mint</option>
+          <option value="2" ${Number(role.tone) === 2 ? "selected" : ""}>Warm</option>
+          <option value="3" ${Number(role.tone) === 3 ? "selected" : ""}>Rose</option>
+        </select>
+        <button type="button" class="btn-ghost btn-sm" data-srole-remove="${idx}" ${state.settingsRoles.length <= 1 ? "disabled" : ""}>Remove</button>
+      `;
+      wrap.append(row);
+      row.querySelectorAll("input, select, textarea").forEach((el) => {
+        el.setAttribute("aria-invalid", "false");
+      });
+    });
+  }
+
+  function populateSettingsForm() {
+    const b = state.board || {};
+    document.getElementById("setTitle").value = b.title || "";
+    document.getElementById("setStoryNoun").value = b.storyNoun ?? b.story_noun ?? "story";
+    document.getElementById("setTagline").value = b.tagline || "";
+    document.getElementById("setVisibility").value = b.visibility || "unlisted";
+    document.getElementById("setContactEmail").value = b.contactEmail ?? b.contact_email ?? "";
+    document.getElementById("setMapActiveLabel").value = b.mapActiveLabel ?? b.map_active_label ?? "Has stories";
+    document.getElementById("setMapInactiveLabel").value = b.mapInactiveLabel ?? b.map_inactive_label ?? "No stories yet";
+    document.getElementById("setAllowIndexing").checked = Boolean(b.allowIndexing ?? b.allow_indexing);
+
+    state.settingsRoles = (state.roles || []).map((r, i) => ({
+      slug: toAsciiRoleSlug(r.slug || r.id || r.label, `role-${i + 1}`),
+      label: r.label || "Member",
+      plural: r.plural || "Members",
+      formLabel: r.formLabel ?? r.form_label ?? "",
+      icon: r.icon || "✦",
+      tone: Number(r.tone || 0) % 4,
+    }));
+    renderSettingsRoles();
+  }
+
+  async function loadAll() {
+    adminBanner.hidden = true;
+    try {
+      const [adminData, membersData] = await Promise.all([
+        apiJson(`/api/boards/${encodeURIComponent(slug)}/admin/stories`),
+        apiJson(`/api/boards/${encodeURIComponent(slug)}/members`).catch(() => ({ members: [] })),
+      ]);
+
+      state.board = adminData.board || {};
+      state.roles = adminData.roles || state.board.roles || [];
+      state.stories = (adminData.stories || []).map(normalizeStory);
+      state.invites = adminData.invites || [];
+      state.members = membersData.members?.length ? membersData.members : (adminData.members || []);
+      state.quota = adminData.quota || null;
+      state.alerts = adminData.alerts || [];
+
+      document.getElementById("adminEyebrow").textContent = `Board: /b/${state.board.slug || slug}`;
+      document.getElementById("adminTitle").textContent = state.board.title || "Board admin";
+
+      const showWarning = Boolean(adminData.quotaWarning || state.quota?.warning80 || state.alerts.length > 0);
+      quotaWarningBanner.hidden = !showWarning;
+      if (showWarning) {
+        quotaWarningText.textContent = state.alerts[0]?.message || "One or more board limits reached 80% capacity.";
+      }
+
+      adminWorkspace.hidden = false;
+      renderQuotaMeters();
+      renderStories();
+      renderInvites();
+      renderMembers();
+      populateSettingsForm();
+    } catch (err) {
+      adminWorkspace.hidden = true;
+      setBanner(adminBanner, "error", `<div><strong>Unable to load board admin:</strong> ${esc(err.message)}</div>`);
+    }
+  }
+
+  refreshAdminBtn.addEventListener("click", loadAll);
+
+  // Story status filter buttons
+  document.getElementById("storyStatusFilters").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-status-filter]");
+    if (!btn) return;
+    state.statusFilter = btn.dataset.statusFilter;
+    document.querySelectorAll("[data-status-filter]").forEach((el) => {
+      el.classList.toggle("active", el === btn);
+    });
+    renderStories();
+  });
+
+  // Story actions
+  const editDialog = document.getElementById("editStoryDialog");
+  const consentDialog = document.getElementById("consentDialog");
+  const deleteDialog = document.getElementById("deleteStoryDialog");
+
+  document.getElementById("storiesList").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const storyId = btn.dataset.storyId;
+    const story = state.stories.find((s) => s.id === storyId);
+    if (!story) return;
+
+    if (action === "approve" || action === "reject" || action === "archive") {
+      btn.disabled = true;
+      try {
+        await apiJson(`/api/stories/${encodeURIComponent(storyId)}/review`, {
+          method: "POST",
+          body: JSON.stringify({ action }),
+        });
+        await loadAll();
+        setBanner(adminBanner, "success", `<div>Story updated (${esc(action)}).</div>`);
+      } catch (err) {
+        setBanner(adminBanner, "error", `<div><strong>Action failed:</strong> ${esc(err.message)}</div>`);
+      } finally {
+        btn.disabled = false;
+      }
+      return;
+    }
+
+    if (action === "consent") {
+      const c = story.consent || {};
+      const checks = Object.entries(c.checklist || {});
+      document.getElementById("consentDialogBody").innerHTML = `
+        <p><strong>Story byline:</strong> ${esc(story.byline)}</p>
+        <p><strong>Subject name:</strong> ${esc(c.subjectName ?? c.subject_name ?? "Not provided")}</p>
+        <p><strong>Contact email:</strong> ${esc(c.contactEmail ?? c.contact_email ?? "Not provided")}</p>
+        <p><strong>Minor involved:</strong> ${(c.isMinor ?? c.is_minor) ? "Yes" : "No"} | <strong>Guardian confirmed:</strong> ${(c.guardianConfirmed ?? c.guardian_confirmed) ? "Yes" : "No"}</p>
+        <p><strong>Consent version:</strong> ${esc(c.consentVersion ?? c.consent_version ?? "v1")}</p>
+        <p><strong>Recorded at:</strong> ${esc(c.recordedAt ?? c.recorded_at ?? "Unknown")}</p>
+        <h3>Checklist confirmations</h3>
+        <ul>${checks.map(([k, v]) => `<li>${esc(k)}: <strong>${v ? "Confirmed" : "No"}</strong></li>`).join("") || "<li>No checklist details available.</li>"}</ul>
+      `;
+      consentDialog.showModal();
+      return;
+    }
+
+    if (action === "edit") {
+      clearDialogError(editDialog, "editStoryDialogError");
+      resetFormValidation(document.getElementById("editStoryForm"));
+      const roleSelect = document.getElementById("editRoleSlug");
+      roleSelect.innerHTML = (state.roles || []).map((r) => {
+        const rSlug = r.slug || r.id;
+        return `<option value="${esc(rSlug)}">${esc(r.label)}</option>`;
+      }).join("");
+      document.getElementById("editStoryId").value = story.id;
+      roleSelect.value = story.roleSlug || (state.roles[0]?.slug ?? state.roles[0]?.id ?? "");
+      document.getElementById("editByline").value = story.byline;
+      document.getElementById("editQuote").value = story.quote;
+      document.getElementById("editTeaser").value = story.teaser || "";
+      document.getElementById("editFullStory").value = story.fullStory || "";
+      document.getElementById("editPlaceName").value = story.placeName;
+      document.getElementById("editRegion").value = story.region;
+      document.getElementById("editCountryName").value = story.countryName || "";
+      document.getElementById("editCountryIso").value = story.countryIso || "";
+      document.getElementById("editLat").value = story.lat ?? "";
+      document.getElementById("editLng").value = story.lng ?? "";
+      document.getElementById("editPhotoCaption").value = story.photoCaption || "";
+      document.getElementById("editCardShape").value = story.cardShape;
+      document.getElementById("editCardTape").value = story.cardTape;
+      document.getElementById("editCardWidth").value = story.cardWidth || 240;
+      editDialog.showModal();
+      return;
+    }
+
+    if (action === "delete") {
+      state.pendingDeleteStoryId = story.id;
+      document.getElementById("deleteStoryPrompt").textContent =
+        `Permanently delete the story by "${story.byline}" in ${story.placeName}? This deletes the story, its consent record, and any uploaded media.`;
+      deleteDialog.showModal();
+    }
+  });
+
+  deleteDialog.addEventListener("close", async () => {
+    const choice = deleteDialog.returnValue;
+    deleteDialog.returnValue = "";
+    const storyId = state.pendingDeleteStoryId;
+    state.pendingDeleteStoryId = null;
+    if (choice !== "confirm" || !storyId) return;
+
+    try {
+      await apiJson(`/api/stories/${encodeURIComponent(storyId)}`, { method: "DELETE" });
+      await loadAll();
+      setBanner(adminBanner, "success", "<div>Story and associated media permanently deleted.</div>");
+    } catch (err) {
+      setBanner(adminBanner, "error", `<div><strong>Delete failed:</strong> ${esc(err.message)}</div>`);
+    }
+  });
+
+  document.getElementById("editStoryForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const editForm = e.currentTarget;
+    const dialogAlert = getOrCreateDialogAlert(editDialog, "editStoryDialogError");
+    clearDialogError(editDialog, "editStoryDialogError");
+
+    const bylineInput = document.getElementById("editByline");
+    const quoteInput = document.getElementById("editQuote");
+    const placeInput = document.getElementById("editPlaceName");
+    bylineInput.setCustomValidity(bylineInput.value.trim() ? "" : "Byline is required.");
+    quoteInput.setCustomValidity(quoteInput.value.trim() ? "" : "Headline quote is required.");
+    placeInput.setCustomValidity(placeInput.value.trim() ? "" : "Place name is required.");
+
+    if (!editForm.checkValidity()) {
+      const firstBad = markFormInvalidFields(editForm);
+      setBanner(dialogAlert, "error", "<div>Please check the highlighted story fields before saving.</div>");
+      firstBad?.focus();
+      return;
+    }
+
+    const storyId = document.getElementById("editStoryId").value;
+    const latRaw = document.getElementById("editLat").value.trim();
+    const lngRaw = document.getElementById("editLng").value.trim();
+
+    const updates = {
+      roleSlug: document.getElementById("editRoleSlug").value,
+      byline: bylineInput.value.trim(),
+      quote: quoteInput.value.trim(),
+      teaser: document.getElementById("editTeaser").value.trim() || null,
+      fullStory: document.getElementById("editFullStory").value.trim() || null,
+      placeName: placeInput.value.trim(),
+      region: document.getElementById("editRegion").value,
+      countryName: document.getElementById("editCountryName").value.trim() || null,
+      countryIso: document.getElementById("editCountryIso").value.trim().toUpperCase() || null,
+      lat: latRaw !== "" ? Number(latRaw) : null,
+      lng: lngRaw !== "" ? Number(lngRaw) : null,
+      photoCaption: document.getElementById("editPhotoCaption").value.trim() || null,
+      cardShape: document.getElementById("editCardShape").value,
+      cardTape: document.getElementById("editCardTape").value,
+      cardWidth: Number(document.getElementById("editCardWidth").value) || 240,
+    };
+
+    try {
+      await apiJson(`/api/stories/${encodeURIComponent(storyId)}/review`, {
+        method: "POST",
+        body: JSON.stringify({ action: "edit", updates }),
+      });
+      editDialog.close();
+      await loadAll();
+      setBanner(adminBanner, "success", "<div>Story changes saved.</div>");
+    } catch (err) {
+      setBanner(dialogAlert, "error", `<div><strong>Update failed:</strong> ${esc(err.message)}</div>`);
+    }
+  });
+
+  // Invite Manager
+  document.getElementById("createInviteForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const inviteForm = e.currentTarget;
+    const labelInput = document.getElementById("inviteLabel");
+    labelInput.setCustomValidity(labelInput.value.trim() ? "" : "Invite label is required.");
+
+    if (!inviteForm.checkValidity()) {
+      const firstBad = markFormInvalidFields(inviteForm);
+      setBanner(adminBanner, "error", "<div>Please fix the highlighted invite fields.</div>");
+      firstBad?.focus();
+      return;
+    }
+
+    const label = labelInput.value.trim() || "Contributor invite";
+    const maxRaw = document.getElementById("inviteMaxSubs").value.trim();
+    const expRaw = document.getElementById("inviteExpiryDays").value.trim();
+    const payload = {
+      label,
+      ...(maxRaw ? { maxSubmissions: Number(maxRaw) } : {}),
+      ...(expRaw ? { expiresInDays: Number(expRaw) } : {}),
+    };
+
+    try {
+      const data = await apiJson(`/api/boards/${encodeURIComponent(slug)}/invites`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      const rawUrl = data.submitUrl || (data.token ? `${window.location.origin}/b/${encodeURIComponent(slug)}/submit/${encodeURIComponent(data.token)}` : "");
+      const out = document.getElementById("newInviteResult");
+      out.innerHTML = `
+        <div>
+          <strong>Invite link created (copy now, shown once):</strong>
+          <div style="margin-top: 6px;"><span class="cf-mono">${esc(rawUrl)}</span></div>
+          <div class="cf-actions-row">
+            <button type="button" class="btn-ghost btn-sm" id="copyInviteBtn">Copy link</button>
+          </div>
+        </div>
+      `;
+      out.hidden = false;
+      document.getElementById("copyInviteBtn")?.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(rawUrl);
+          document.getElementById("copyInviteBtn").textContent = "Copied!";
+        } catch {
+          /* clipboard unavailable */
+        }
+      });
+      await loadAll();
+    } catch (err) {
+      setBanner(adminBanner, "error", `<div><strong>Invite creation failed:</strong> ${esc(err.message)}</div>`);
+    }
+  });
+
+  document.getElementById("invitesList").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-revoke-invite]");
+    if (!btn) return;
+    btn.disabled = true;
+    try {
+      await apiJson(`/api/boards/${encodeURIComponent(slug)}/invites/${encodeURIComponent(btn.dataset.revokeInvite)}`, {
+        method: "DELETE",
+      });
+      await loadAll();
+      setBanner(adminBanner, "success", "<div>Invite link deactivated.</div>");
+    } catch (err) {
+      setBanner(adminBanner, "error", `<div><strong>Deactivate failed:</strong> ${esc(err.message)}</div>`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Member Manager
+  document.getElementById("addMemberForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const memberForm = e.currentTarget;
+    const emailInput = document.getElementById("memberEmail");
+    const email = emailInput.value.trim();
+    const role = document.getElementById("memberRole").value;
+    emailInput.setCustomValidity(email ? "" : "Enter a valid member email address.");
+
+    if (!memberForm.checkValidity() || !emailInput.checkValidity()) {
+      markFormInvalidFields(memberForm);
+      emailInput.classList.add("user-invalid-fallback");
+      emailInput.setAttribute("aria-invalid", "true");
+      emailInput.focus();
+      setBanner(adminBanner, "error", "<div>Enter a valid member email address.</div>");
+      return;
+    }
+
+    try {
+      await apiJson(`/api/boards/${encodeURIComponent(slug)}/members`, {
+        method: "POST",
+        body: JSON.stringify({ email, role }),
+      });
+      emailInput.value = "";
+      resetFormValidation(memberForm);
+      await loadAll();
+      setBanner(adminBanner, "success", `<div>Added ${esc(email)} as ${esc(role)}.</div>`);
+    } catch (err) {
+      setBanner(adminBanner, "error", `<div><strong>Could not add member:</strong> ${esc(err.message)}</div>`);
+    }
+  });
+
+  document.getElementById("membersList").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-remove-member]");
+    if (!btn) return;
+    btn.disabled = true;
+    try {
+      await apiJson(`/api/boards/${encodeURIComponent(slug)}/members/${encodeURIComponent(btn.dataset.removeMember)}`, {
+        method: "DELETE",
+      });
+      await loadAll();
+      setBanner(adminBanner, "success", "<div>Member removed.</div>");
+    } catch (err) {
+      setBanner(adminBanner, "error", `<div><strong>Could not remove member:</strong> ${esc(err.message)}</div>`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Settings roles editing
+  const settingsRolesList = document.getElementById("settingsRolesList");
+  settingsRolesList.addEventListener("input", (e) => {
+    const idx = Number(e.target.dataset?.idx);
+    const field = e.target.dataset?.sroleField;
+    if (!Number.isInteger(idx) || !field || !state.settingsRoles[idx]) return;
+    if (field === "tone") {
+      state.settingsRoles[idx].tone = Number(e.target.value) || 0;
+      return;
+    }
+    if (field === "slug") {
+      const cleaned = e.target.value
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, "")
+        .slice(0, 32);
+      if (cleaned !== e.target.value) e.target.value = cleaned;
+      state.settingsRoles[idx].slug = cleaned;
+      return;
+    }
+    state.settingsRoles[idx][field] = e.target.value;
+  });
+
+  settingsRolesList.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-srole-remove]");
+    if (!btn || state.settingsRoles.length <= 1) return;
+    state.settingsRoles.splice(Number(btn.dataset.sroleRemove), 1);
+    renderSettingsRoles();
+  });
+
+  document.getElementById("settingsAddRoleBtn").addEventListener("click", () => {
+    const n = state.settingsRoles.length + 1;
+    state.settingsRoles.push({
+      slug: `role-${n}`,
+      label: `Role ${n}`,
+      plural: `Role ${n}s`,
+      icon: "✦",
+      tone: (n - 1) % 4,
+    });
+    renderSettingsRoles();
+  });
+
+  document.getElementById("boardSettingsForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const settingsForm = e.currentTarget;
+    const titleInput = document.getElementById("setTitle");
+    titleInput.setCustomValidity(titleInput.value.trim().length >= 2 ? "" : "Board title must be at least 2 characters.");
+
+    if (!settingsForm.checkValidity()) {
+      const firstBad = markFormInvalidFields(settingsForm);
+      setBanner(adminBanner, "error", "<div>Please check the highlighted board settings fields.</div>");
+      firstBad?.focus();
+      return;
+    }
+
+    const seen = new Set();
+    const normalizedRoles = [];
+    for (let i = 0; i < state.settingsRoles.length; i++) {
+      const r = state.settingsRoles[i];
+      const rSlug = toAsciiRoleSlug(r.slug || r.label, `role-${i + 1}`);
+      if (!ROLE_SLUG_RE.test(rSlug) || rSlug === "all") {
+        const slugEl = settingsRolesList.querySelector(`input[data-srole-field="slug"][data-idx="${i}"]`);
+        if (slugEl) {
+          slugEl.classList.add("user-invalid-fallback");
+          slugEl.setAttribute("aria-invalid", "true");
+          slugEl.focus();
+        }
+        setBanner(adminBanner, "error", `<div>Role "${esc(r.label)}" has an invalid slug.</div>`);
+        return;
+      }
+      if (seen.has(rSlug)) {
+        const slugEl = settingsRolesList.querySelector(`input[data-srole-field="slug"][data-idx="${i}"]`);
+        if (slugEl) {
+          slugEl.classList.add("user-invalid-fallback");
+          slugEl.setAttribute("aria-invalid", "true");
+          slugEl.focus();
+        }
+        setBanner(adminBanner, "error", `<div>Duplicate role slug "${esc(rSlug)}".</div>`);
+        return;
+      }
+      seen.add(rSlug);
+      normalizedRoles.push({
+        id: rSlug,
+        slug: rSlug,
+        label: String(r.label || "Member").trim().slice(0, 32),
+        plural: String(r.plural || "Members").trim().slice(0, 36),
+        ...(r.formLabel ? { formLabel: r.formLabel } : {}),
+        icon: String(r.icon || "✦").trim() || "✦",
+        tone: Math.abs(Number(r.tone) || 0) % 4,
+      });
+    }
+
+    const payload = {
+      title: document.getElementById("setTitle").value.trim(),
+      storyNoun: document.getElementById("setStoryNoun").value.trim() || "story",
+      tagline: document.getElementById("setTagline").value.trim(),
+      visibility: document.getElementById("setVisibility").value,
+      contactEmail: document.getElementById("setContactEmail").value.trim() || null,
+      mapActiveLabel: document.getElementById("setMapActiveLabel").value.trim() || "Has stories",
+      mapInactiveLabel: document.getElementById("setMapInactiveLabel").value.trim() || "No stories yet",
+      allowIndexing: document.getElementById("setAllowIndexing").checked,
+      roles: normalizedRoles,
+    };
+
+    try {
+      await apiJson(`/api/boards/${encodeURIComponent(slug)}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+      await loadAll();
+      setBanner(adminBanner, "success", "<div>Board settings updated.</div>");
+    } catch (err) {
+      setBanner(adminBanner, "error", `<div><strong>Settings update failed:</strong> ${esc(err.message)}</div>`);
+    }
+  });
+
+  await loadAll();
+}
+
+if (typeof document !== "undefined") {
+  init();
+}

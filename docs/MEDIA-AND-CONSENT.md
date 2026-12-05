@@ -2,87 +2,43 @@
 
 ---
 
-## 1. Media Pipeline (Photos & Videos)
+## 1. Media Pipeline (S3-Compatible: Neon Object Storage Day 1 → Cloudflare R2 at Scale)
 
-### Constraints (Matches `board.html` & `FEED-GUIDE.md`)
-- **Max raw upload size:** `5 MB` (`5,242,880` bytes) enforced in client UI, on the Storage bucket (`file_size_limit = 5242880`, `allowed_mime_types` restricted to the four image types below), and verified in `POST /api/media/finalize`. (Note: Supabase signed upload URLs do not enforce per-URL `maxBytes`, so bucket-level `file_size_limit` plus server-side finalize verification are mandatory.)
+### Constraints
+- **Max raw upload size:** `5 MB` (`5,242,880` bytes) enforced in client UI (`src/lib/upload.js`), S3 presigned `Content-Length` bounds, and re-verified in `POST /api/media/finalize`.
 - **Accepted input formats:** JPEG (`image/jpeg`), PNG (`image/png`), WebP (`image/webp`), GIF (`image/gif`).
-- **Output variants generated on finalize:**
-  - `display`: max `1400px` longest edge, WebP quality `82` (~80–250 KB) — used in story reader modal.
-  - `thumb`: `640px` wide (or `480px`), WebP quality `78` (~25–70 KB) — used on Cork Board & Map cards.
-  - **Animated GIF decision (v1):** `sharp` converts uploaded GIFs to static WebP (`display.webp` / `thumb.webp`) in v1 to keep card payloads small and consistent. If animated GIFs are desired later, pass `{ animated: true }` to `sharp` and keep animated WebP/GIF output.
-- **Metadata stripping:** All EXIF/GPS/XMP/ICC tags stripped by default (`sharp().rotate().webp()` auto-orients pixels before stripping EXIF so portraits never rotate sideways).
+- **Output variants generated on finalize (`sharp`):**
+  - `display`: max `1400px` longest edge, WebP quality `82`.
+  - `thumb`: max `640px` wide, WebP quality `78`.
+  - **Animated GIF decision (v1):** `sharp` converts uploaded GIFs to static WebP (`display.webp` / `thumb.webp`) in v1 to keep card payloads small and predictable.
+- **Metadata stripping:** `sharp(buf).rotate()` auto-orients pixels before encoding to WebP, stripping all EXIF/GPS/XMP/ICC metadata.
 
-### Upload Flow (Two-Step Signed Upload)
-Never proxy raw 5 MB multipart uploads directly through serverless JSON bodies if avoidable; use direct-to-object-storage signed URLs:
+### Storage Adapter Interface (`netlify/functions/_lib/storage.ts`)
+Uses `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` so **one S3-compatible implementation** works identically against:
+- **Day 1 ($0, no card):** **Neon Object Storage** (`STORAGE_S3_ENDPOINT`, `STORAGE_BUCKET`, `5 GB` free).
+- **Scale ($0 unlimited egress):** **Cloudflare R2** (`R2` S3 endpoint, `10 GB` free, `$0` egress) — swapped purely via env vars without code changes.
 
-```
-1. Client selects photo (<= 5 MB, allowed MIME)
-2. Client calls POST /api/media/upload-url
-   - Authenticated editor JWT OR valid invite_link token + Turnstile
-   - Server checks board quota & rate limit
-   - Server creates `story_media` row (`status = 'pending'`, random UUID key `raw/{board_id}/{media_id}`)
-   - Returns short-lived (5 min) signed PUT URL + `media_id`
-3. Client uploads raw bytes directly via HTTP PUT to Storage signed URL
-4. Client calls POST /api/media/finalize { media_id }
-   - Server downloads raw object (or header + stream), verifies magic bytes & <= 5 MB size
-   - Strips EXIF, auto-orients, encodes `display.webp` + `thumb.webp`
-   - Writes processed objects to `public/{board_id}/{media_id}/display.webp` and `thumb.webp`
-   - Deletes `raw/...` object immediately
-   - Marks `story_media.status = 'ready'` and returns CDN URLs + width/height
-```
-
-### Storage Adapter Interface (R2-Ready)
-Wrap all storage calls in `netlify/functions/_lib/storage.ts`:
 ```ts
 export interface StorageAdapter {
-  // Note: Bucket policy enforces file_size_limit (5 MB) & allowed_mime_types; finalize re-verifies buffer size & magic bytes.
-  createSignedUploadUrl(key: string, contentType: string): Promise<{ url: string; expiresAt: string }>;
+  createSignedUploadUrl(key: string, contentType: string, byteSize: number): Promise<{ url: string; expiresAt: string }>;
   getObjectBuffer(key: string): Promise<Buffer>;
   putPublicObject(key: string, body: Buffer, contentType: string, cacheControl: string): Promise<string>;
   deleteObjects(keys: string[]): Promise<void>;
 }
 ```
-- **Day 1 implementation:** `SupabaseStorageAdapter` (free 1 GB bucket, no credit card).
-- **Scale implementation:** `R2StorageAdapter` using `@aws-sdk/client-s3` pointed at Cloudflare R2 ($0 egress).
 
-### Orphan & Cleanup Policy
-- Daily scheduled function (`netlify/functions/cleanup-media.ts`) purges:
-  - `story_media` rows still in `status = 'pending'` older than 1 hour.
-  - Storage objects belonging to deleted stories or deleted boards.
+### Quota & 80% Egress Guard
+- Every finalized image increments `boards.storage_bytes_used` and `boards.media_count` inside a DB transaction.
+- When `SUM(story_media.processed_bytes)` hits `80%` of `PLATFORM_STORAGE_CAP_BYTES` (4 GB of 5 GB), or estimated monthly egress hits `80%` of 5 GB, `platform_alerts` records a warning visible in `superadmin.html`.
 
 ### Video Policy (v1)
-- Direct video file uploads are **out of scope for v1** (bandwidth/transcoding cost).
-- Users paste a YouTube URL (`youtube.com/watch?v=`, `youtu.be/`, `youtube.com/shorts/`).
-- Server extracts and stores only the canonical `11`-character `youtube_id`, embeds via `https://www.youtube-nocookie.com/embed/{id}?rel=0`, and uses `https://img.youtube.com/vi/{id}/hqdefault.jpg` as fallback card image when no photo is uploaded.
+- Direct video uploads are out of scope for v1. Users paste YouTube links (`youtube.com/watch?v=`, `youtu.be/`, `youtube.com/shorts/`), validated to an 11-char ID and embedded via `https://www.youtube-nocookie.com/embed/{id}?rel=0`.
 
 ---
 
 ## 2. Digital Consent & Takedown Workflow
 
-Real people's stories require verifiable permission (`docs/FEED-GUIDE.md` §6).
-
-### Data Separation
-- **Public story payload** (`stories` table): only `display_name` (e.g. `"Ada K., Lisbon"`), `quote`, `body`, `role_id`, `place_name`, `country_iso`, `region`, `media`.
-- **Private consent payload** (`consent_records` table, strictly RLS-restricted to board `owner` & `editor`):
-  - `subject_name` (full name if provided privately)
-  - `contact_email` (optional, for takedown/confirmation)
-  - `is_minor` (`boolean`) & `guardian_name` / `guardian_confirmed` (`boolean`)
-  - `checklist` (`jsonb`: `{ share_story, share_name, share_media, reviewed_wording, no_private_details }`)
-  - `recorded_at`, `recorded_by_user_id` (or `'invite_submitter'`), `consent_version`, `ip_hash` (salted SHA-256, never raw IP).
-  - **GDPR note:** Salted `ip_hash` is still personal data under GDPR. `privacy.html` must explicitly disclose `ip_hash` collection, its purpose (abuse/consent verification), and its retention period (e.g., purged when the story is deleted or anonymized after 12 months).
-
-### Submission & Review States
-```
-[Invite Contributor] ──submit──▶ pending_review ──(Editor approves)──▶ published
-                                      │
-                               (Editor requests edit / rejects)
-                                      ▼
-                                  rejected / archived
-
-[Owner / Editor] ──create──▶ draft  OR  published (requires consent checklist checked)
-```
-
-### Right to Edit or Remove (Takedown)
-1. **Board Editor / Owner:** Can unpublish (`archived`) or hard-delete (`DELETE /api/stories/:id`) at any time from `admin.html`. Hard delete immediately removes `story_media` objects from storage and records a redaction entry in `audit_log`.
-2. **Story Subject Request:** Every public board footer/modal includes a *"Request edit or removal"* link pointing to the board's contact email or a simple takedown request form (`POST /api/takedown-request`) that notifies the board owner immediately.
+- **Public story payload** (`stories`): only `byline` (e.g., `"Ada K., Lisbon"`), `quote`, `teaser`, `full_story`, `role_slug`, `place_name`, `region`, `media`.
+- **Private consent payload** (`consent_records`, accessible only to board `owner`/`editor` and CEO Super Admin takedown audits): `subject_name`, `contact_email`, `is_minor`, `guardian_confirmed`, `checklist`, `consent_version`, `ip_hash` (salted SHA-256).
+- **GDPR Note on `ip_hash`:** Salted `ip_hash` is still personal data under GDPR. `privacy.html` must explicitly disclose `ip_hash` collection, its purpose (abuse prevention & consent verification), and its retention period (purged when the story is deleted or anonymized after 12 months).
+- **Right to Edit or Remove:** Board owners/editors and the CEO Super Admin can hard-delete any story (`DELETE /api/stories/:id` or `/api/superadmin/stories/:id`), immediately purging S3 media objects and decrementing board storage counters.

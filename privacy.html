@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Privacy policy · Corkfolk</title>
-  <link rel="icon" type="image/svg+xml" href="./brand/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
   <script data-goatcounter="https://corkfolk.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -17,14 +17,15 @@
     * { box-sizing:border-box; }
     body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.7 Inter, system-ui, sans-serif; }
     a { color:var(--ocean); }
+    a:focus-visible, button:focus-visible { outline:3px solid var(--ocean); outline-offset:2px; border-radius:4px; }
+    .skip-link { position:absolute; left:-9999px; top:auto; width:1px; height:1px; overflow:hidden; }
+    .skip-link:focus { position:fixed; left:16px; top:16px; width:auto; height:auto; padding:10px 14px; background:var(--deep); color:#fff; font-weight:600; text-decoration:none; border-radius:8px; z-index:100; }
     .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
     header.top { background:rgba(255,255,255,.92); border-bottom:1px solid var(--line); }
     header.top .wrap { display:flex; align-items:center; gap:16px; padding-top:12px; padding-bottom:12px; }
     .logo { text-decoration:none; color:var(--ink); }
-    .logo b { font-family:Newsreader, Georgia, serif; font-weight:500; font-size:22px; }
-    .logo b span { color:var(--ocean); }
-    .logo small { display:block; font-family:Caveat, cursive; font-weight:600; font-size:15px; color:var(--ocean); line-height:1; }
-    .back { margin-left:auto; font-size:.9rem; text-decoration:none; font-weight:600; }
+    .logo img { display:block; height:34px; width:auto; }
+    .back { margin-left:auto; font-size:.9rem; text-decoration:none; font-weight:600; min-height:44px; display:inline-flex; align-items:center; }
     article { max-width:720px; margin:0 auto; padding:56px 24px 72px; }
     h1 { font-family:Newsreader, Georgia, serif; font-weight:500; font-size:2.6rem; line-height:1.1; margin:0 0 6px; }
     .updated { font-family:Caveat, cursive; font-weight:600; font-size:18px; color:var(--muted); margin:0 0 28px; }
@@ -37,102 +38,107 @@
 
     .site-footer { background:#fff; border-top:1px solid var(--line); font-size:.9rem; color:var(--muted); }
     .site-footer .cols { display:grid; grid-template-columns:1.4fr 1fr 1fr 1.2fr; gap:28px; padding-top:44px; padding-bottom:32px; }
-    .site-footer h4 { margin:0 0 10px; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--deep); }
+    .site-footer h3 { margin:0 0 10px; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--deep); }
     .site-footer ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
     .site-footer li { margin:0; color:inherit; }
     .site-footer a { color:var(--muted); text-decoration:none; }
     .site-footer a:hover { color:var(--ocean); text-decoration:underline; }
     .site-footer p { color:var(--muted); }
-    .site-footer .brandline { font-family:Newsreader, Georgia, serif; font-size:20px; color:var(--ink); margin:0 0 2px; }
-    .site-footer .brandline span { color:var(--ocean); }
-    .site-footer .tag { font-family:Caveat, cursive; font-weight:600; font-size:16px; color:var(--ocean); margin:0 0 10px; }
     .site-footer .bottom { border-top:1px solid var(--line); padding-top:16px; padding-bottom:28px; display:flex; flex-wrap:wrap;
       gap:6px 20px; justify-content:space-between; font-size:.82rem; }
     .site-footer .bottom a { color:var(--ocean); font-weight:600; }
     @media (max-width:760px){ .site-footer .cols { grid-template-columns:1fr 1fr; } }
     @media (max-width:440px){ .site-footer .cols { grid-template-columns:1fr; } h1 { font-size:2.1rem; } }
-    .logo img { display:block; height:34px; width:auto; }
     .site-footer .footer-logo { display:block; width:220px; height:auto; margin:0 0 12px -4px; }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
   <header class="top">
     <div class="wrap">
-      <a class="logo" href="./"><img src="./brand/corkfolk-wordmark.svg" alt="Corkfolk" width="134" height="34" /></a>
-      <a class="back" href="./">&larr; Back to Corkfolk</a>
+      <a class="logo" href="/index.html"><img src="/brand/corkfolk-wordmark.svg" alt="Corkfolk" width="134" height="34" /></a>
+      <a class="back" href="/index.html">&larr; Back to Corkfolk</a>
     </div>
   </header>
 
-  <article>
-    <h1>Privacy policy</h1>
-    <p class="updated">Last updated 3 December 2026</p>
+  <main id="main-content">
+    <article>
+      <h1>Privacy policy</h1>
+      <p class="updated">Last updated 5 December 2026</p>
 
-    <div class="summary">
-      <p><strong>In short:</strong> we only collect what you type into the early-access form, we use it only to talk to you about Corkfolk, and we never sell or share it. The site sets no cookies. We count visits with GoatCounter, which doesn't identify you or follow you to other sites.</p>
-    </div>
+      <div class="summary">
+        <p><strong>In short:</strong> Corkfolk collects only the account, board, story, media, and consent details needed to run your boards safely. Public stories never expose private consent records or email addresses, uploaded photos have EXIF and GPS metadata stripped automatically, and we never sell your data or run advertising trackers.</p>
+      </div>
 
-    <h2>Who we are</h2>
-    <p>Corkfolk is an independent project designed and built by Somesh Bhardwaj. It is in early testing. For anything about your data, email <a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a> (or <a href="mailto:hello@someshbhardwaj.dev">hello@someshbhardwaj.dev</a>).</p>
+      <h2>Who we are</h2>
+      <p>Corkfolk is an independent project designed and built by Somesh Bhardwaj. For privacy questions, data access requests, or story takedown requests, email <a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a>.</p>
 
-    <h2>What we collect, and why</h2>
-    <p><strong>Early-access form.</strong> If you sign up, we receive:</p>
-    <ul>
-      <li>your email address (required),</li>
-      <li>your name (optional),</li>
-      <li>who the board would be for,</li>
-      <li>a few optional answers about how you'd use it (who would share stories, roughly how many, and when), and</li>
-      <li>anything you write about the stories you'd pin (optional).</li>
-    </ul>
-    <p>We use this only to contact you about Corkfolk, such as inviting you to try it, and to understand who finds it useful so we can shape what we build. We don't send newsletters you didn't ask for, and we don't sell, rent or share your details with anyone for their own use.</p>
+      <h2>What we collect, and why</h2>
+      <p><strong>Account and board host data.</strong> When you sign in to create or manage a board, we receive your authentication details (such as email address, display name, and account identifier) through Neon Managed Better Auth. We store your account profile, board configuration, role labels, membership records, and audit entries so only authorized owners and editors can administer a board.</p>
 
-    <p><strong>Demo board and map.</strong> The demo pages hold only made-up sample stories. If you try "Pin a story" on the demo board, what you enter stays in your own browser tab. It is not sent to us or saved anywhere, and it disappears when you refresh or close the page.</p>
+      <p><strong>Story submissions and digital consent records.</strong> When a contributor submits a story through an invite link or when an editor adds one, we collect:</p>
+      <ul>
+        <li>the story content (headline quote, full story, byline, role, place/region, optional coordinates, photo caption, and optional YouTube link),</li>
+        <li>optional uploaded photos (up to 5 MB in JPEG, PNG, WebP, or GIF format),</li>
+        <li>the digital consent checklist confirmations (including guardian confirmation if the subject is under 18), the subject's name, and an optional contact email for follow-up or removal requests, and</li>
+        <li>a salted SHA-256 IP hash (<code>ip_hash</code>) recorded at submission time.</li>
+      </ul>
+      <p>Consent records (<code>subject_name</code>, <code>contact_email</code>, checklist flags, and <code>ip_hash</code>) are kept strictly private to board owners, authorized editors, and platform moderation audits. They are never returned by public or unlisted board endpoints.</p>
 
-    <p><strong>Basic technical logs.</strong> Like any website, our hosting provider automatically records basic request information, such as IP address, browser type and the page requested, to keep the site running and secure. We don't use these logs to identify you.</p>
+      <p><strong>Purpose and retention of <code>ip_hash</code>.</strong> We store a one-way salted SHA-256 hash of the submitter's IP address (<code>ip_hash</code>) on consent records and short-lived rate-limit checks strictly for abuse prevention and digital consent verification. Even when hashed, an IP-derived identifier may be treated as personal data under GDPR. Any stored <code>ip_hash</code> is purged immediately when its story is hard-deleted, or anonymized after 12 months.</p>
 
-    <h2>Cookies and tracking</h2>
-    <p>Corkfolk sets no cookies and uses no advertising or tracking tools. To see how many people visit and which pages they read, we use <strong>GoatCounter</strong>, a privacy-friendly visit counter. It records the page you viewed, the site that linked you here, your browser and screen size, and your rough location (country). It doesn't store your IP address, doesn't set cookies, and can't recognise you across other websites. If you play a video on the demo board, it is loaded from YouTube, which may set its own cookies under its own policy.</p>
+      <p><strong>Photo metadata stripping.</strong> Every uploaded photo is validated by file magic bytes and processed on our server using <strong>Sharp</strong> before publication. Sharp auto-orients the image and re-encodes it into static WebP display and thumbnail variants, automatically stripping all EXIF, GPS location, XMP, and ICC camera metadata from the published files and deleting the raw upload.</p>
 
-    <h2>Services we rely on</h2>
-    <p>To run the site, your browser connects to a few outside services, which can see your IP address when it does:</p>
-    <ul>
-      <li><strong>Netlify</strong> hosts the site and stores early-access form entries.</li>
-      <li><strong>Google Fonts</strong> provides the typefaces.</li>
-      <li><strong>GoatCounter</strong> counts visits, as described above.</li>
-      <li><strong>Pexels</strong> provides the demo photos.</li>
-      <li><strong>YouTube</strong> and <strong>Google Drive</strong>, only if you open a video or preview a Drive photo on the demo board.</li>
-    </ul>
-    <p>These providers may process data outside your country, including in the United States.</p>
+      <p><strong>Demo board and map.</strong> If you explore the offline demo board or map without a live board slug, sample stories come from static demo data and anything you pin locally stays inside your own browser tab until you refresh or close it.</p>
 
-    <h2>How long we keep it</h2>
-    <p>We keep early-access details until you ask us to delete them, or until early testing ends and we no longer need them, whichever comes first.</p>
+      <p><strong>Early-access and operational logs.</strong> Early-access sign-ups and standard HTTP request logs recorded by our hosting infrastructure are used only to respond to requests, prevent abuse, and keep Corkfolk running reliably.</p>
 
-    <h2>Your choices</h2>
-    <p>You can ask us at any time to see the details we hold about you, correct them, or delete them. Just email <a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a> and we'll reply as soon as we can.</p>
+      <h2>Cookies, analytics, and embeds</h2>
+      <p>Corkfolk uses no advertising trackers and sets no third-party marketing cookies. Authentication sessions set only strictly necessary session credentials when you sign in. For aggregate visit counts, we use <strong>GoatCounter</strong>, a cookieless visit counter that records page views, referrers, screen size, and country without storing IP addresses or tracking you across sites.</p>
+      <p>When a story includes a YouTube video, Corkfolk embeds it using YouTube's privacy-enhanced domain (<code>www.youtube-nocookie.com</code>). Playing a video connects your browser to YouTube under Google's own privacy policy.</p>
 
-    <h2>Children</h2>
-    <p>The early-access form is meant for adults. If you are under 16, please ask a parent or guardian to sign up for you.</p>
+      <h2>Infrastructure and service providers</h2>
+      <p>Corkfolk relies on the following sub-processors and services:</p>
+      <ul>
+        <li><strong>Netlify</strong> hosts the static web application and executes our serverless <strong>Netlify Functions</strong> (<code>/api/*</code>), including upload finalization and Sharp image processing.</li>
+        <li><strong>Neon</strong> provides our <strong>Neon Postgres</strong> database, <strong>Neon Managed Better Auth</strong> (magic links, OAuth, and JWKS token verification), and <strong>Neon Object Storage</strong> (S3-compatible media storage). As media traffic scales, Corkfolk may use <strong>Cloudflare R2</strong> via the same S3-compatible storage adapter.</li>
+        <li><strong>Cloudflare Turnstile</strong> provides privacy-preserving bot defense on public contributor submissions and invite-link uploads.</li>
+        <li><strong>Google Fonts</strong> serves the typography stylesheets and font files.</li>
+        <li><strong>GoatCounter</strong> provides cookieless aggregate page analytics.</li>
+        <li><strong>YouTube</strong> serves embedded story videos when played, and <strong>Pexels</strong> provides sample imagery on the static demo board.</li>
+      </ul>
+      <p>These providers may process data in the United States or other regions where they operate infrastructure.</p>
 
-    <h2>Changes to this policy</h2>
-    <p>As Corkfolk grows, for example when people can create their own boards, this policy will change. We'll update the date at the top, and if a change affects how we use details you've already given us, we'll tell you by email first.</p>
-  </article>
+      <h2>Retention, removal, and your rights</h2>
+      <p>Board owners and authorized editors can edit or hard-delete any story on their board at any time. Deleting a story removes its consent record (including <code>ip_hash</code>) and purges its stored media variants from object storage. Unfinalized pending uploads are cleaned up automatically after 24 hours.</p>
+      <p>You can request access to, correction of, or removal of any personal data or published story that names or depicts you by emailing <a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a>. Platform administrators can also perform emergency story takedowns and media purges when needed.</p>
+
+      <h2>Children</h2>
+      <p>Accounts and board administration are intended for adults (16 and older). Stories featuring anyone under 18 require explicit parent or guardian confirmation on the digital consent checklist before submission.</p>
+
+      <h2>Changes to this policy</h2>
+      <p>We update this page whenever our infrastructure or data practices change and revise the date at the top accordingly.</p>
+    </article>
+  </main>
 
   <footer class="site-footer">
     <div class="wrap cols">
       <div>
-        <img class="footer-logo" src="./brand/corkfolk-logo.svg" alt="Corkfolk: stories, pinned where they happened" width="220" height="92" loading="lazy" />
-        <p style="margin:0">An independent project, in early testing.</p>
+        <img class="footer-logo" src="/brand/corkfolk-logo.svg" alt="Corkfolk: stories, pinned where they happened" width="220" height="92" loading="lazy" />
+        <p style="margin:0">Community story boards and maps, built with consent first.</p>
       </div>
       <div>
-        <h4>Explore</h4>
-        <ul><li><a href="board.html">Demo board</a></li><li><a href="map.html">Demo map</a></li><li><a href="guide.html">How stories are added</a></li><li><a href="./#early">Early access</a></li></ul>
+        <h3>Explore</h3>
+        <ul><li><a href="/board.html">Demo board</a></li><li><a href="/map.html">Demo map</a></li><li><a href="/guide.html">How stories are added</a></li><li><a href="/login.html">Sign in</a></li></ul>
       </div>
       <div>
-        <h4>Legal</h4>
-        <ul><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of use</a></li></ul>
+        <h3>Legal</h3>
+        <ul><li><a href="/privacy.html">Privacy policy</a></li><li><a href="/terms.html">Terms of use</a></li></ul>
       </div>
       <div>
-        <h4>Contact</h4>
-        <ul><li><a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a></li><li><a href="mailto:hello@someshbhardwaj.dev">hello@someshbhardwaj.dev</a></li></ul>
+        <h3>Contact</h3>
+        <ul><li><a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a></li></ul>
       </div>
     </div>
     <div class="wrap bottom">

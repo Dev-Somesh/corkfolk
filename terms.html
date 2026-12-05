@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Terms of use · Corkfolk</title>
-  <link rel="icon" type="image/svg+xml" href="./brand/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
   <script data-goatcounter="https://corkfolk.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -17,14 +17,15 @@
     * { box-sizing:border-box; }
     body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.7 Inter, system-ui, sans-serif; }
     a { color:var(--ocean); }
+    a:focus-visible, button:focus-visible { outline:3px solid var(--ocean); outline-offset:2px; border-radius:4px; }
+    .skip-link { position:absolute; left:-9999px; top:auto; width:1px; height:1px; overflow:hidden; }
+    .skip-link:focus { position:fixed; left:16px; top:16px; width:auto; height:auto; padding:10px 14px; background:var(--deep); color:#fff; font-weight:600; text-decoration:none; border-radius:8px; z-index:100; }
     .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
     header.top { background:rgba(255,255,255,.92); border-bottom:1px solid var(--line); }
     header.top .wrap { display:flex; align-items:center; gap:16px; padding-top:12px; padding-bottom:12px; }
     .logo { text-decoration:none; color:var(--ink); }
-    .logo b { font-family:Newsreader, Georgia, serif; font-weight:500; font-size:22px; }
-    .logo b span { color:var(--ocean); }
-    .logo small { display:block; font-family:Caveat, cursive; font-weight:600; font-size:15px; color:var(--ocean); line-height:1; }
-    .back { margin-left:auto; font-size:.9rem; text-decoration:none; font-weight:600; }
+    .logo img { display:block; height:34px; width:auto; }
+    .back { margin-left:auto; font-size:.9rem; text-decoration:none; font-weight:600; min-height:44px; display:inline-flex; align-items:center; }
     article { max-width:720px; margin:0 auto; padding:56px 24px 72px; }
     h1 { font-family:Newsreader, Georgia, serif; font-weight:500; font-size:2.6rem; line-height:1.1; margin:0 0 6px; }
     .updated { font-family:Caveat, cursive; font-weight:600; font-size:18px; color:var(--muted); margin:0 0 28px; }
@@ -37,90 +38,113 @@
 
     .site-footer { background:#fff; border-top:1px solid var(--line); font-size:.9rem; color:var(--muted); }
     .site-footer .cols { display:grid; grid-template-columns:1.4fr 1fr 1fr 1.2fr; gap:28px; padding-top:44px; padding-bottom:32px; }
-    .site-footer h4 { margin:0 0 10px; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--deep); }
+    .site-footer h3 { margin:0 0 10px; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--deep); }
     .site-footer ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
     .site-footer li { margin:0; color:inherit; }
     .site-footer a { color:var(--muted); text-decoration:none; }
     .site-footer a:hover { color:var(--ocean); text-decoration:underline; }
     .site-footer p { color:var(--muted); }
-    .site-footer .brandline { font-family:Newsreader, Georgia, serif; font-size:20px; color:var(--ink); margin:0 0 2px; }
-    .site-footer .brandline span { color:var(--ocean); }
-    .site-footer .tag { font-family:Caveat, cursive; font-weight:600; font-size:16px; color:var(--ocean); margin:0 0 10px; }
     .site-footer .bottom { border-top:1px solid var(--line); padding-top:16px; padding-bottom:28px; display:flex; flex-wrap:wrap;
       gap:6px 20px; justify-content:space-between; font-size:.82rem; }
     .site-footer .bottom a { color:var(--ocean); font-weight:600; }
     @media (max-width:760px){ .site-footer .cols { grid-template-columns:1fr 1fr; } }
     @media (max-width:440px){ .site-footer .cols { grid-template-columns:1fr; } h1 { font-size:2.1rem; } }
-    .logo img { display:block; height:34px; width:auto; }
     .site-footer .footer-logo { display:block; width:220px; height:auto; margin:0 0 12px -4px; }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
   <header class="top">
     <div class="wrap">
-      <a class="logo" href="./"><img src="./brand/corkfolk-wordmark.svg" alt="Corkfolk" width="134" height="34" /></a>
-      <a class="back" href="./">&larr; Back to Corkfolk</a>
+      <a class="logo" href="/index.html"><img src="/brand/corkfolk-wordmark.svg" alt="Corkfolk" width="134" height="34" /></a>
+      <a class="back" href="/index.html">&larr; Back to Corkfolk</a>
     </div>
   </header>
 
-  <article>
-    <h1>Terms of use</h1>
-    <p class="updated">Last updated 3 December 2026</p>
+  <main id="main-content">
+    <article>
+      <h1>Terms of use</h1>
+      <p class="updated">Last updated 5 December 2026</p>
 
-    <div class="summary">
-      <p><strong>In short:</strong> Corkfolk is an early test. Enjoy the demo, be kind with what you share, and know that things may change or break while we learn.</p>
-    </div>
+      <div class="summary">
+        <p><strong>In short:</strong> Corkfolk lets organizations and communities run multi-tenant story boards with contributor invite links, review queues, and mandatory digital consent records. Only share stories you have permission to publish, respect plan limits, and know that board editors and platform administrators can remove violating content at any time.</p>
+      </div>
 
-    <h2>About these terms</h2>
-    <p>These terms cover your use of the Corkfolk website, including the demo board, the demo map and the early-access form. Corkfolk is an independent project designed and built by Somesh Bhardwaj. By using the site, you agree to these terms.</p>
+      <h2>About these terms</h2>
+      <p>These terms govern your access to and use of Corkfolk, including hosted boards, maps, contributor submission forms, board administration tools, and the static demo pages. Corkfolk is designed and operated by Somesh Bhardwaj. By creating an account, administering a board, or submitting a story, you agree to these terms.</p>
 
-    <h2>An early test</h2>
-    <p>Corkfolk is in early testing. Features may change, pause or be removed at any time, and the site may sometimes be unavailable. Signing up for early access doesn't guarantee access to any future version.</p>
+      <h2>Multi-tenant boards and visibility</h2>
+      <p>Board owners can create and configure boards under three visibility modes:</p>
+      <ul>
+        <li><strong>Public:</strong> anyone with the board URL can view published stories, and board owners may choose whether search engine indexing is enabled.</li>
+        <li><strong>Unlisted (default):</strong> viewable only by people who have the exact board link, with search indexing disabled.</li>
+        <li><strong>Private:</strong> accessible only to signed-in board owners and editors.</li>
+      </ul>
+      <p>Board owners are responsible for choosing the visibility level appropriate for their community and for managing editor access.</p>
 
-    <h2>Demo content</h2>
-    <p>All stories, names, places and numbers on the demo board and demo map are made up to show how Corkfolk works. They don't describe real people or real results. Demo photos come from Pexels and remain the work of their photographers.</p>
+      <h2>Plans, quotas, and rate limits</h2>
+      <p>Corkfolk accounts operate under plan quotas to keep the platform fast and reliable for everyone:</p>
+      <ul>
+        <li><strong>Free plan:</strong> up to 1 board per account, 25 stories per board, 25 uploaded photos per board (5 MB raw upload limit per photo, converted to static WebP), 25 MB processed media storage per board, and up to 2 editors per board.</li>
+        <li><strong>Pro plan:</strong> up to 10 boards per account, 500 stories per board, 500 uploaded photos per board, 1 GB processed media storage per board, and up to 10 editors per board.</li>
+        <li><strong>Custom plans:</strong> tailored limits configured per account when approved by the platform administrator.</li>
+      </ul>
+      <p>Public submission endpoints, media uploads, and invite links are also subject to Cloudflare Turnstile verification and server-side rate limits. Attempting to bypass quotas, upload limits, or rate limits is prohibited.</p>
 
-    <h2>Using the site fairly</h2>
-    <p>Please don't:</p>
-    <ul>
-      <li>try to break, overload or gain unauthorised access to the site,</li>
-      <li>use the early-access form to send spam, or submit someone else's details without their permission, or</li>
-      <li>use the site for anything unlawful or harmful.</li>
-    </ul>
+      <h2>Contributor invite links and moderation</h2>
+      <p>Board owners and editors can generate contributor invite links (with optional submission caps and expiry dates) so community members can submit stories without creating an account. Every invite-link submission enters a <strong>pending review</strong> queue (<code>pending_review</code>) and does not appear publicly on any board or map until an authorized board owner or editor reviews and approves it.</p>
 
-    <h2>Stories and consent</h2>
-    <p>Corkfolk is built for real people's stories. When you're able to share stories, only share ones you have the right to share, and get permission from anyone who is named or shown in them.</p>
+      <h2>Digital consent warranties</h2>
+      <p>Corkfolk is built for real people's stories. Every story submission requires completing the digital consent checklist. By submitting or publishing a story, you represent and warrant that:</p>
+      <ul>
+        <li>the person featured (or their parent/guardian if the subject is under 18) has given informed consent to share the story, chosen display name, and any attached photo or video,</li>
+        <li>the subject has reviewed the final wording or authorized its publication,</li>
+        <li>the submission contains no private, confidential, or sensitive details shared without permission, and</li>
+        <li>you hold the rights or license needed to upload any attached photo or link any video.</li>
+      </ul>
 
-    <h2>Ownership</h2>
-    <p>The Corkfolk name, design and code belong to Somesh Bhardwaj. Stories, photos and videos belong to the people who made them.</p>
+      <h2>Acceptable use</h2>
+      <p>You may not use Corkfolk to:</p>
+      <ul>
+        <li>upload unlawful, defamatory, harassing, hateful, deceptive, or sexually explicit content,</li>
+        <li>impersonate another person or submit falsified consent records,</li>
+        <li>upload non-image payloads, malware, or files exceeding the 5 MB image upload limit, or</li>
+        <li>probe, scrape, overload, or attempt unauthorized access to private boards, consent records, or platform administration endpoints.</li>
+      </ul>
 
-    <h2>No guarantees</h2>
-    <p>The site is provided "as is" while it's being tested. As far as the law allows, we aren't responsible for any loss that comes from using the site or from its being unavailable.</p>
+      <h2>Removal and takedown rights</h2>
+      <p>Board owners and editors may edit, reject, archive, or permanently delete any story on their board via the moderation console (which invokes <code>DELETE /api/stories/:id</code>, deleting the story and its consent record and purging its media files from object storage).</p>
+      <p>Platform Super Administrators also reserve the right to perform emergency story takedowns with immediate S3 media purges, suspend boards, or suspend or ban accounts that violate these terms, abuse platform capacity, or present safety or legal risks. Every takedown or administrative action is logged for accountability. To request removal of content, contact <a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a>.</p>
 
-    <h2>Changes</h2>
-    <p>We may update these terms as Corkfolk grows. We'll change the date at the top when we do. Using the site after an update means you accept the new terms.</p>
+      <h2>Demo content and ownership</h2>
+      <p>Stories, names, places, and counts on the static demo board and demo map are fictional examples; demo photos come from Pexels and belong to their respective photographers. The Corkfolk name, visual design, and source code belong to Somesh Bhardwaj. Contributors and board hosts retain ownership of their submitted stories and media, granting Corkfolk the limited license necessary to process, resize, store, and display them according to your board settings.</p>
 
-    <h2>Contact</h2>
-    <p>Questions? Email <a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a> or <a href="mailto:hello@someshbhardwaj.dev">hello@someshbhardwaj.dev</a>.</p>
-  </article>
+      <h2>Disclaimer and changes</h2>
+      <p>Corkfolk is provided "as is" and "as available." To the fullest extent permitted by law, we disclaim warranties of uninterrupted availability and are not liable for indirect or consequential damages arising from your use of the service. We may update these terms as Corkfolk evolves and will update the date above when we do.</p>
+
+      <h2>Contact</h2>
+      <p>Questions or takedown requests? Email <a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a>.</p>
+    </article>
+  </main>
 
   <footer class="site-footer">
     <div class="wrap cols">
       <div>
-        <img class="footer-logo" src="./brand/corkfolk-logo.svg" alt="Corkfolk: stories, pinned where they happened" width="220" height="92" loading="lazy" />
-        <p style="margin:0">An independent project, in early testing.</p>
+        <img class="footer-logo" src="/brand/corkfolk-logo.svg" alt="Corkfolk: stories, pinned where they happened" width="220" height="92" loading="lazy" />
+        <p style="margin:0">Community story boards and maps, built with consent first.</p>
       </div>
       <div>
-        <h4>Explore</h4>
-        <ul><li><a href="board.html">Demo board</a></li><li><a href="map.html">Demo map</a></li><li><a href="guide.html">How stories are added</a></li><li><a href="./#early">Early access</a></li></ul>
+        <h3>Explore</h3>
+        <ul><li><a href="/board.html">Demo board</a></li><li><a href="/map.html">Demo map</a></li><li><a href="/guide.html">How stories are added</a></li><li><a href="/login.html">Sign in</a></li></ul>
       </div>
       <div>
-        <h4>Legal</h4>
-        <ul><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of use</a></li></ul>
+        <h3>Legal</h3>
+        <ul><li><a href="/privacy.html">Privacy policy</a></li><li><a href="/terms.html">Terms of use</a></li></ul>
       </div>
       <div>
-        <h4>Contact</h4>
-        <ul><li><a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a></li><li><a href="mailto:hello@someshbhardwaj.dev">hello@someshbhardwaj.dev</a></li></ul>
+        <h3>Contact</h3>
+        <ul><li><a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a></li></ul>
       </div>
     </div>
     <div class="wrap bottom">

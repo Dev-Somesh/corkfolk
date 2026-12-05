@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Sign in : Corkfolk</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/forms.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+</head>
+<body class="cf-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="cf-header">
+    <div class="cf-header-inner">
+      <a class="cf-brand" href="/index.html" aria-label="Corkfolk home">
+        <img src="/brand/corkfolk-wordmark.svg" alt="Corkfolk" width="113" height="28" />
+      </a>
+      <nav class="cf-nav" aria-label="Primary navigation">
+        <a class="cf-nav-link" href="/board.html">Demo board</a>
+        <a class="cf-nav-link" href="/map.html">Demo map</a>
+        <a class="cf-nav-link" href="/guide.html">Guide</a>
+        <a class="cf-nav-link" href="/create.html">Create board</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="cf-main auth-narrow">
+    <div class="cf-page-head">
+      <div>
+        <span class="cf-eyebrow">Board hosts &amp; editors</span>
+        <h1>Sign in to Corkfolk</h1>
+        <p class="cf-lede">Create a living cork board, invite contributors, and review stories before they go live.</p>
+      </div>
+    </div>
+
+    <div id="configNotice" class="alert-banner info" hidden role="status">
+      <div>
+        <strong>Demo mode active:</strong> Neon Auth is not configured in this environment. You can still explore the <a href="/board.html">demo board</a> and <a href="/map.html">demo map</a> offline.
+      </div>
+    </div>
+
+    <div id="statusBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
+
+    <section id="signedInPanel" class="cf-panel" hidden aria-labelledby="signed-in-heading">
+      <h2 id="signed-in-heading">You are signed in</h2>
+      <p id="signedInUser" class="cf-lede"></p>
+      <div class="cf-actions-row">
+        <a id="continueLink" class="btn-primary" href="/create.html">Continue</a>
+        <button id="signOutBtn" type="button" class="btn-ghost">Sign out</button>
+      </div>
+    </section>
+
+    <section id="loginPanel" class="cf-panel" aria-labelledby="login-card-heading">
+      <h2 id="login-card-heading">Email magic link</h2>
+      <form id="magicLinkForm" novalidate>
+        <div class="field">
+          <label for="loginEmail">Work or personal email</label>
+          <span id="loginEmailHint" class="hint">We will send a one-time sign-in link. No password needed.</span>
+          <input
+            type="email"
+            id="loginEmail"
+            name="email"
+            autocomplete="email"
+            required
+            aria-describedby="loginEmailHint"
+            data-error="loginEmailError"
+            placeholder="you@example.com"
+          />
+          <span id="loginEmailError" class="error-msg">Please enter a valid email address.</span>
+        </div>
+
+        <div class="cf-actions-row">
+          <button id="magicSubmitBtn" type="submit" class="btn-primary">Send sign-in link</button>
+        </div>
+      </form>
+
+      <div class="cf-divider">or continue with</div>
+
+      <div class="cf-actions-row">
+        <a id="googleOAuthBtn" class="btn-ghost" href="#">Continue with Google</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Corkfolk : <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/guide.html">Content guide</a></p>
+  </footer>
+
+  <script type="module" src="/src/pages/login.js"></script>
+</body>
+</html>

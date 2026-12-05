@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>How to add stories &amp; media · Corkfolk</title>
-  <link rel="icon" type="image/svg+xml" href="./brand/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
   <script data-goatcounter="https://corkfolk.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=Varela+Round&display=swap" rel="stylesheet" />
   <style>
     :root {
       --teal: #2AA7B0; --ocean: #0E7490; --deep: #0B4A5E; --green: #4E9F7E;
@@ -21,10 +21,13 @@
     body { font-family: var(--body); font-size: 15px; line-height: 1.65; color: var(--ink); background: var(--paper); }
     a { color: var(--ocean); }
     a:hover { color: var(--deep); }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--ocean); outline-offset: 2px; border-radius: 4px; }
+    .skip-link { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+    .skip-link:focus { position: fixed; left: 16px; top: 16px; width: auto; height: auto; padding: 10px 14px; background: var(--deep); color: #fff; font-weight: 600; text-decoration: none; border-radius: 8px; z-index: 100; }
     .wrap { max-width: 720px; margin: 0 auto; padding: 0 24px 64px; }
     .banner { padding: 7px 20px; background: var(--deep); color: rgba(255,255,255,.85); font-size: 12px;
       display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
-    .banner a { color: #fff; font-weight: 700; text-decoration: none; }
+    .banner a { color: #fff; font-weight: 700; text-decoration: none; padding: 6px 4px; }
     .banner a:hover { text-decoration: underline; }
     header { padding: 40px 0 28px; border-bottom: 1px solid var(--line); margin-bottom: 32px; }
     .eyebrow { font-family: 'Varela Round', sans-serif; font-size: 11px; text-transform: uppercase;
@@ -50,15 +53,12 @@
     th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
     th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
     code { font-size: 12px; background: #eef4f6; padding: 2px 6px; border-radius: 4px; word-break: break-all; }
-    pre { background: #1E2A30; color: #e8f4f8; padding: 16px 18px; border-radius: 10px; overflow-x: auto;
-      font-size: 12px; line-height: 1.55; margin: 14px 0 20px; }
-    pre code { background: none; padding: 0; color: inherit; }
     .callout { background: rgba(42,167,176,.08); border: 1px solid rgba(42,167,176,.25);
       border-radius: 10px; padding: 14px 18px; margin: 18px 0; font-size: 14px; }
     .callout strong { color: var(--deep); }
     .checklist { list-style: none; margin-left: 0; }
     .checklist li { padding-left: 1.6em; position: relative; }
-    .checklist li::before { content: "☐"; position: absolute; left: 0; color: var(--ocean); }
+    .checklist li::before { content: "\2610"; position: absolute; left: 0; color: var(--ocean); }
     .steps { counter-reset: step; list-style: none; margin-left: 0; }
     .steps li { counter-increment: step; padding-left: 2.4em; position: relative; margin-bottom: 12px; }
     .steps li::before { content: counter(step); position: absolute; left: 0; width: 1.6em; height: 1.6em;
@@ -69,36 +69,40 @@
   </style>
 </head>
 <body>
-  <div class="banner" role="status">
-    <span><strong>Content guide</strong> for Corkfolk</span>
-    <a href="index.html">← Home</a>
-    <a href="board.html">Board</a>
-    <a href="map.html">Map</a>
-  </div>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <div class="wrap">
+  <nav class="banner" aria-label="Guide navigation">
+    <span><strong>Content guide</strong> for Corkfolk</span>
+    <a href="/index.html">&larr; Home</a>
+    <a href="/board.html">Demo board</a>
+    <a href="/map.html">Demo map</a>
+    <a href="/create.html">Create board</a>
+    <a href="/login.html">Sign in</a>
+  </nav>
+
+  <main id="main-content" class="wrap">
     <header>
       <div class="eyebrow">Corkfolk</div>
       <h1>How to add stories &amp; media to Corkfolk</h1>
-      <p class="lede">A practical guide for gathering your people's stories (a quote, a photo, maybe a short video) and getting them onto your Board and Map. It works the same for a school, a community group, a team, a family or an event.</p>
+      <p class="lede">A practical guide for setting up your board, inviting contributors to share a quote, photo, or short video, confirming digital consent, and reviewing submissions before they go live on your Board and Map.</p>
     </header>
 
-    <h2>How it works today, and what's next</h2>
+    <h2>Two ways to use Corkfolk</h2>
     <div class="phase">
       <div class="phase-card now">
-        <strong>Now</strong>
-        <span>Collect photos in <strong>Google Drive</strong> and videos on <strong>YouTube</strong>. Whoever runs your board adds each story to one shared data file, and it appears on the Board and the Map after the next update.</span>
+        <strong>Live hosted boards (invite links + moderation)</strong>
+        <span>Sign in on <a href="/login.html">the login page</a>, set up your board on <a href="/create.html">Create board</a>, and generate contributor invite links in <a href="/admin.html">Board admin</a>. Contributors submit stories through <a href="/submit.html">the contributor form</a> with 5 MB photo uploads (automatically stripped of EXIF metadata and resized to WebP), optional YouTube links, and a mandatory digital consent checklist. Every invite submission waits in <code>pending_review</code> until an owner or editor approves it.</span>
       </div>
       <div class="phase-card later">
-        <strong>Coming next</strong>
-        <span>A simple <strong>sign-in page</strong> where anyone you trust can add, preview and publish stories without touching code, with photo upload and a review step before anything goes live. The "upload from your device" option in the Pin form shows what that will feel like, but it can't publish anything yet.</span>
+        <strong>Offline &amp; demo mode (no account needed)</strong>
+        <span>Want to test layouts or run a quick preview without signing in? The <a href="/board.html">demo board</a> and <a href="/map.html">demo map</a> still work offline (even from local <code>file://</code> files) using sample stories in <code>public/stories.js</code>. Any cards you pin in demo mode stay in your browser tab and vanish when you refresh.</span>
       </div>
     </div>
 
-    <h2>First, decide who the stories come from</h2>
-    <p>Every story has a <strong>role</strong>: the kind of person telling it. Roles become the filter buttons on the Board and the badge on each card. Pick two to four that fit your group, for example:</p>
+    <h2>First, pick roles that fit your group</h2>
+    <p>Every story has a <strong>role</strong>: the kind of person telling it. Roles become the filter buttons on your Board and the badge on each card. You can start from a template in <a href="/create.html">Create board</a> or customize them anytime in <a href="/admin.html">Board admin</a>:</p>
     <table>
-      <thead><tr><th>Your board</th><th>Possible roles</th></tr></thead>
+      <thead><tr><th scope="col">Your board</th><th scope="col">Possible roles</th></tr></thead>
       <tbody>
         <tr><td>School</td><td>Educator, Student</td></tr>
         <tr><td>Community group</td><td>Member, Volunteer, Neighbour</td></tr>
@@ -107,125 +111,69 @@
         <tr><td>Event</td><td>Guest, Speaker, Organiser</td></tr>
       </tbody>
     </table>
-    <p>Tell whoever runs your board which roles you want. They're set once, in one place, and everything else follows.</p>
 
-    <h2>What you need for each story</h2>
+    <h2>What goes into each story</h2>
     <table>
       <thead>
-        <tr><th>Item</th><th>Example</th><th>Notes</th></tr>
+        <tr><th scope="col">Item</th><th scope="col">Example</th><th scope="col">Notes</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>Headline quote</strong></td><td>"Same recipe, four generations."</td><td>Short and human. It has to make sense on its own, on a small card.</td></tr>
-        <tr><td><strong>Full story</strong></td><td>One to four short paragraphs</td><td>Shown when someone opens the card</td></tr>
-        <tr><td><strong>Name</strong></td><td>Ada K., Lisbon</td><td>Use only what the person agreed to (first name and initial is common)</td></tr>
-        <tr><td><strong>Role</strong></td><td>Volunteer</td><td>One of the roles you chose above</td></tr>
-        <tr><td><strong>Place</strong></td><td>Portugal</td><td>The country it happened in, so it lands on the right spot on the Map</td></tr>
-        <tr><td><strong>Photo</strong></td><td>A Google Drive link</td><td>See "Google Drive: photos" below</td></tr>
-        <tr><td><strong>Video</strong> (optional)</td><td>A YouTube link</td><td>Public or Unlisted, with captions if you can</td></tr>
-        <tr><td><strong>Photo caption</strong> (optional)</td><td>Ada in her kitchen, 2025</td><td>Read aloud by screen readers, so describe what's in the picture</td></tr>
+        <tr><td><strong>Headline quote</strong></td><td>"Same recipe, four generations."</td><td>Up to 240 characters. Should make sense on its own on a small card.</td></tr>
+        <tr><td><strong>Full story</strong></td><td>One to four short paragraphs</td><td>Shown when someone opens the card reader.</td></tr>
+        <tr><td><strong>Byline</strong></td><td>Ada K., Lisbon</td><td>Use only the name format the person agreed to (first name and initial is common).</td></tr>
+        <tr><td><strong>Role</strong></td><td>Volunteer</td><td>Chosen from the board's configured role list.</td></tr>
+        <tr><td><strong>Place &amp; region</strong></td><td>Lisbon, Portugal (Europe)</td><td>Anchors the card on the Map by country and optional city coordinates.</td></tr>
+        <tr><td><strong>Photo</strong> (optional)</td><td>Direct upload (up to 5 MB)</td><td>JPEG, PNG, WebP, or static GIF; automatically converted to WebP with EXIF stripped.</td></tr>
+        <tr><td><strong>Video</strong> (optional)</td><td>A YouTube link</td><td>Public or Unlisted, embedded via <code>youtube-nocookie.com</code> with captions if possible.</td></tr>
+        <tr><td><strong>Photo caption</strong> (optional)</td><td>Ada in her kitchen, 2025</td><td>Read aloud by screen readers to describe what is in the picture.</td></tr>
       </tbody>
     </table>
 
     <div class="callout">
-      <strong>One file, two places.</strong> Stories live in one data file, <code>public/stories.js</code>. That same file powers both the <a href="board.html">Board</a> and the <a href="map.html">Map</a>, so you only ever add a story once.
+      <strong>One story, two views.</strong> Approved stories appear automatically on both your board (<code>/b/your-slug</code>) and your map (<code>/b/your-slug/map</code>), so you only add and review each story once.
     </div>
 
-    <h2>Trying a photo in the Pin form</h2>
-    <p>The "Pin a story" form on <a href="board.html">the Board</a> lets you upload a photo from your device and see straight away how it looks on a card. It's handy during a review call.</p>
-    <div class="callout">
-      <strong>Preview only: nothing is saved.</strong> The photo stays in your browser tab. If you refresh, close the tab or open the Board somewhere else, it's gone, and no one else ever sees it. To actually publish a photo today, use Google Drive (below) or send it to whoever runs your board so they can add it to the site's own files in <code>public/assets/</code>.
-    </div>
-
-    <h2>Google Drive: photos</h2>
-
-    <h3>1. Make a folder</h3>
-    <p>Create a shared Drive folder such as <em>Corkfolk Media</em>, with a subfolder for each role. Give files clear names, for example <code>portugal-ada-volunteer.jpg</code>.</p>
-
-    <h3>2. Share the photo</h3>
-    <ol>
-      <li>Upload the photo.</li>
-      <li>Right-click it, choose <strong>Share</strong>, and set General access to <strong>Anyone with the link</strong>, as Viewer.</li>
-      <li>Copy the link. It looks like this:<br>
-        <code>https://drive.google.com/file/d/1ABC…xyz/view?usp=sharing</code></li>
-    </ol>
-
-    <h3>3. Paste the link into the Pin form</h3>
-    <p>Paste it into the <strong>Photo: Google Drive link</strong> field on <a href="board.html">the Board</a>'s Pin form. The form converts it for you and shows a preview, so you can check it worked. No need to edit the link yourself.</p>
-    <div class="callout">
-      <strong>For whoever edits <code>stories.js</code> by hand:</strong> use the form
-      <code>https://drive.google.com/thumbnail?id=FILE_ID&amp;sz=w1000</code>. The older <code>uc?export=view</code> form often shows a "can't scan this file" page instead of the image.
-    </div>
-
-    <h3>If the photo doesn't show</h3>
+    <h2>Photo uploads: 5 MB WebP &amp; automatic EXIF stripping</h2>
+    <p>On <a href="/submit.html">the submission form</a>, contributors can upload a photo straight from their phone or computer:</p>
     <ul>
-      <li>Check sharing is set to <em>Anyone with the link</em>. This is the usual cause.</li>
-      <li>Share it again and copy a fresh link.</li>
-      <li>Use a JPG under about 500 KB if it loads slowly.</li>
+      <li><strong>Supported formats &amp; size:</strong> JPEG, PNG, WebP, or GIF up to <strong>5 MB</strong>. Animated GIFs are flattened to a crisp static WebP frame in v1 to keep board loading fast.</li>
+      <li><strong>Automatic privacy protection:</strong> Before a photo is saved publicly, our server verifies its file magic bytes, auto-orients it with <strong>Sharp</strong>, strips all EXIF, GPS location, XMP, and camera metadata, and generates optimized <code>display.webp</code> and <code>thumb.webp</code> variants.</li>
+      <li><strong>Zero stray drafts:</strong> Raw uploads are deleted as soon as processing finishes, and abandoned pending uploads are cleaned up automatically after 24 hours.</li>
     </ul>
-    <p><strong>Good to know:</strong> Google Drive isn't built for showing images on websites, so it can occasionally refuse to show a photo even when everything is set up right. For photos that must always appear, ask whoever runs your board to add them to the site's own files instead.</p>
 
-    <h2>YouTube: video</h2>
-
-    <h3>Adding a clip</h3>
+    <h2>YouTube: optional video clips</h2>
     <ol>
-      <li>Upload it to your group's YouTube channel.</li>
-      <li>Set visibility to <strong>Public</strong> or <strong>Unlisted</strong>, not Private.</li>
-      <li>Turn on <strong>captions</strong>.</li>
-      <li>Copy the link, for example <code>https://www.youtube.com/watch?v=VIDEO_ID</code></li>
+      <li>Upload the clip to YouTube and set visibility to <strong>Public</strong> or <strong>Unlisted</strong> (not Private).</li>
+      <li>Turn on captions for accessibility.</li>
+      <li>Paste a standard link such as <code>https://www.youtube.com/watch?v=VIDEO_ID</code> or <code>https://youtu.be/VIDEO_ID</code>.</li>
     </ol>
+    <p>Cards look great with both a photo and a video: the photo shows on the cork board card, and the video plays inside the full story dialog using YouTube's privacy-enhanced player (<code>youtube-nocookie.com</code>). If you provide only a video, Corkfolk can use the YouTube thumbnail automatically.</p>
 
-    <h3>Photo and video together</h3>
-    <p>Cards look best with <strong>both</strong> a photo and a video. The photo shows on the card, and the video plays when someone opens the full story. If you only have a video, its YouTube thumbnail is used as the photo automatically.</p>
-
-    <h2>Adding a story, step by step</h2>
-    <ol class="steps">
-      <li>Gather the quote, full story, name, role and place.</li>
-      <li>Check you have the person's permission (see the checklist below).</li>
-      <li>Upload the photo to Drive, and the video to YouTube if there is one.</li>
-      <li>Send everything to whoever runs your board, or add it to <code>stories.js</code> under the right country.</li>
-      <li>Check it on <a href="board.html">the Board</a> and <a href="map.html">the Map</a> once it's live.</li>
-    </ol>
-
-    <h3>Example entry (for whoever edits the file)</h3>
-    <pre><code>{
-  q: "Same recipe, four generations.",
-  by: "Ada K., Lisbon",
-  role: "elder",
-  img: "https://drive.google.com/thumbnail?id=YOUR_FILE_ID&amp;sz=w1000",
-  cap: "Ada in her kitchen, 2025",
-  video: "https://www.youtube.com/watch?v=YOUR_VIDEO_ID",
-  text: "A short teaser shown on the Map…",
-  full: "The full story shown when the card is opened…"
-}</code></pre>
-    <p>The <code>role</code> must match one of the role ids set in the <code>BOARD</code> settings at the top of <code>stories.js</code>.</p>
-
-    <h2>Permission &amp; quality checklist</h2>
-    <p>These are real people. Before any real name, face or voice goes live:</p>
+    <h2>Digital consent checklist</h2>
+    <p>Real stories deserve real care. Every submission in <a href="/submit.html">submit.html</a> includes a mandatory digital consent checklist before it can be sent:</p>
     <ul class="checklist">
-      <li>The person has agreed, in writing, to their story, name and photo being shared</li>
-      <li>For anyone under 18, a parent or guardian has agreed too</li>
-      <li>The name is shown the way they asked (often first name and initial)</li>
-      <li>Nothing in the story or photo reveals details they'd want kept private</li>
-      <li>The photo is respectful and shows them as they'd want to be seen</li>
-      <li>The quote is accurate and they've read the final wording</li>
-      <li>Videos have captions and photos have a caption</li>
+      <li>The featured person agreed to share their story on this board.</li>
+      <li>They agreed to the display name / byline shown on the card.</li>
+      <li>They agreed to any attached photo or video link being displayed.</li>
+      <li>They have reviewed (or approved) the final wording.</li>
+      <li>Nothing in the story or photo reveals details they want kept private.</li>
+      <li>If the subject is under 18, a parent or guardian has confirmed consent.</li>
     </ul>
-    <p>Keep permission forms in a private folder. Never link them from the site.</p>
+    <p>Consent records (including subject name, optional contact email, checklist confirmations, and verification hash) are stored separately from public stories and can only be viewed by board owners and editors inside <a href="/admin.html">Board admin</a>.</p>
 
-    <h2>Coming next: the sign-in page</h2>
-    <p>People you trust will sign in to a simple form where they can:</p>
-    <ul>
-      <li>Choose the place and role, and write the quote and full story</li>
-      <li>Upload a photo or paste a Drive or YouTube link, and have it saved for real</li>
-      <li>See exactly how the card will look</li>
-      <li>Send it for review, so approved stories go live on their own</li>
-    </ul>
-    <p>Until then, <code>stories.js</code> is where every story lives.</p>
+    <h2>Publishing workflow, step by step</h2>
+    <ol class="steps">
+      <li>Sign in at <a href="/login.html">login.html</a> and create your board at <a href="/create.html">create.html</a> (choose Public, Unlisted, or Private visibility and your roles).</li>
+      <li>Open <a href="/admin.html">admin.html</a> (<code>/b/your-slug/admin</code>) and create an invite link under <strong>Invite links</strong>.</li>
+      <li>Share the invite URL (<code>/b/your-slug/submit/TOKEN</code>) with contributors. They fill out the story, upload a photo or YouTube link, pass Turnstile bot protection, and confirm the consent checklist.</li>
+      <li>Review incoming <code>pending_review</code> stories in <a href="/admin.html">Board admin</a>: inspect the consent record, edit wording or place details if needed, and click <strong>Approve</strong> to publish, <strong>Reject</strong>, or <strong>Delete</strong> (which also purges any uploaded media).</li>
+      <li>Keep an eye on your usage meters in Board admin; Corkfolk flags an 80% warning before you reach your plan's story, photo, storage, or editor limits.</li>
+    </ol>
 
     <footer>
-      <p><strong>Questions?</strong> Email <a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a></p>
-      <p style="margin-top:12px">&copy; 2026 Corkfolk · Designed and built by <a href="https://someshbhardwaj.dev" target="_blank" rel="noopener">Somesh Bhardwaj</a></p>
+      <p><strong>Questions or takedown requests?</strong> Email <a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a> &middot; <a href="/privacy.html">Privacy policy</a> &middot; <a href="/terms.html">Terms of use</a></p>
+      <p style="margin-top:12px">&copy; 2026 Corkfolk &middot; Designed and built by <a href="https://someshbhardwaj.dev" target="_blank" rel="noopener">Somesh Bhardwaj</a></p>
     </footer>
-  </div>
+  </main>
 </body>
 </html>

@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Board admin &amp; moderation : Corkfolk</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/forms.css" />
+  <link rel="stylesheet" href="/src/styles/cards.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+</head>
+<body class="cf-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="cf-header">
+    <div class="cf-header-inner">
+      <a class="cf-brand" href="/index.html" aria-label="Corkfolk home">
+        <img src="/brand/corkfolk-wordmark.svg" alt="Corkfolk" width="113" height="28" />
+      </a>
+      <nav class="cf-nav" aria-label="Board admin navigation">
+        <a id="navViewBoard" class="cf-nav-link" href="/board.html">View board</a>
+        <a id="navViewMap" class="cf-nav-link" href="/map.html">View map</a>
+        <a id="navSubmitStory" class="cf-nav-link" href="/submit.html">Submit story</a>
+        <a class="cf-nav-link" href="/create.html">New board</a>
+        <button id="signOutBtn" type="button" class="cf-nav-link" hidden>Sign out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="cf-main">
+    <div class="cf-page-head">
+      <div>
+        <span id="adminEyebrow" class="cf-eyebrow">Board administration</span>
+        <h1 id="adminTitle">Board moderation &amp; settings</h1>
+        <p id="adminLede" class="cf-lede">Review incoming stories, verify consent records, manage invite links, and monitor board usage.</p>
+      </div>
+      <div class="cf-head-actions">
+        <button id="refreshAdminBtn" type="button" class="btn-ghost" hidden>Refresh</button>
+      </div>
+    </div>
+
+    <div id="authPrompt" class="alert-banner info" hidden role="region" aria-label="Sign in required">
+      <div>
+        <strong>Sign in required:</strong> Sign in as a board owner or editor to moderate stories and manage settings.
+        <div class="cf-actions-row">
+          <a id="authLoginLink" class="btn-primary" href="/login.html?next=/admin.html">Sign in</a>
+          <a class="btn-ghost" href="/board.html">Demo board</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="slugPromptPanel" class="cf-panel" hidden>
+      <h2>Open a board</h2>
+      <p class="cf-lede">Enter your board slug to open its moderation console, or create a new board.</p>
+      <form id="slugPickerForm" class="cf-toolbar" style="margin-top: 14px;">
+        <div class="field">
+          <label for="slugPickerInput">Board slug</label>
+          <input type="text" id="slugPickerInput" required placeholder="e.g. harborview-voices" />
+        </div>
+        <button type="submit" class="btn-primary">Open board admin</button>
+        <a class="btn-ghost" href="/create.html">Create new board</a>
+      </form>
+    </div>
+
+    <div id="adminBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
+
+    <div id="quotaWarningBanner" class="alert-banner warning" hidden role="status">
+      <div>
+        <strong>80% quota warning:</strong> <span id="quotaWarningText">One or more board limits have reached 80% capacity.</span>
+      </div>
+    </div>
+
+    <div id="adminWorkspace" hidden>
+      <section class="cf-panel" aria-labelledby="usageHeading">
+        <h2 id="usageHeading">Board usage &amp; quota</h2>
+        <div id="quotaMeters" class="cf-grid-4"></div>
+      </section>
+
+      <div class="cf-tabs" role="tablist" aria-label="Admin sections">
+        <button type="button" class="cf-tab" role="tab" id="tabStories" aria-selected="true" aria-controls="panelStories">Stories &amp; review queue</button>
+        <button type="button" class="cf-tab" role="tab" id="tabInvites" aria-selected="false" aria-controls="panelInvites">Invite links</button>
+        <button type="button" class="cf-tab" role="tab" id="tabMembers" aria-selected="false" aria-controls="panelMembers">Editors &amp; members</button>
+        <button type="button" class="cf-tab" role="tab" id="tabSettings" aria-selected="false" aria-controls="panelSettings">Board settings</button>
+      </div>
+
+      <section id="panelStories" class="cf-panel" role="tabpanel" aria-labelledby="tabStories">
+        <div class="cf-page-head" style="margin-bottom: 14px;">
+          <h2>Story review queue</h2>
+          <div class="cf-head-actions" id="storyStatusFilters" role="group" aria-label="Filter stories by status">
+            <button type="button" class="chip active" data-status-filter="pending_review">Pending review</button>
+            <button type="button" class="chip" data-status-filter="published">Published</button>
+            <button type="button" class="chip" data-status-filter="rejected">Rejected</button>
+            <button type="button" class="chip" data-status-filter="archived">Archived</button>
+            <button type="button" class="chip" data-status-filter="all">All</button>
+          </div>
+        </div>
+        <div id="storiesList" class="cf-story-list"></div>
+      </section>
+
+      <section id="panelInvites" class="cf-panel" role="tabpanel" aria-labelledby="tabInvites" hidden>
+        <h2>Contributor invite links</h2>
+        <p class="hint" style="margin-bottom: 14px;">Invite links let contributors submit stories without creating an account. All invite submissions enter the pending review queue.</p>
+        <form id="createInviteForm" class="cf-toolbar" novalidate>
+          <div class="field">
+            <label for="inviteLabel">Invite label</label>
+            <input type="text" id="inviteLabel" name="label" required maxlength="80" value="Contributor invite" />
+          </div>
+          <div class="field">
+            <label for="inviteMaxSubs">Max submissions (optional)</label>
+            <input type="number" id="inviteMaxSubs" name="maxSubmissions" min="1" placeholder="Unlimited" />
+          </div>
+          <div class="field">
+            <label for="inviteExpiryDays">Expires in days (optional)</label>
+            <input type="number" id="inviteExpiryDays" name="expiresInDays" min="1" max="365" placeholder="No expiry" />
+          </div>
+          <button type="submit" class="btn-primary">Create invite link</button>
+        </form>
+        <div id="newInviteResult" class="alert-banner success" hidden role="status"></div>
+        <div id="invitesList"></div>
+      </section>
+
+      <section id="panelMembers" class="cf-panel" role="tabpanel" aria-labelledby="tabMembers" hidden>
+        <h2>Editors &amp; board members</h2>
+        <p class="hint" style="margin-bottom: 14px;">Only board owners can add or remove editors. The account must already exist in Corkfolk (signed in at least once).</p>
+        <form id="addMemberForm" class="cf-toolbar" novalidate>
+          <div class="field">
+            <label for="memberEmail">Member email</label>
+            <input type="email" id="memberEmail" name="email" required placeholder="editor@example.org" />
+          </div>
+          <div class="field">
+            <label for="memberRole">Role</label>
+            <select id="memberRole" name="role">
+              <option value="editor" selected>Editor (can review &amp; invite)</option>
+              <option value="owner">Owner (full settings &amp; members)</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-primary">Add member</button>
+        </form>
+        <div id="membersList"></div>
+      </section>
+
+      <section id="panelSettings" class="cf-panel" role="tabpanel" aria-labelledby="tabSettings" hidden>
+        <h2>Board settings &amp; roles</h2>
+        <form id="boardSettingsForm" novalidate>
+          <div class="cf-grid-2">
+            <div class="field">
+              <label for="setTitle">Board title</label>
+              <input type="text" id="setTitle" name="title" required minlength="2" maxlength="80" />
+            </div>
+            <div class="field">
+              <label for="setStoryNoun">Story noun</label>
+              <input type="text" id="setStoryNoun" name="storyNoun" maxlength="40" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="setTagline">Tagline</label>
+            <input type="text" id="setTagline" name="tagline" maxlength="160" />
+          </div>
+          <div class="cf-grid-2">
+            <div class="field">
+              <label for="setVisibility">Visibility</label>
+              <select id="setVisibility" name="visibility">
+                <option value="unlisted">Unlisted</option>
+                <option value="public">Public</option>
+                <option value="private">Private</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="setContactEmail">Takedown &amp; contact email</label>
+              <input type="email" id="setContactEmail" name="contactEmail" />
+            </div>
+          </div>
+          <div class="cf-grid-2">
+            <div class="field">
+              <label for="setMapActiveLabel">Map active countries label</label>
+              <input type="text" id="setMapActiveLabel" name="mapActiveLabel" maxlength="60" />
+            </div>
+            <div class="field">
+              <label for="setMapInactiveLabel">Map inactive countries label</label>
+              <input type="text" id="setMapInactiveLabel" name="mapInactiveLabel" maxlength="60" />
+            </div>
+          </div>
+          <div class="cf-check-row">
+            <input type="checkbox" id="setAllowIndexing" name="allowIndexing" />
+            <label for="setAllowIndexing">Allow search engine indexing (applies to Public boards)</label>
+          </div>
+
+          <h3>Board roles (ASCII slugs, never "all")</h3>
+          <div id="settingsRolesList" class="cf-role-list"></div>
+          <div class="cf-actions-row" style="margin-bottom: 16px;">
+            <button id="settingsAddRoleBtn" type="button" class="btn-ghost btn-sm">+ Add role</button>
+          </div>
+          <div class="cf-actions-row">
+            <button id="saveSettingsBtn" type="submit" class="btn-primary">Save board settings</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="editStoryDialog" class="cf-dialog" aria-labelledby="editStoryHeading">
+    <div class="cf-dialog-head">
+      <h2 id="editStoryHeading">Edit story</h2>
+      <button type="button" class="cf-close-btn" data-close-dialog="editStoryDialog" aria-label="Close edit dialog">×</button>
+    </div>
+    <form id="editStoryForm" novalidate>
+      <div class="cf-dialog-body">
+        <input type="hidden" id="editStoryId" />
+        <div class="cf-grid-2">
+          <div class="field">
+            <label for="editRoleSlug">Role</label>
+            <select id="editRoleSlug" name="roleSlug" required></select>
+          </div>
+          <div class="field">
+            <label for="editByline">Byline</label>
+            <input type="text" id="editByline" name="byline" required maxlength="120" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="editQuote">Headline quote</label>
+          <textarea id="editQuote" name="quote" required maxlength="240" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="editTeaser">Teaser (optional)</label>
+          <input type="text" id="editTeaser" name="teaser" maxlength="240" />
+        </div>
+        <div class="field">
+          <label for="editFullStory">Full story</label>
+          <textarea id="editFullStory" name="fullStory" rows="4"></textarea>
+        </div>
+        <div class="cf-grid-2">
+          <div class="field">
+            <label for="editPlaceName">Place name</label>
+            <input type="text" id="editPlaceName" name="placeName" required maxlength="120" />
+          </div>
+          <div class="field">
+            <label for="editRegion">Region</label>
+            <select id="editRegion" name="region" required>
+              <option value="Americas">Americas</option>
+              <option value="Africa">Africa</option>
+              <option value="Asia">Asia</option>
+              <option value="Europe">Europe</option>
+              <option value="Oceania">Oceania</option>
+            </select>
+          </div>
+        </div>
+        <div class="cf-grid-2">
+          <div class="field">
+            <label for="editCountryName">Country name</label>
+            <input type="text" id="editCountryName" name="countryName" maxlength="80" />
+          </div>
+          <div class="field">
+            <label for="editCountryIso">Country ISO</label>
+            <input type="text" id="editCountryIso" name="countryIso" maxlength="3" />
+          </div>
+        </div>
+        <div class="cf-grid-2">
+          <div class="field">
+            <label for="editLat">Latitude</label>
+            <input type="number" id="editLat" name="lat" step="any" min="-90" max="90" />
+          </div>
+          <div class="field">
+            <label for="editLng">Longitude</label>
+            <input type="number" id="editLng" name="lng" step="any" min="-180" max="180" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="editPhotoCaption">Photo caption</label>
+          <input type="text" id="editPhotoCaption" name="photoCaption" maxlength="200" />
+        </div>
+        <div class="cf-grid-3">
+          <div class="field">
+            <label for="editCardShape">Card shape</label>
+            <select id="editCardShape" name="cardShape"></select>
+          </div>
+          <div class="field">
+            <label for="editCardTape">Tape</label>
+            <select id="editCardTape" name="cardTape">
+              <option value="t0">Gold top-left</option>
+              <option value="t1">Teal top-right</option>
+              <option value="t2">Pink side</option>
+              <option value="t3">Mint edge</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editCardWidth">Width (180-320 px)</label>
+            <input type="number" id="editCardWidth" name="cardWidth" min="180" max="320" value="240" />
+          </div>
+        </div>
+      </div>
+      <div class="cf-dialog-foot">
+        <button type="button" class="btn-ghost" data-close-dialog="editStoryDialog">Cancel</button>
+        <button id="saveStoryEditBtn" type="submit" class="btn-primary">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="consentDialog" class="cf-dialog" aria-labelledby="consentHeading">
+    <div class="cf-dialog-head">
+      <h2 id="consentHeading">Digital consent record</h2>
+      <button type="button" class="cf-close-btn" data-close-dialog="consentDialog" aria-label="Close consent dialog">×</button>
+    </div>
+    <div id="consentDialogBody" class="cf-dialog-body"></div>
+    <div class="cf-dialog-foot">
+      <button type="button" class="btn-primary" data-close-dialog="consentDialog">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="deleteStoryDialog" class="cf-dialog" aria-labelledby="deleteStoryHeading">
+    <div class="cf-dialog-head">
+      <h2 id="deleteStoryHeading">Hard-delete story?</h2>
+      <button type="button" class="cf-close-btn" data-close-dialog="deleteStoryDialog" aria-label="Close delete confirmation">×</button>
+    </div>
+    <form method="dialog" id="deleteStoryForm">
+      <div class="cf-dialog-body">
+        <p id="deleteStoryPrompt">This permanently removes the story, its consent record, and any uploaded photo from storage. This cannot be undone.</p>
+      </div>
+      <div class="cf-dialog-foot">
+        <button type="submit" value="cancel" class="btn-ghost" autofocus>Cancel</button>
+        <button type="submit" value="confirm" class="btn-danger">Delete permanently</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="site-footer">
+    <p>Corkfolk : <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/guide.html">Content guide</a></p>
+  </footer>
+
+  <script type="module" src="/src/pages/admin.js"></script>
+</body>
+</html>

@@ -1,3 +1,199 @@
 [build]
   command = "npm run build"
   publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  external_node_modules = ["sharp"]
+
+[[redirects]]
+  from = "/api/health"
+  to = "/.netlify/functions/health"
+  status = 200
+
+[[redirects]]
+  from = "/api/media/upload-url"
+  to = "/.netlify/functions/media-upload-url"
+  status = 200
+
+[[redirects]]
+  from = "/api/media/finalize"
+  to = "/.netlify/functions/media-finalize"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards/:slug/admin/stories"
+  to = "/.netlify/functions/admin-stories"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards/:slug/members/:userId"
+  to = "/.netlify/functions/members"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards/:slug/members"
+  to = "/.netlify/functions/members"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards/:slug/invites/:inviteId"
+  to = "/.netlify/functions/invites"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards/:slug/invites"
+  to = "/.netlify/functions/invites"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards/:slug/stories"
+  to = "/.netlify/functions/stories-submit"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards/:slug"
+  to = "/.netlify/functions/boards-get"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards"
+  to = "/.netlify/functions/boards-create"
+  status = 200
+
+[[redirects]]
+  from = "/api/stories/:id/review"
+  to = "/.netlify/functions/stories-review"
+  status = 200
+
+[[redirects]]
+  from = "/api/stories/:id"
+  to = "/.netlify/functions/stories-delete"
+  status = 200
+
+[[redirects]]
+  from = "/api/superadmin/overview"
+  to = "/.netlify/functions/superadmin-overview"
+  status = 200
+
+[[redirects]]
+  from = "/api/superadmin/users/:userId"
+  to = "/.netlify/functions/superadmin-users"
+  status = 200
+
+[[redirects]]
+  from = "/api/superadmin/users"
+  to = "/.netlify/functions/superadmin-users"
+  status = 200
+
+[[redirects]]
+  from = "/api/superadmin/boards/:boardId"
+  to = "/.netlify/functions/superadmin-boards"
+  status = 200
+
+[[redirects]]
+  from = "/api/superadmin/boards"
+  to = "/.netlify/functions/superadmin-boards"
+  status = 200
+
+[[redirects]]
+  from = "/api/superadmin/stories/:storyId"
+  to = "/.netlify/functions/superadmin-story-delete"
+  status = 200
+
+[[redirects]]
+  from = "/api/superadmin/alerts/:alertId/ack"
+  to = "/.netlify/functions/superadmin-alerts"
+  status = 200
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/superadmin"
+  to = "/superadmin.html"
+  status = 200
+
+[[redirects]]
+  from = "/b/:slug/map"
+  to = "/map.html?b=:slug"
+  status = 200
+
+[[redirects]]
+  from = "/b/:slug/submit/:token"
+  to = "/submit.html?b=:slug&t=:token"
+  status = 200
+
+[[redirects]]
+  from = "/b/:slug/submit"
+  to = "/submit.html?b=:slug"
+  status = 200
+
+[[redirects]]
+  from = "/b/:slug/admin"
+  to = "/admin.html?b=:slug"
+  status = 200
+
+[[redirects]]
+  from = "/b/:slug"
+  to = "/board.html?b=:slug"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "SAMEORIGIN"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Cross-Origin-Opener-Policy = "same-origin-allow-popups"
+    Strict-Transport-Security = "max-age=300; includeSubDomains"
+    Content-Security-Policy = "object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self' https://corkfolk.com; upgrade-insecure-requests"
+
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/b/*/admin"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/superadmin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/superadmin"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/submit.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/b/*/submit/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/b/*/submit"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/login.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/create.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"

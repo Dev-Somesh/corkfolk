@@ -3,7 +3,6 @@ import { defineConfig } from 'vite';
 
 // Multi-page static build. The pages load stories.js and the world atlas as
 // classic <script> tags from public/, so Vite copies them as-is (no bundling).
-// D3 and topojson-client still come from jsDelivr (see README "Next steps").
 export default defineConfig({
   build: {
     outDir: 'dist',
@@ -15,6 +14,11 @@ export default defineConfig({
         map: resolve(__dirname, 'map.html'),
         privacy: resolve(__dirname, 'privacy.html'),
         terms: resolve(__dirname, 'terms.html'),
+        login: resolve(__dirname, 'login.html'),
+        create: resolve(__dirname, 'create.html'),
+        submit: resolve(__dirname, 'submit.html'),
+        admin: resolve(__dirname, 'admin.html'),
+        superadmin: resolve(__dirname, 'superadmin.html'),
       },
     },
   },
