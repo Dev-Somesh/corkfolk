@@ -1,7 +1,6 @@
 import {
   getSession,
   getAccessToken,
-  parseSessionFromHash,
   refreshSession,
 } from "/src/lib/auth.js";
 import { getTemplates } from "/src/lib/templates.js";
@@ -88,7 +87,6 @@ function setBanner(el, type, html) {
 async function init() {
   initAccessibleValidation(document);
 
-  parseSessionFromHash();
   let session = getSession();
   if (!session) {
     session = await refreshSession();

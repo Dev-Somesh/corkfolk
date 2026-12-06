@@ -42,19 +42,16 @@ export async function verifyTurnstile(
   }
 
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
-  const isProd =
-    process.env.NODE_ENV === "production" ||
-    process.env.CONTEXT === "production";
 
   if (!secret) {
-    if (isProd) {
-      throw new ApiError(
-        503,
-        "SERVICE_UNAVAILABLE",
-        "Bot verification is not configured."
-      );
+    if (process.env.CORKFOLK_DEV === "1") {
+      return true;
     }
-    return true;
+    throw new ApiError(
+      503,
+      "SERVICE_UNAVAILABLE",
+      "Bot verification is not configured."
+    );
   }
 
   if (!cleanToken) {

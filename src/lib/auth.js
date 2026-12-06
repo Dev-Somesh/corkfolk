@@ -141,6 +141,7 @@ export async function refreshSession() {
 }
 
 export function parseSessionFromHash(rawHash) {
+  // Never accept bearer tokens from URL fragments; Neon Auth uses cookies + /token.
   const fromWindow = rawHash === undefined;
   const hashStr = fromWindow
     ? typeof window !== "undefined" && window.location
@@ -148,28 +149,13 @@ export function parseSessionFromHash(rawHash) {
       : ""
     : String(rawHash || "");
 
-  if (!hashStr || hashStr.length < 2) return null;
-  const params = new URLSearchParams(hashStr.replace(/^#/, ""));
-  const accessToken = params.get("access_token") || params.get("token");
-  if (!accessToken) return null;
-
-  const expiresIn = Number(params.get("expires_in")) || 3600;
-  const expiresAtParam = Number(params.get("expires_at"));
-  const expiresAt = Number.isFinite(expiresAtParam) && expiresAtParam > 0
-    ? expiresAtParam
-    : Math.floor(Date.now() / 1000) + expiresIn;
-
-  const session = {
-    access_token: accessToken,
-    expires_in: expiresIn,
-    expires_at: expiresAt,
-  };
-  saveSession(session);
-
-  if (fromWindow && typeof window !== "undefined" && window.history?.replaceState) {
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  if (fromWindow && hashStr && typeof window !== "undefined" && window.history?.replaceState) {
+    const params = new URLSearchParams(hashStr.replace(/^#/, ""));
+    if (params.has("access_token") || params.has("token")) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
   }
-  return session;
+  return null;
 }
 
 export function getSession() {

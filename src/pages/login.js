@@ -3,7 +3,6 @@ import {
   sendMagicLink,
   getOAuthUrl,
   refreshSession,
-  parseSessionFromHash,
   getSession,
   signOut,
 } from "/src/lib/auth.js";
@@ -88,12 +87,6 @@ async function init() {
   const params = new URLSearchParams(window.location.search || "");
   const safeNext = sanitizeNextPath(params.get("next"), "/create.html");
   const callbackURL = window.location.origin + safeNext;
-
-  const hashSession = parseSessionFromHash();
-  if (hashSession) {
-    window.location.replace(safeNext);
-    return;
-  }
 
   let session = getSession();
   if (!session) {

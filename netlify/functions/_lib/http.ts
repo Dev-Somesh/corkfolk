@@ -279,27 +279,28 @@ export function sha256Hex(value: string): string {
   return crypto.createHash("sha256").update(value).digest("hex");
 }
 
-const PLACEHOLDER_SECRET = "change-me-to-a-random-32-char-secret";
+const MIN_SECRET_LENGTH = 32;
 
 function normalizeSecret(value: string | undefined): string {
   const trimmed = value?.trim() ?? "";
-  if (!trimmed || trimmed === PLACEHOLDER_SECRET) {
+  if (
+    !trimmed ||
+    /^change-me/i.test(trimmed) ||
+    trimmed.length < MIN_SECRET_LENGTH
+  ) {
     return "";
   }
   return trimmed;
 }
 
-function isProductionEnv(): boolean {
-  return (
-    process.env.NODE_ENV === "production" ||
-    process.env.CONTEXT === "production"
-  );
+function isExplicitDevMode(): boolean {
+  return process.env.CORKFOLK_DEV === "1";
 }
 
 function getIpHashSalt(): string {
   const salt = normalizeSecret(process.env.IP_HASH_SALT);
   if (!salt) {
-    if (isProductionEnv()) {
+    if (!isExplicitDevMode()) {
       throw new ApiError(
         500,
         "INTERNAL_ERROR",
@@ -328,7 +329,7 @@ function getMediaTokenSecret(): string {
     normalizeSecret(process.env.MEDIA_TOKEN_SECRET) ||
     normalizeSecret(process.env.IP_HASH_SALT);
   if (!secret) {
-    if (isProductionEnv()) {
+    if (!isExplicitDevMode()) {
       throw new ApiError(
         500,
         "INTERNAL_ERROR",

@@ -2,7 +2,6 @@ import { loadBoardData } from "/src/lib/board-data.js";
 import {
   getAccessToken,
   getSession,
-  parseSessionFromHash,
   refreshSession,
 } from "/src/lib/auth.js";
 import {
@@ -152,7 +151,6 @@ function mountTurnstile(tokenInput) {
 
 async function init() {
   initAccessibleValidation(document);
-  parseSessionFromHash();
   if (!getSession()) {
     await refreshSession();
   }

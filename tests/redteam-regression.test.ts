@@ -1259,8 +1259,8 @@ describe("Regression tests for discovered security & boundary bugs", () => {
       })
     ).toThrow();
 
-    // Even if someone passes a token signed with the public placeholder secret, verifyMediaFinalizeToken must fail closed
-    process.env.NODE_ENV = "development";
+    // Even if someone passes a token signed with the explicit dev-salt fallback, verifyMediaFinalizeToken must fail closed when CORKFOLK_DEV is off
+    process.env.CORKFOLK_DEV = "1";
     const forgedWithPlaceholder = signMediaFinalizeToken({
       mediaId: MEDIA_A_READY_ID,
       boardId: BOARD_A_ID,
@@ -1268,6 +1268,7 @@ describe("Regression tests for discovered security & boundary bugs", () => {
       exp: Math.floor(Date.now() / 1000) + 300,
     });
 
+    delete process.env.CORKFOLK_DEV;
     process.env.NODE_ENV = "production";
     expect(() => verifyMediaFinalizeToken(forgedWithPlaceholder)).toThrow();
   });

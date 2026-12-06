@@ -32,6 +32,7 @@ CREATE TABLE public.accounts (
   created_at            timestamptz NOT NULL DEFAULT now(),
   updated_at            timestamptz NOT NULL DEFAULT now()
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_email_lower ON public.accounts (lower(email));
 
 -- 2. Boards
 CREATE TABLE public.boards (

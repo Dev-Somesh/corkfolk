@@ -158,19 +158,11 @@ export default async function handler(
             [body.email]
           );
           const target = targetRes.rows[0];
-          if (!target) {
-            throw new ApiError(
-              404,
-              "NOT_FOUND",
-              "No Corkfolk account found for that email. Ask them to sign in once first."
-            );
-          }
-
-          if (target.status === "banned") {
+          if (!target || target.status === "banned") {
             throw new ApiError(
               400,
               "BAD_REQUEST",
-              "Cannot add a banned account to a board."
+              "Unable to add collaborator. They must have an active Corkfolk account."
             );
           }
 

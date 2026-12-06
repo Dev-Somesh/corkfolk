@@ -1,7 +1,6 @@
 import {
   getAccessToken,
   getSession,
-  parseSessionFromHash,
   refreshSession,
   signOut,
 } from "/src/lib/auth.js";
@@ -132,7 +131,6 @@ async function apiJson(url, options = {}) {
 
 async function init() {
   initAccessibleValidation(document);
-  parseSessionFromHash();
   let session = getSession();
   if (!session) {
     session = await refreshSession();

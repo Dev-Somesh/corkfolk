@@ -421,7 +421,7 @@ describe("src/lib/auth.js", () => {
     expect(res).toMatchObject({ configured: false, ok: false });
   });
 
-  it("parses session from hash, stores it, strips hash, and expires stale sessions", () => {
+  it("ignores #access_token= in URL hash, strips hash, and never persists untrusted tokens", () => {
     const replaceState = vi.fn();
     const futureExp = Math.floor(Date.now() / 1000) + 3600;
     vi.stubGlobal("window", {
@@ -435,12 +435,8 @@ describe("src/lib/auth.js", () => {
     });
 
     const parsed = parseSessionFromHash();
-    expect(parsed?.access_token).toBe("jwt.payload.sig");
+    expect(parsed).toBeNull();
     expect(replaceState).toHaveBeenCalledWith(null, "", "/login.html?next=/create.html");
-    expect(getAccessToken()).toBe("jwt.payload.sig");
-
-    // Expired token clears storage
-    parseSessionFromHash(`#access_token=expired.jwt&expires_at=${Math.floor(Date.now() / 1000) - 60}`);
     expect(getSession()).toBeNull();
     expect(getAccessToken()).toBeNull();
   });

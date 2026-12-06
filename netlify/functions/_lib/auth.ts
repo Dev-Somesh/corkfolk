@@ -36,12 +36,18 @@ export interface AuthUser {
 export interface BearerClaims {
   userId: string;
   email: string;
+  emailVerified: boolean;
   displayName: string | null;
 }
 
 export type JwtVerifier = (
   token: string
-) => Promise<{ sub: string; email: string; name?: string | null }>;
+) => Promise<{
+  sub: string;
+  email: string;
+  email_verified?: boolean;
+  name?: string | null;
+}>;
 
 let testJwtVerifier: JwtVerifier | null = null;
 let cachedJwksUrl: string | null = null;
@@ -59,6 +65,27 @@ export function isSuperAdminEmail(email: string): boolean {
     .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean);
   return allowlist.includes(normalized);
+}
+
+export function isSuperAdminUser(
+  userId: string,
+  email: string,
+  emailVerified: boolean
+): boolean {
+  const cleanId = String(userId || "").trim();
+  if (cleanId) {
+    const allowedIds = (process.env.SUPERADMIN_USER_IDS || "")
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    if (allowedIds.includes(cleanId)) {
+      return true;
+    }
+  }
+  if (!emailVerified) {
+    return false;
+  }
+  return isSuperAdminEmail(email);
 }
 
 function getRemoteJwks(jwksUrl: string): ReturnType<typeof createRemoteJWKSet> {
@@ -85,7 +112,12 @@ export async function verifyBearerToken(
   const token = match[1];
 
   if (testJwtVerifier) {
-    let verified: { sub: string; email: string; name?: string | null };
+    let verified: {
+      sub: string;
+      email: string;
+      email_verified?: boolean;
+      name?: string | null;
+    };
     try {
       verified = await testJwtVerifier(token);
     } catch (err) {
@@ -98,11 +130,15 @@ export async function verifyBearerToken(
     if (!sub || !email) {
       throw new ApiError(401, "UNAUTHORIZED", "Token missing required claims.");
     }
+    const emailVerified =
+      verified.email_verified === undefined
+        ? true
+        : verified.email_verified === true;
     const displayName =
       typeof verified.name === "string" && verified.name.trim()
         ? verified.name.trim()
         : null;
-    return { userId: sub, email, displayName };
+    return { userId: sub, email, emailVerified, displayName };
   }
 
   const jwksUrl = process.env.NEON_AUTH_JWKS_URL?.trim();
@@ -131,12 +167,13 @@ export async function verifyBearerToken(
     if (!sub || !email) {
       throw new ApiError(401, "UNAUTHORIZED", "Token missing required claims.");
     }
+    const emailVerified = payload.email_verified === true;
     const displayName =
       typeof payload.name === "string" && payload.name.trim()
         ? payload.name.trim()
         : null;
 
-    return { userId: sub, email, displayName };
+    return { userId: sub, email, emailVerified, displayName };
   } catch (err) {
     if (err instanceof ApiError) throw err;
     throw new ApiError(401, "UNAUTHORIZED", "Invalid or expired token.");
@@ -165,13 +202,13 @@ export async function syncAndLoadAccount(
   return account;
 }
 
-function buildAuthUser(account: AccountRow): AuthUser {
+function buildAuthUser(account: AccountRow, emailVerified: boolean): AuthUser {
   return {
     userId: account.user_id,
     email: account.email,
     displayName: account.display_name,
     account,
-    isSuperAdmin: isSuperAdminEmail(account.email),
+    isSuperAdmin: isSuperAdminUser(account.user_id, account.email, emailVerified),
     isBanned: account.status === "banned",
   };
 }
@@ -192,7 +229,7 @@ export async function withRequestAuth<T>(
 
   return runWithContext(async (db) => {
     const account = await syncAndLoadAccount(db, claims);
-    const user = buildAuthUser(account);
+    const user = buildAuthUser(account, claims.emailVerified);
 
     if (user.isBanned) {
       throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
@@ -225,7 +262,7 @@ export async function withOptionalRequestAuth<T>(
     }
 
     const account = await syncAndLoadAccount(db, claims);
-    const user = buildAuthUser(account);
+    const user = buildAuthUser(account, claims.emailVerified);
 
     if (user.isBanned) {
       throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
@@ -243,7 +280,7 @@ export async function getOptionalUser(
   if (!claims) return null;
 
   const account = await syncAndLoadAccount(db, claims);
-  const user = buildAuthUser(account);
+  const user = buildAuthUser(account, claims.emailVerified);
   if (user.isBanned) {
     throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
   }

@@ -55,6 +55,7 @@ scripts/split_logo.py          rebuild brand/ from the logo trace
 scripts/vendor.mjs             copy D3 and topojson-client into public/vendor/
 docs/FEED-GUIDE.md             developer reference: story fields, Drive/YouTube links, consent checklist
 docs/BRAND.md                  logo, colours, fonts and how to use them
+docs/architecture-map.html     end-to-end visual architecture & data flow map (keep updated)
 ```
 
 ## Data
@@ -78,6 +79,7 @@ The demo uses the school role set because the demo stories are school-themed.
 6. **Before launch**: check the name and logo for trademarks in your markets, and confirm the
    logo artwork can be used commercially. corkfolk.com, .org and .online are registered.
 
-## Brand
+## Brand &amp; Architecture
 
 Logo files, colours, fonts and usage rules are in [docs/BRAND.md](docs/BRAND.md).
+For the full end-to-end system, API, database, Neon branch, and storage flow, see [docs/architecture-map.html](docs/architecture-map.html) (keep this diagram updated whenever routes, functions, or schemas change).

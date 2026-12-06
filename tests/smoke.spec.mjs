@@ -581,7 +581,10 @@ async function runSmoke() {
       await page.locator("#consentDialog [data-close-dialog='consentDialog']").first().click();
 
       // Approve story
-      await page.locator("#storiesList button:has-text('Approve')").click();
+      await Promise.all([
+        page.waitForResponse((r) => r.url().includes("/review")),
+        page.locator("#storiesList button:has-text('Approve')").click(),
+      ]);
       assert.equal(approvedCalled, true);
 
       // Switch through tabs

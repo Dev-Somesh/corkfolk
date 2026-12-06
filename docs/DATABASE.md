@@ -40,8 +40,9 @@ Key tables:
 ## 3. Quota & Access Security (`db/migrations/0002_rls.sql`)
 
 > **Anti-enumeration & Backend-mediated Access:**
-> Netlify Functions connect to Neon using `DATABASE_URL` with explicit server-side authorization checks (Neon Auth JWT verified via JWKS + `board_members` / `SUPERADMIN_EMAILS` lookup). In addition, Postgres RLS is enabled across all `public` tables with `corkfolk_app_user()` context (`current_setting('app.current_user_id', true)`) so even direct SQL roles never expose `unlisted`/`private` boards, `consent_records`, `platform_alerts`, or `platform_audit_log`.
-> - Direct anonymous reads are strictly scoped to `visibility = 'public'` + `status = 'active'` boards and `status = 'published'` stories.
+> Netlify Functions connect to Neon using `DATABASE_URL` (`neondb_owner`, which has table-owner privileges needed for server-verified service flows such as unlisted-by-slug lookups, invite-link submissions, quota checks, media cleanup, and Super Admin actions) while enforcing explicit server-side authorization checks (Neon Auth JWT verified via JWKS + `email_verified` + `board_members` / `SUPERADMIN_USER_IDS` / `SUPERADMIN_EMAILS` lookup).
+> In addition, Postgres Row-Level Security is enabled across all 11 `public` tables with `corkfolk_current_user()` (`current_setting('app.current_user_id', true)`) and a non-owner `corkfolk_app` role (`SET LOCAL ROLE corkfolk_app`) enforcing `SELECT` / `INSERT` / `UPDATE` / `DELETE` isolation:
+> - Under `corkfolk_app`, anonymous reads are strictly scoped to `visibility = 'public'` + `status = 'active'` boards and `status = 'published'` stories; `unlisted`/`private` boards, `consent_records`, `invite_links`, `audit_log`, `platform_alerts`, and `platform_audit_log` are inaccessible without matching membership.
 > - `unlisted` boards are served exclusively through `GET /api/boards/:slug` (exact `slug` match).
 
 ---
