@@ -113,8 +113,8 @@ so the layout can be reviewed. **Replace these before anyone outside sees the bo
 Country keys must match the Map's country names, for example `"United States of America"`,
 not `"USA"`. Each place also needs a `region` (used by the region filters) and an `iso` code.
 
-The demo places also carry school-style numbers (`schools`, `educators`, `impact`, `programs`).
-Nothing on the pages shows them, so you can leave them out for your own board.
+The demo board uses the `showcase` role set (School, Team, Community, Family) so its invented
+stories can cover several kinds of group. Your own board would normally use one template.
 
 ---
 
