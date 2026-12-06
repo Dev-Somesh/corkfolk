@@ -290,10 +290,16 @@ function createMediaMockDb(state: MediaMockState): { pool: DbPoolLike; client: D
         return { rows: m ? ([{ ...m }] as T[]) : [], rowCount: m ? 1 : 0 };
       }
 
-      if (sql.includes("FROM public.story_media WHERE status = 'pending' AND created_at < now() - interval '24 hours'")) {
+      if (
+        sql.includes("FROM public.story_media sm WHERE sm.created_at < now() - interval '24 hours'") ||
+        sql.includes("FROM public.story_media WHERE status = 'pending' AND created_at < now() - interval '24 hours'")
+      ) {
         const cutoff = Date.now() - 24 * 60 * 60 * 1000;
         const stale = state.story_media.filter(
-          (m) => m.status === "pending" && new Date(m.created_at).getTime() < cutoff
+          (m) =>
+            new Date(m.created_at).getTime() < cutoff &&
+            (m.status === "pending" ||
+              (m.status === "ready" && !state.stories.some((s) => s.media_id === m.id)))
         );
         return { rows: stale.map((m) => ({ ...m })) as T[], rowCount: stale.length };
       }
@@ -321,7 +327,7 @@ function createMediaMockDb(state: MediaMockState): { pool: DbPoolLike; client: D
         const ids = params[0] as string[];
         let updated: { id: string }[] = [];
         for (const m of state.story_media) {
-          if (ids.includes(m.id) && m.status === "pending") {
+          if (ids.includes(m.id) && (m.status === "pending" || m.status === "ready")) {
             m.status = "deleted";
             updated.push({ id: m.id });
           }

@@ -768,7 +768,7 @@ function updateLiveNavigationAndMeta() {
     if (!isTouchDevice) {
       document.getElementById("mapTagline").textContent = board.tagline || "Stories pinned where they happened";
     }
-    if (board.allowIndexing === true) {
+    if (board.visibility === "public" && board.allowIndexing === true) {
       const robots = document.querySelector('meta[name="robots"]');
       if (robots) robots.remove();
     }

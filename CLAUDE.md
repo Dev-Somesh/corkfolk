@@ -10,7 +10,7 @@ Read `README.md` first.
 - **One data file:** `public/stories.js` (global `PROGRAM`). The Board and the Map both read it.
   Never fork it.
 - Pages load `stories.js`, `assets/countries-110m.js` and `vendor/` (D3, topojson-client) as
-  classic `<script>` tags from `public/`, so they still work from `file://`. Keep them classic. Vite's "can't be bundled
+  classic `<script>` tags from `public/`, so opening `board.html` / `map.html` from the source tree still works via `file://` (built `dist/` is for HTTP/Netlify serving). Keep them classic. Vite's "can't be bundled
   without type=module" warnings for those two are expected.
 - New page → add it to `rollupOptions.input` in `vite.config.js` or it won't build.
 - Respect `prefers-reduced-motion` for any animation.

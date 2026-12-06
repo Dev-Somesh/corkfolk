@@ -265,9 +265,14 @@ export default async function handler(
       let height: number;
 
       try {
-        // Auto-orient pixels before encoding to static WebP, stripping EXIF/GPS/XMP.
-        const displayOut = await sharp(rawBuf, { animated: false })
-          .rotate()
+        // Auto-orient pixels once with a 40MP limit before encoding to static WebP, stripping EXIF/GPS/XMP.
+        const base = sharp(rawBuf, {
+          animated: false,
+          limitInputPixels: 40_000_000,
+        }).rotate();
+
+        const displayOut = await base
+          .clone()
           .resize({
             width: 1400,
             height: 1400,
@@ -281,8 +286,8 @@ export default async function handler(
         width = displayOut.info.width;
         height = displayOut.info.height;
 
-        thumbBuf = await sharp(rawBuf, { animated: false })
-          .rotate()
+        thumbBuf = await base
+          .clone()
           .resize({
             width: 640,
             height: 640,
@@ -340,7 +345,7 @@ export default async function handler(
               excludeMediaId: media.id,
             });
 
-            const cacheControl = "public, max-age=31536000, immutable";
+            const cacheControl = "public, max-age=300, must-revalidate";
             const displayUrl = await storage.putPublicObject(
               displayKey,
               displayBuf,

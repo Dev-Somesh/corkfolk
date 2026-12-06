@@ -103,6 +103,17 @@ export class S3StorageAdapter implements StorageAdapter {
       throw err;
     }
 
+    if (
+      typeof response.ContentLength === "number" &&
+      response.ContentLength > MAX_OBJECT_DOWNLOAD_BYTES
+    ) {
+      throw new ApiError(
+        413,
+        "PAYLOAD_TOO_LARGE",
+        "Uploaded object exceeds the 5 MB limit."
+      );
+    }
+
     const body = response.Body;
     if (!body) {
       throw new ApiError(404, "NOT_FOUND", "Uploaded media object is empty.");

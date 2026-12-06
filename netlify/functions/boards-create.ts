@@ -1,8 +1,15 @@
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import { withRequestAuth } from "./_lib/auth";
-import { errorResponse, json, parseJson, requireMethod } from "./_lib/http";
+import {
+  errorResponse,
+  getClientIp,
+  json,
+  parseJson,
+  requireMethod,
+} from "./_lib/http";
 import { assertBoardCreationQuota } from "./_lib/quotas";
+import { verifyTurnstile } from "./_lib/turnstile";
 
 export const config: Config = {
   path: "/api/boards",
@@ -192,6 +199,7 @@ const createBoardSchema = z
       .nullable()
       .optional(),
     roles: z.array(roleInputSchema).min(1).max(12).optional(),
+    turnstileToken: z.string().trim().max(4096).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.roles) {
@@ -244,6 +252,7 @@ export default async function handler(
   try {
     requireMethod(req, ["POST"]);
     const body = await parseJson(req, createBoardSchema);
+    await verifyTurnstile(body.turnstileToken, getClientIp(req));
 
     const created = await withRequestAuth(
       req,

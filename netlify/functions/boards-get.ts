@@ -279,7 +279,7 @@ export default async function handler(
           storyNoun: board.story_noun,
           template: board.template_key,
           visibility: board.visibility,
-          allowIndexing: Boolean(board.allow_indexing),
+          allowIndexing: board.visibility === "public" && Boolean(board.allow_indexing),
           mapActiveLabel: board.map_active_label,
           mapInactiveLabel: board.map_inactive_label,
           roles,

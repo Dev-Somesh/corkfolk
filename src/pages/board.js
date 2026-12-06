@@ -1239,7 +1239,7 @@ function updateLiveNavigationAndMeta() {
     document.getElementById("boardTitleText").textContent = board.title || "Board";
     document.title = (board.title || "Corkfolk Board") + " - Corkfolk";
 
-    if (board.allowIndexing === true) {
+    if (board.visibility === "public" && board.allowIndexing === true) {
       const robots = document.querySelector('meta[name="robots"]');
       if (robots) robots.remove();
     }

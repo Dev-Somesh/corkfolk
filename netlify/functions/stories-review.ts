@@ -9,6 +9,7 @@ import {
   parseJson,
   requireMethod,
 } from "./_lib/http";
+import { getStorageAdapter } from "./_lib/storage";
 
 export const config: Config = {
   path: "/api/stories/:id/review",
@@ -144,6 +145,7 @@ export default async function handler(
     }
 
     const body = await parseJson(req, reviewSchema);
+    let replacedMediaKeys: string[] = [];
 
     const updated = await withRequestAuth(
       req,
@@ -293,6 +295,50 @@ export default async function handler(
         );
         const story = updateRes.rows[0];
 
+        if (
+          updates.mediaId !== undefined &&
+          existing.media_id &&
+          updates.mediaId !== existing.media_id
+        ) {
+          const oldMediaRes = await db.query<{
+            id: string;
+            status: string;
+            processed_bytes: number | string | null;
+            raw_key: string | null;
+            display_key: string | null;
+            thumb_key: string | null;
+          }>(
+            `SELECT id, status, processed_bytes, raw_key, display_key, thumb_key
+             FROM public.story_media
+             WHERE id = $1 AND board_id = $2
+             FOR UPDATE`,
+            [existing.media_id, existing.board_id]
+          );
+          const oldMedia = oldMediaRes.rows[0];
+          if (oldMedia && oldMedia.status !== "deleted") {
+            await db.query(
+              `UPDATE public.story_media
+               SET status = 'deleted'
+               WHERE id = $1`,
+              [oldMedia.id]
+            );
+            if (oldMedia.status === "ready") {
+              await db.query(
+                `UPDATE public.boards
+                 SET media_count = GREATEST(0, media_count - 1),
+                     storage_bytes_used = GREATEST(0, storage_bytes_used - $2)
+                 WHERE id = $1`,
+                [existing.board_id, Number(oldMedia.processed_bytes ?? 0)]
+              );
+            }
+            replacedMediaKeys = [
+              oldMedia.raw_key,
+              oldMedia.display_key,
+              oldMedia.thumb_key,
+            ].filter((k): k is string => Boolean(k));
+          }
+        }
+
         await db.query(
           `INSERT INTO public.audit_log (board_id, actor_id, action, target_id, meta)
            VALUES ($1, $2, $3, $4, $5::jsonb)`,
@@ -339,6 +385,17 @@ export default async function handler(
         };
       }
     );
+
+    if (replacedMediaKeys.length > 0) {
+      await getStorageAdapter()
+        .deleteObjects(replacedMediaKeys)
+        .catch((err) => {
+          console.error(
+            `[stories-review] Failed to purge replaced media for story ${storyId}:`,
+            err
+          );
+        });
+    }
 
     return json({ story: updated }, 200);
   } catch (err) {

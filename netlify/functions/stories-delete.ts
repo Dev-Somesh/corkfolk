@@ -143,7 +143,26 @@ export default async function handler(
     );
 
     if (keysToPurge.length > 0) {
-      await getStorageAdapter().deleteObjects(keysToPurge);
+      const storage = getStorageAdapter();
+      let lastErr: unknown;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          await storage.deleteObjects(keysToPurge);
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (attempt < 3) {
+            await new Promise((r) => setTimeout(r, attempt * 150));
+          }
+        }
+      }
+      if (lastErr) {
+        console.error(
+          `[stories-delete] Failed to purge S3 objects for story ${storyId} after 3 attempts:`,
+          lastErr
+        );
+      }
     }
 
     return json({ ok: true, deletedStoryId: storyId }, 200);

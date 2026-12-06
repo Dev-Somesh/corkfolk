@@ -21,6 +21,8 @@ import {
 } from "../netlify/functions/_lib/turnstile";
 import { setDbPoolForTests, type DbClient } from "../netlify/functions/_lib/db";
 import type { Context } from "@netlify/functions";
+import { runCleanupMedia } from "../netlify/functions/cleanup-media";
+import boardsGetHandler from "../netlify/functions/boards-get";
 import membersHandler from "../netlify/functions/members";
 
 function makeContext(): Context {
@@ -338,4 +340,107 @@ describe("Must-Fix security controls", () => {
     },
     30_000
   );
+
+  it("never exposes allowIndexing=true for unlisted boards in boards-get.ts", async () => {
+    setDbPoolForTests({
+      connect: async (): Promise<DbClient & { release(): void }> => ({
+        release() {},
+        async query(sql: string) {
+          if (sql.includes("FROM public.boards")) {
+            return {
+              rows: [
+                {
+                  id: "20000000-0000-4000-8000-000000000001",
+                  slug: "unlisted-board",
+                  title: "Unlisted Board",
+                  tagline: "Private link",
+                  story_noun: "story",
+                  template_key: "community",
+                  visibility: "unlisted",
+                  status: "active",
+                  allow_indexing: true,
+                  map_active_label: "Has stories",
+                  map_inactive_label: "No stories",
+                  created_by: "owner-1",
+                },
+              ],
+              rowCount: 1,
+            };
+          }
+          return { rows: [], rowCount: 0 };
+        },
+      }),
+    });
+
+    const res = await boardsGetHandler(
+      new Request("https://corkfolk.test/api/boards/unlisted-board"),
+      makeContext()
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { board: { visibility: string; allowIndexing: boolean } };
+    expect(body.board.visibility).toBe("unlisted");
+    expect(body.board.allowIndexing).toBe(false);
+  });
+
+  it("cleanup-media purges both stale pending and unattached ready media (>24h)", async () => {
+    const deletedKeys: string[] = [];
+    const executedSql: string[] = [];
+    const mockDb: DbClient = {
+      async query(sql: string) {
+        executedSql.push(sql);
+        if (sql.includes("FROM public.story_media")) {
+          return {
+            rows: [
+              {
+                id: "m-pending",
+                board_id: "b-1",
+                status: "pending",
+                processed_bytes: null,
+                raw_key: "raw/b-1/m-pending",
+                display_key: null,
+                thumb_key: null,
+              },
+              {
+                id: "m-orphan-ready",
+                board_id: "b-1",
+                status: "ready",
+                processed_bytes: 12345,
+                raw_key: null,
+                display_key: "public/b-1/m-orphan-ready/display.webp",
+                thumb_key: "public/b-1/m-orphan-ready/thumb.webp",
+              },
+            ] as any,
+            rowCount: 2,
+          };
+        }
+        if (sql.includes("UPDATE public.story_media")) {
+          return { rows: [{ id: "m-pending" }, { id: "m-orphan-ready" }] as any, rowCount: 2 };
+        }
+        return { rows: [], rowCount: 1 };
+      },
+    };
+
+    const result = await runCleanupMedia(mockDb, {
+      async createSignedUploadUrl() {
+        return { url: "", expiresAt: "" };
+      },
+      async getObjectBuffer() {
+        return Buffer.alloc(0);
+      },
+      async putPublicObject() {
+        return "";
+      },
+      async deleteObjects(keys) {
+        deletedKeys.push(...keys);
+      },
+    });
+
+    expect(result.cleaned).toBe(2);
+    expect(deletedKeys).toEqual([
+      "raw/b-1/m-pending",
+      "public/b-1/m-orphan-ready/display.webp",
+      "public/b-1/m-orphan-ready/thumb.webp",
+    ]);
+    expect(executedSql.some((q) => q.includes("UPDATE public.boards"))).toBe(true);
+  });
 });

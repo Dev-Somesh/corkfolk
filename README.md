@@ -28,7 +28,7 @@ npm run build      # static output in dist/
 npm run preview    # serve dist/
 ```
 
-The pages also open straight from disk (`file://`). D3 and topojson-client are bundled in
+The source-tree demo pages (`board.html`, `map.html`) also open straight from disk (`file://`); `dist/` from `npm run build` is for HTTP/Netlify hosting. D3 and topojson-client are bundled in
 `public/vendor/` (refresh with `npm run vendor`); only Google Fonts, the demo photos, and
 cookieless visit counts (GoatCounter) use the network.
 
