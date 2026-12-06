@@ -41,14 +41,14 @@ At the top of `stories.js`:
 
 ```js
 const BOARD = {
-  template: "school",
-  ...BOARD_TEMPLATES.school,          // swap for community, team, family or event
+  template: "showcase",
+  ...BOARD_TEMPLATES.showcase,        // swap for community, team, family, event or investigation
   mapActiveLabel: "Has stories",
   mapInactiveLabel: "No stories yet"
 };
 ```
 
-`BOARD_TEMPLATES` has ready-made sets: **school**, **community**, **team**, **family** and
+`BOARD_TEMPLATES` has ready-made sets: **community**, **team**, **family**, **investigation** and
 **event**. Each set provides:
 
 | Setting | What it changes |
@@ -113,8 +113,8 @@ so the layout can be reviewed. **Replace these before anyone outside sees the bo
 Country keys must match the Map's country names, for example `"United States of America"`,
 not `"USA"`. Each place also needs a `region` (used by the region filters) and an `iso` code.
 
-The demo places also carry school-style numbers (`schools`, `educators`, `impact`, `programs`).
-Nothing on the pages shows them, so you can leave them out for your own board.
+The demo board uses the `showcase` role set (Family, Team, Event, Investigation) so its invented
+stories can cover several kinds of group. Your own board would normally use one template.
 
 ---
 
@@ -193,7 +193,7 @@ Stories are about real people. Nothing goes live without their agreement.
 - [ ] Written permission to share the story, name and photo
 - [ ] For anyone under 18, a parent or guardian has agreed as well
 - [ ] The name is shown the way the person asked (first name and initial is common)
-- [ ] No details they would want kept private (home address, workplace, school, and so on)
+- [ ] No details they would want kept private (home address, workplace, and so on)
 - [ ] The photo is respectful and shows them as they'd want to be seen
 - [ ] The quote is accurate and they've read the final wording
 - [ ] Videos have captions; photos have a descriptive `cap`

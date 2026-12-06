@@ -1,6 +1,6 @@
 // Corkfolk story data. Both board.html and map.html load this one file.
 //
-// EVERYTHING HERE IS DEMO CONTENT: the people, quotes, places and numbers are made up
+// EVERYTHING HERE IS DEMO CONTENT: the people, quotes and places are made up
 // to show the layout. Replace with real, consented stories before anyone outside sees it.
 // Demo stock photos come from Pexels.
 // Pexels hotlinks reliably from static pages, file:// previews, and Netlify deploys.
@@ -9,41 +9,75 @@ const PX = id =>
   `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=640&h=360&fit=crop`;
 
 const SAMPLE = {
-  educatorClass:      PX(8617539),  // teacher with students at desks
-  educatorReading:    PX(8613062),  // teacher reading with children
-  educatorWithKids:   PX(8422987),  // educator among students in class
-  educatorTeaching:   PX(8613310),  // teacher at front of classroom
-  classroomAfrica:    PX(7688336),  // classroom in global south setting
-  classroomLesson:    PX(8613089),  // lesson in progress
-  kidsClassroom:      PX(8199572),  // children engaged in class activity
-  studentsDesks:      PX(5542943),  // students at desks
-  studentsGroup:      PX(8088427),  // group of students together
-  studentLearning:    PX(366139),   // child learning in classroom
-  studentPortrait:    PX(6740804),  // student portrait in school
-  studentWriting:     PX(590086),   // student writing at desk
-  happyStudents:      PX(301926),  // smiling students in class
-  childrenPlaying:    PX(4145352),  // children playing together
-  playground:         PX(5212342),  // playground / outdoor school area
-  playgroundActivity: PX(1128317),  // kids active outdoors
-  kidsSoccer:         PX(1267694),  // children playing football
-  youngChild:         PX(256520)    // young child at school
+  // Investigations and research
+  stringFinger:     PX(8369523),  // finger tracing red string on a corkboard
+  stringMap:        PX(8369515),  // map with red threads and pinned photos
+  evidenceBoard:    PX(8369512),  // corkboard of photos, maps and string
+  magnifyMap:       PX(14436283), // magnifying glass and notebook on an old map
+  magnifyPhoto:     PX(12859446), // magnifying glass over an old harbour postcard
+  oldMap:           PX(7412095),  // magnifying glass on an old map
+  magnifyIndex:     PX(4494642),  // magnifying glass over a book index
+  // Events
+  weddingDance:     PX(28588868), // bride dancing with guests
+  weddingToast:     PX(6119578),  // toasts under string lights
+  weddingParty:     PX(5005252),  // friends celebrating at night
+  partyLights:      PX(15964967), // outdoor party under string lights
+  // Teams and work
+  mentorMeeting:    PX(3931447),  // older colleague leaning over a meeting table
+  teamListening:    PX(8518623),  // colleagues listening in a meeting
+  teamTable:        PX(5945809),  // diverse team around a table with coffee
+  officeDesks:      PX(7792859),  // colleagues at office desks
+  remoteSofa:       PX(4050290),  // working on a laptop by the sofa
+  remoteDesk:       PX(6517081),  // working from a home office
+  remoteSmile:      PX(3915870),  // smiling at a laptop at home
+  // Families
+  bakingGrandkids:  PX(8064882),  // grandmother baking with grandchildren
+  grandmaKitchen:   PX(11368609), // girl and grandmother in the kitchen
+  mixingBatter:     PX(8064897),  // grandmother and grandson mixing batter
+  picnicPark:       PX(7669130),  // family picnic in a park
+  picnicBasket:     PX(8914053),  // family picnic with a basket
+  familyMeadow:     PX(19510840), // family hugging in a meadow
+  picnicField:      PX(9207492),  // family picnic on a big field
+  motherSon:        PX(4145352),  // mother and son together
+  dadInPark:        PX(1128317),  // dad playing with his child in a park
+  // Communities
+  streetCleanup:    PX(6647007),  // volunteers cleaning a street
+  treePlanting:     PX(5487075),  // volunteers planting trees on a hillside
+  streetSweep:      PX(6647014),  // volunteers sweeping a street
+  marketStall:      PX(16817337), // smiling woman at a market stall
+  nightMarket:      PX(19738479), // young woman at a night market stall
+  friendsCafe:      PX(1267694),  // friends chatting outside a cafe
+  festivalCrowd:    PX(32072177), // crowd at an outdoor festival
+  festivalFlags:    PX(2905996)   // colourful festival crowd with flags
 };
 
 // ── Board settings ────────────────────────────────────────────────────────────
 // Everything a group might want to call differently lives here, so the Board and the
-// Map never hard-code words like "educator" or "student".
+// Map never hard-code role words.
 //
 //   roles   who the stories come from. Each story's `role` must match one of the ids.
 //           tone 0-3 picks the badge colour; icon shows on the Pin-a-story form.
 //   pick a ready-made set from BOARD_TEMPLATES, or write your own list.
 const BOARD_TEMPLATES = {
-  school: {
-    label: "School (demo)",
-    tagline: "voices pinned from classrooms around the world",
-    storyNoun: "classroom story",
+  showcase: {
+    label: "Mixed demo",
+    tagline: "stories from families, teams, events and investigations",
+    storyNoun: "story",
     roles: [
-      { id:"educator", label:"Educator", plural:"Educators", formLabel:"Educator / Teacher", icon:"📖", tone:0 },
-      { id:"student",  label:"Student",  plural:"Students",  icon:"🧑", tone:1 }
+      { id:"family",        label:"Family",        plural:"Families",       icon:"🏡", tone:3 },
+      { id:"team",          label:"Team",          plural:"Teams",          icon:"💼", tone:1 },
+      { id:"event",         label:"Event",         plural:"Events",         icon:"🎉", tone:2 },
+      { id:"investigation", label:"Investigation", plural:"Investigations", icon:"🔍", tone:0 }
+    ]
+  },
+  investigation: {
+    label: "Investigation / Research",
+    tagline: "every clue, pinned where it was found",
+    storyNoun: "clue",
+    roles: [
+      { id:"researcher",  label:"Researcher",  plural:"Researchers",  icon:"🔍", tone:0 },
+      { id:"source",      label:"Source",      plural:"Sources",      icon:"🗂️", tone:1 },
+      { id:"contributor", label:"Contributor", plural:"Contributors", icon:"✍️", tone:2 }
     ]
   },
   community: {
@@ -88,10 +122,11 @@ const BOARD_TEMPLATES = {
   }
 };
 
-// The demo data below is school-themed, so the demo board uses the "school" set.
+// The demo board mixes families, teams, events and investigations to show the range.
+// A real board would pick one template above, or its own roles.
 const BOARD = {
-  template: "school",
-  ...BOARD_TEMPLATES.school,
+  template: "showcase",
+  ...BOARD_TEMPLATES.showcase,
   mapActiveLabel: "Has stories",
   mapInactiveLabel: "No stories yet"
 };
@@ -102,202 +137,187 @@ function safeRoleId(id){ return roleOf(id).id; }
 function roleTone(id){ return "tone-" + (Number(roleOf(id).tone)||0) % 4; }
 
 const PROGRAM = {
-  "United States of America":{iso:"840",region:"Americas",since:2016,schools:142,educators:5100,students:180000,
-    impact:{wellbeing:82,attendance:64,teacherRetention:71},programs:["Mindful Classrooms","Educator Well-being","Student Voice"],
+  "United States of America":{iso:"840",region:"Americas",
     stories:[
-      {q:"The curriculum changed how our whole school handles conflict.",by:"Maria S., Principal, Ohio",role:"educator",
-       img:SAMPLE.educatorWithKids, cap:"An educator with students in the classroom",
-       text:"Before the program, disagreements ended in the office. Now our fifth-graders run their own restorative circles. Suspensions are down 40% this year.",
-       full:"Before the program, every disagreement seemed to end in my office. Teachers were exhausted from mediating, and students didn't feel heard. We piloted Mindful Classrooms in two grade levels first. Within six months, fifth-graders were running restorative circles on their own. Suspensions dropped 40% year over year, and staff surveys show educators feel more equipped — and less alone — when hard moments arise."},
-      {q:"I used to feel like a volcano. Now I know how to breathe first.",by:"Jayden, age 11, Texas",role:"student",
-       img:SAMPLE.studentLearning, cap:"Students during a classroom activity",
-       text:"When I get really mad I do the four-corner breathing my teacher taught us. My little brother uses it too now.",
-       full:"I used to get sent out of class a lot because I'd blow up before I could explain what was wrong. My teacher taught us four-corner breathing and a feelings check-in every morning. Now when I'm mad I pause, breathe, and write down what happened. My little brother started copying me at home. School feels safer because people listen before they yell."},
-      {q:"Parents notice the difference at home too.",by:"Denise R., Parent & PTA lead, Atlanta",role:"educator",
-       text:"Kids are naming emotions at the dinner table. That never happened before.",
-       full:"Our PTA was skeptical at first — another program, another binder. But within a semester, parents started reporting the same language at home: 'I need a reset,' 'I'm in the red zone.' Teachers finally have a shared vocabulary with families. Attendance at parent nights went up because people see real change, not just posters on a wall."}
+      {q:"The new hire rewrote our onboarding guide.",by:"Dana K., Engineering lead, Columbus",role:"team",
+       img:SAMPLE.teamTable, cap:"The team around the table on a Friday",
+       text:"She found every gap in her first two weeks, then fixed them.",
+       full:"Our onboarding doc was eight years old and nobody read it. Our newest engineer kept a list of every question she had to ask in her first two weeks, then turned the list into a new guide. The next three hires were shipping code in their first week. Now every new person adds one thing they wish they'd known."},
+      {q:"We traced Great-Grandma's ship to one line in a 1911 log.",by:"Marcus T., Boston",role:"investigation",
+       img:SAMPLE.magnifyPhoto, cap:"Marcus's research desk, old harbour postcard under the glass",
+       text:"Six months of archives, one handwritten entry.",
+       full:"All we had was a family story about a ship called the Aurora and a photo of a harbour. My cousins and I split the archives between us and pinned every lead to a board in my garage. In March my aunt found one line in a 1911 passenger log: Greta, age 19, from Bergen. We all cried on a video call."},
+      {q:"Grandpa taught all nine of us to fish at this lake.",by:"Ruth B., Duluth",role:"family",
+       img:SAMPLE.picnicField, cap:"The whole family at the lake, summer reunion",
+       text:"Every summer reunion ends at the same dock.",
+       full:"Grandpa took each grandkid out on the dock the summer they turned six. He's ninety now and can't walk down to the water, so this year the nine of us carried his chair to the end of the dock. Our kids caught nothing. He said it was the best day of fishing he'd had in years."}
     ]},
-  "Canada":{iso:"124",region:"Americas",since:2018,schools:28,educators:720,students:24000,
-    impact:{wellbeing:76,attendance:58,teacherRetention:69},programs:["Mindful Classrooms","Student Voice"],
+  "Canada":{iso:"124",region:"Americas",
     stories:[
-      {q:"Students finally have language for what they feel.",by:"Amira K., Teacher, Toronto",role:"educator",
-       img:SAMPLE.classroomLesson, cap:"An educator teaching a classroom lesson",
-       text:"We went from 'I'm fine' to honest check-ins in under a month.",
-       full:"In a class of 28, almost everyone used to answer 'I'm fine' during morning meetings. We introduced a simple mood meter and paired it with student voice circles once a week. Students began naming anxiety before tests, loneliness at recess, pride after group work. Referrals didn't disappear overnight, but the quality of conversations changed completely — we intervene earlier now."},
-      {q:"I spoke at our school assembly about worry.",by:"Leo, age 13, Vancouver",role:"student",
-       img:SAMPLE.studentWriting, cap:"A student working in class",
-       text:"I told everyone that feeling nervous is normal. A lot of kids came up to me after.",
-       full:"I always thought I was the only one who got nervous before presentations. Our teacher asked if anyone wanted to share how they handle worry. I volunteered and talked about journaling and walking outside at lunch. After assembly, kids I barely knew said they felt the same way. It made the school feel smaller in a good way."}
+      {q:"Our block's tool library has lent out 300 tools.",by:"Amira K., Toronto",role:"event",
+       img:SAMPLE.streetCleanup, cap:"Neighbours on the block's spring clean-up day",
+       text:"Nobody on our street needs to own a ladder anymore.",
+       full:"It started with a shared shed and a sign-up sheet taped to the door. Neighbours donated drills, ladders and a pressure washer nobody used more than twice a year. Three years later we've lent out more than 300 tools, and the spring clean-up day is the busiest party on the street."},
+      {q:"Who built the bench by the lake? Forty neighbours helped find out.",by:"Claire D., Kingston",role:"investigation",
+       img:SAMPLE.stringMap, cap:"Our map of clues about the lakeside bench",
+       text:"A brass plate with two initials started the whole thing.",
+       full:"The bench had a tiny plate: 'For M., who loved this view. R.' I posted a photo in the neighbourhood group and forty people joined the hunt. Someone checked old council minutes, someone else knew a retired carpenter. It turned out R. was a man who built it for his wife in 1987. His grandson came to see it last month."}
     ]},
-  "Mexico":{iso:"484",region:"Americas",since:2020,schools:17,educators:410,students:28500,
-    impact:{wellbeing:73,attendance:60,teacherRetention:62},programs:["Mindful Classrooms","Rural Outreach"],
+  "Mexico":{iso:"484",region:"Americas",
     stories:[
-      {q:"Rural schools finally have the same tools as the city.",by:"Carlos M., Coordinator, Oaxaca",role:"educator",
-       img:SAMPLE.classroomAfrica, cap:"An educator with students in a rural classroom",
-       text:"Distance used to mean isolation. Now our facilitators connect weekly.",
-       full:"Our rural cohorts used to receive materials once a year and then figure it out alone. We built a lightweight facilitator network with weekly virtual check-ins and peer observation visits. Teachers swap lesson adaptations for multigrade classrooms, and student well-being data is tracked consistently for the first time across the region."},
-      {q:"I help my classmates when they feel sad.",by:"Sofía, age 10, Guadalajara",role:"student",
-       img:SAMPLE.childrenPlaying, cap:"Children playing together at school",
-       text:"We have a peace corner in our classroom. I sit with friends there.",
-       full:"When someone is crying we don't laugh anymore. We walk them to the peace corner, get water, and ask if they want to talk or just breathe. I like being a helper. My teacher says I'm a 'calm leader,' which makes me proud."}
+      {q:"Abuela's mole recipe now lives on four phones.",by:"Sofía R., Guadalajara",role:"family",
+       img:SAMPLE.grandmaKitchen, cap:"Sofía and her grandmother in the kitchen",
+       text:"We filmed her cooking it so nobody has to guess the amounts again.",
+       full:"Abuela never wrote the recipe down. Every year someone got it slightly wrong. Last Christmas I filmed her making it start to finish while she argued with my mother about the chillies. Now the video is on all four of our phones, with her jokes left in."},
+      {q:"Our quinceañera had guests from five countries.",by:"Valeria G., Puebla",role:"event",
+       img:SAMPLE.weddingToast, cap:"Toasts under the lights at the party",
+       text:"My cousins flew in from Madrid, Chicago, Bogotá and Lima.",
+       full:"Half my family lives abroad, so we planned the party a year ahead. My abuelo made a speech in three languages, badly, and everyone loved it. At midnight we pinned a map to the wall and every guest put a sticker on where they'd travelled from."}
     ]},
-  "Brazil":{iso:"076",region:"Americas",since:2021,schools:13,educators:340,students:22000,
-    impact:{wellbeing:71,attendance:57,teacherRetention:58},programs:["Educator Well-being","Student Voice"],
+  "Brazil":{iso:"076",region:"Americas",
     stories:[
-      {q:"Teacher burnout was our hidden crisis.",by:"Fernanda L., School lead, São Paulo",role:"educator",
-       img:SAMPLE.educatorTeaching, cap:"An educator in a partner school classroom",
-       text:"We started with staff well-being before pushing another student initiative.",
-       full:"We had tried student programs before, but exhausted teachers couldn't sustain them. Educator Well-being sessions gave staff protected time, peer coaching, and clear boundaries around workload. Only then did classroom practices stick. Retention improved and classroom climate scores followed six months later."}
+      {q:"Samba practice turned strangers into neighbours.",by:"Fernanda L., Rio de Janeiro",role:"event",
+       img:SAMPLE.festivalCrowd, cap:"Carnival rehearsal night in the neighbourhood",
+       text:"Tuesday rehearsals are open to anyone with two feet.",
+       full:"When I moved here I didn't know anyone in the building. Then someone invited me to the bloco's Tuesday rehearsal. I can't dance, and nobody cared. Two years later I help sew costumes, and the people I see at rehearsal are the people who water my plants when I travel."},
+      {q:"Three weeks hunting one bug. The clues went up on the wall.",by:"Beatriz S., QA lead, São Paulo",role:"investigation",
+       img:SAMPLE.stringFinger, cap:"Red string connecting the bug reports",
+       text:"Every report, log and hunch got a pin and a piece of string.",
+       full:"Payments failed for one customer in a thousand, and nobody could reproduce it. So we did it the old way: printed every report, pinned them to the wall and connected them with string. On day nineteen the pattern jumped out. It only happened when a phone's clock was set to a different time zone. The whole team signed the wall."}
     ]},
-  "India":{iso:"356",region:"Asia",since:2019,schools:64,educators:2300,students:95000,
-    impact:{wellbeing:79,attendance:73,teacherRetention:66},programs:["Mindful Classrooms","Rural Outreach","Educator Well-being"],
+  "India":{iso:"356",region:"Asia",
     stories:[
-      {q:"Attendance rose sharply after daily check-ins.",by:"Priya N., Head teacher, Pune",role:"educator",
-       img:SAMPLE.kidsClassroom, cap:"Children in a classroom morning activity",
-       text:"We started every morning with a two-minute check-in. Within a term, the children who used to skip class were the ones leading it.",
-       full:"Chronic absenteeism was tied to shame — students fell behind and stopped coming. A two-minute morning check-in lowered the stakes: name your mood, set one intention. Within one term, several previously disengaged students volunteered to lead the ritual. Attendance climbed and so did participation in afternoon clubs."},
-      {q:"Now I tell my teacher when I feel worried.",by:"Ananya, age 10, Delhi",role:"student",
-       img:SAMPLE.studentPortrait, cap:"A student in a partner school classroom",
-       text:"Before, I kept everything inside. Now I raise my hand.",
-       full:"I used to get stomach aches and wouldn't say why. We learned that worry can live in your body. Now I put a card on my desk — green, yellow, or red — and my teacher checks in privately. I don't miss as much school because someone notices early."},
-      {q:"Our village school finally feels connected.",by:"Ravi S., Facilitator, Rajasthan",role:"educator",
-       text:"Rural outreach brought mentors who understand our context.",
-       full:"Urban training models rarely fit our classrooms — different languages, multigrade rooms, seasonal migration. The Rural Outreach track paired us with mentors who adapted tools instead of copying them. Parents trust the program because facilitators visit homes and listen before prescribing solutions."}
+      {q:"Our Pune office rings a bell for every first commit.",by:"Priya N., Team lead, Pune",role:"team",
+       img:SAMPLE.teamListening, cap:"The team during Monday planning",
+       text:"It sounds silly. Everyone remembers their bell.",
+       full:"When someone pushes their first piece of code to production, we ring an old brass bell from my grandmother's house. The whole floor stops and claps. New joiners tell us it's the moment they felt like they belonged. We've rung it 140 times."},
+      {q:"Diwali at Nani's: all 23 of us, one small flat.",by:"Ananya, Delhi",role:"family",
+       img:SAMPLE.bakingGrandkids, cap:"Making sweets with Nani before Diwali",
+       text:"We sleep on the floor and nobody complains.",
+       full:"Every Diwali the whole family squeezes into Nani's two-room flat. The cousins make sweets with her the day before, and she pretends not to see us eating half of them. This year my baby cousin lit her first diya. Nani cried, and then made us all do it again for the photo."},
+      {q:"My sister's wedding: 600 guests, one dance floor.",by:"Ravi S., Jaipur",role:"event",
+       img:SAMPLE.weddingDance, cap:"The dance floor at the sangeet",
+       text:"Three days of food, music and relatives I'd never met.",
+       full:"My sister's wedding was three days long. On the sangeet night, both families had a dance-off that went on until 2 a.m. My grandmother won. I've never seen 600 people that happy in one place."}
     ]},
-  "Indonesia":{iso:"360",region:"Asia",since:2021,schools:19,educators:480,students:31000,
-    impact:{wellbeing:74,attendance:61,teacherRetention:63},programs:["Mindful Classrooms"],
+  "Indonesia":{iso:"360",region:"Asia",
     stories:[
-      {q:"Our teachers feel supported for the first time.",by:"Dewi A., Coordinator, Jakarta",role:"educator",
-       img:SAMPLE.studentsGroup, cap:"Students and educators learning together",
-       text:"Peer learning circles changed staff culture in one semester.",
-       full:"Teachers were isolated in their own classrooms, comparing themselves silently on social media. Monthly peer circles — structured, confidential, practical — normalized struggle and shared wins. Sick days dropped, collaboration increased, and students noticed calmer adults in the building."},
-      {q:"We made a calm-down playlist for our class.",by:"Bima, age 12, Surabaya",role:"student",
-       img:SAMPLE.happyStudents, cap:"Students in a partner school classroom",
-       text:"Everyone added one song that helps them feel steady.",
-       full:"Our class made a playlist together — gamelan, pop, even one teacher's acoustic track. When the room gets loud, we play it for two minutes and reset. It sounds small, but it gave us ownership over our environment instead of just being told to be quiet."}
+      {q:"Night market Thursdays keep our kampung close.",by:"Dewi A., Jakarta",role:"event",
+       img:SAMPLE.nightMarket, cap:"A stall at the Thursday night market",
+       text:"Everyone sells something, even if it's just their auntie's sambal.",
+       full:"Our kampung started a small Thursday market in the alley so families could earn a little extra. Now it's where everyone catches up. The old men play chess at the end of the row, kids run between the stalls, and my neighbour's sambal sells out by eight."},
+      {q:"We mapped every old shophouse on our street before they disappear.",by:"Rina P., Surabaya",role:"investigation",
+       img:SAMPLE.magnifyMap, cap:"Our street map and notes, spread across the table",
+       text:"Each building got a pin, a photo and an owner's story.",
+       full:"Old shophouses on our street were being knocked down one by one. A few of us started photographing each one and asking the owners who built it. The map now has 62 pins and stories going back to the 1920s. The city heritage office asked for a copy."}
     ]},
-  "Philippines":{iso:"608",region:"Asia",since:2022,schools:15,educators:390,students:26500,
-    impact:{wellbeing:75,attendance:63,teacherRetention:61},programs:["Mindful Classrooms","Rural Outreach"],
+  "Philippines":{iso:"608",region:"Asia",
     stories:[
-      {q:"After the typhoon, school became our anchor again.",by:"Elena V., Principal, Cebu",role:"educator",
-       img:SAMPLE.educatorClass, cap:"An educator leading students in class",
-       text:"Routines for well-being helped students process trauma without forcing them to talk.",
-       full:"When classes resumed after the storm, many students were grieving losses we couldn't fix with worksheets. Predictable morning rituals — breathing, gratitude, optional sharing — gave children agency. Counselors reported fewer crisis escalations because teachers had language and structure before problems peaked."}
+      {q:"After the typhoon, the barangay fiesta came back.",by:"Elena V., Cebu",role:"event",
+       img:SAMPLE.streetSweep, cap:"Neighbours clearing the street after the storm",
+       text:"No one waited to be asked.",
+       full:"The morning after the storm, people were out with brooms before the rain stopped. The basketball court became a kitchen, and families who still had roofs took in those who didn't. It took months to rebuild. When the fiesta came back the next summer, the whole street danced until morning. I've never felt prouder of where I live."}
     ]},
-  "Saudi Arabia":{iso:"682",region:"Asia",since:2022,schools:11,educators:260,students:14000,
-    impact:{wellbeing:70,attendance:55,teacherRetention:60},programs:["Educator Well-being"],
+  "Saudi Arabia":{iso:"682",region:"Asia",
     stories:[
-      {q:"Well-being is now part of every morning.",by:"Noura H., Educator, Riyadh",role:"educator",
-       img:SAMPLE.classroomLesson, cap:"An educator with students in class",
-       text:"Five minutes of intentional calm changed the tone of the whole day.",
-       full:"We integrated a five-minute staff-and-student grounding practice at the start of each day. Skeptics worried about lost instructional time, but transitions shortened and disruptions fell. Educators report leaving school less depleted, which was the metric leadership cared about most."}
+      {q:"Remote, but never alone.",by:"Noura H., Product designer, Riyadh",role:"team",
+       img:SAMPLE.remoteSmile, cap:"Noura working from home",
+       text:"Our team keeps a video call open while we work, sound off.",
+       full:"I joined a fully remote team and worried I'd feel isolated. We keep an optional video room open during the day. Nobody talks much, but you can wave, ask a quick question, or just see people working too. It feels like sharing a desk across four countries."}
     ]},
-  "Nepal":{iso:"524",region:"Asia",since:2023,schools:8,educators:175,students:9800,
-    impact:{wellbeing:78,attendance:68,teacherRetention:65},programs:["Rural Outreach","Student Voice"],
+  "Nepal":{iso:"524",region:"Asia",
     stories:[
-      {q:"Students designed our well-being board.",by:"Karma T., Teacher, Kathmandu",role:"educator",
-       img:SAMPLE.kidsClassroom, cap:"Children collaborating in a classroom",
-       text:"When students own the visuals, they use the tools more.",
-       full:"We stopped printing generic posters and ran a student design sprint instead. The well-being board now includes Nepali phrases, local symbols, and grade-level tips written by students. Usage of the calm corner tripled because it finally felt like theirs, not an import."}
+      {q:"We planted 2,000 trees above the village.",by:"Karma T., Pokhara",role:"event",
+       img:SAMPLE.treePlanting, cap:"Planting day on the hillside above the village",
+       text:"The landslide scared us. The planting brought us together.",
+       full:"After the landslide two monsoons ago, the youth club decided to plant the slope above the village. Every family sends one person on planting day. We've put in 2,000 saplings so far, and the older people tell us which trees their grandparents used to grow there."}
     ]},
-  "Kenya":{iso:"404",region:"Africa",since:2019,schools:22,educators:540,students:38000,
-    impact:{wellbeing:81,attendance:70,teacherRetention:64},programs:["Mindful Classrooms","Rural Outreach"],
+  "Kenya":{iso:"404",region:"Africa",
     stories:[
-      {q:"The children lead the breathing exercises now.",by:"Grace W., Teacher, Nairobi",role:"educator",
-       img:SAMPLE.educatorClass, cap:"An educator leading a classroom lesson",
-       text:"I only had to model the morning check-in for two weeks. Now the students remind me if we skip it.",
-       full:"I modeled the morning check-in for two weeks, then handed leadership to student captains. They rotate prompts, watch the clock, and invite quieter classmates in. The ritual became the heartbeat of our classroom — academic risk-taking went up because emotional safety went up first."},
-      {q:"School feels calm now. I like coming here.",by:"Amani, age 9, Kisumu",role:"student",
-       img:SAMPLE.studentsDesks, cap:"Students learning together in class",
-       text:"We start the day sitting quietly and saying how we feel. On sad days my teacher notices and we talk.",
-       full:"Before, I sometimes hid behind the classroom because mornings at home were loud. Now we sit together and say how we feel. On sad days my teacher checks in without embarrassing me in front of everyone. I made two new friends this term because we learned how to repair after arguments."},
-      {q:"Girls stay in school when they feel seen.",by:"Faith O., Counselor, Nakuru",role:"educator",
-       text:"Targeted girl circles reduced early dropouts in our partner schools.",
-       full:"We paired Mindful Classrooms with small girl-led circles addressing safety, confidence, and attendance barriers. Girls who previously left after upper primary began staying through the term. The common thread in interviews: 'An adult listened before punishing me.'"}
+      {q:"My first week, from three time zones away.",by:"Grace W., Software engineer, Nairobi",role:"team",
+       img:SAMPLE.remoteDesk, cap:"Grace's home office in Nairobi",
+       text:"My team in Berlin and Toronto made sure I never felt like the new face on a screen.",
+       full:"I started a new job without meeting anyone in person. My manager scheduled a short call with someone different every day, and each person shared one thing about their city. By Friday I knew about a bakery in Berlin and a hockey team in Toronto, and they'd all heard about Nairobi's traffic."},
+      {q:"Sunday lunch at Shosho's is not optional.",by:"Amani, Kisumu",role:"family",
+       img:SAMPLE.picnicPark, cap:"Sunday lunch outside at Shosho's",
+       text:"Twenty plates, one long table under the mango tree.",
+       full:"Every Sunday my grandmother cooks for whoever turns up, and somehow there's always enough. Cousins come from town, neighbours drop in, and the kids eat first. She says the table is the only place the whole family sits still. I think she's right."},
+      {q:"Our lost-dog map found Simba in nine hours.",by:"Faith O., Nakuru",role:"investigation",
+       img:SAMPLE.oldMap, cap:"The map where neighbours pinned every sighting",
+       text:"Every sighting got a pin. The pins made a line.",
+       full:"Our dog slipped out during a storm. I shared a map and asked neighbours to drop a pin wherever they saw him. By evening the pins made a clear line towards the river. A boda boda rider found him under a market stall, muddy and very pleased with himself."}
     ]},
-  "Uganda":{iso:"800",region:"Africa",since:2020,schools:14,educators:300,students:21000,
-    impact:{wellbeing:77,attendance:66,teacherRetention:61},programs:["Mindful Classrooms"],
+  "Uganda":{iso:"800",region:"Africa",
     stories:[
-      {q:"Calm classrooms, calmer communities.",by:"James O., Head teacher, Kampala",role:"educator",
-       img:SAMPLE.educatorTeaching, cap:"An educator teaching in a classroom",
-       text:"Students brought conflict-resolution language home to their families.",
-       full:"We tracked playground incidents and home visit anecdotes over a year. Students began mediating sibling conflicts and advocating for pauses during family disputes. The program didn't just change lessons — it gave children transferable skills their parents adopted because they worked."},
-      {q:"I don't fight on the field anymore.",by:"Samuel, age 12, Jinja",role:"student",
-       img:SAMPLE.kidsSoccer, cap:"Children playing football at school",
-       text:"We have a hand signal for 'time out' during football.",
-       full:"Football used to end in fights almost every day. Our coach and teacher taught a hand signal for timeout when emotions run high. We walk to the sideline, breathe, and decide if we want to keep playing. Games finish now. I even taught it to my cousins."}
+      {q:"Friday is savings day for the market women.",by:"Ruth N., Kampala",role:"event",
+       img:SAMPLE.marketStall, cap:"Ruth at her stall in the market",
+       text:"Twelve women, one tin box, and no bank fees.",
+       full:"Every Friday, twelve of us put a little money into a shared box, and each week one woman takes the whole pot. My turn paid for a new stall roof. Another woman sent her son to college with hers. We trust each other because we see each other every day."},
+      {q:"The village football final drew three thousand people.",by:"Samuel K., Jinja",role:"event",
+       img:SAMPLE.festivalFlags, cap:"The crowd at the village football final",
+       text:"Two villages, one trophy, and a brass band.",
+       full:"The final between our village and the next one is the biggest day of the year. People climb trees to watch, and the brass band plays every time anyone scores. We lost on penalties. The party afterwards was still ours."}
     ]},
-  "Tanzania":{iso:"834",region:"Africa",since:2021,schools:12,educators:240,students:17000,
-    impact:{wellbeing:75,attendance:62,teacherRetention:59},programs:["Rural Outreach"],
+  "Tanzania":{iso:"834",region:"Africa",
     stories:[
-      {q:"A quiet revolution in how we teach.",by:"Neema J., Educator, Dodoma",role:"educator",
-       img:SAMPLE.educatorReading, cap:"An educator reading with students",
-       text:"We stopped treating well-being as extra — it's how we teach.",
-       full:"Rural Outreach training reframed well-being as instructional design, not an add-on. We embedded reflection into science labs and literacy blocks. Teachers who once saw social-emotional learning as foreign now describe it as 'how we keep children in the room mentally, not just physically.'"},
-      {q:"My teacher asks how I slept.",by:"Zawadi, age 8, Arusha",role:"student",
-       img:SAMPLE.youngChild, cap:"A young student at a partner school",
-       text:"It helps when she knows I'm tired before math.",
-       full:"Some mornings I'm tired because we had guests at home. My teacher asks how we slept and changes the first activity if many of us are low-energy. I don't get in trouble for being slow on those days. I feel respected."}
+      {q:"Bibi told the old stories every power cut.",by:"Neema J., Dodoma",role:"family",
+       img:SAMPLE.familyMeadow, cap:"Neema's family together outside",
+       text:"We used to wish for power cuts.",
+       full:"When the lights went out, my grandmother would gather us on the mat and tell the stories her mother told her. Now she's gone, and my cousins and I are writing them all down before we forget. We're up to forty stories."},
+      {q:"Our clinic team swaps shifts so everyone gets home for Eid.",by:"Hassan M., Nurse, Dar es Salaam",role:"team",
+       img:SAMPLE.officeDesks, cap:"The nursing team between shifts",
+       text:"We plan the holiday rota together, months ahead.",
+       full:"Christian staff cover Eid, Muslim staff cover Christmas, and everyone covers New Year a little. Nobody tells us to do it. It started with two nurses years ago and now it's simply how our ward works."}
     ]},
-  "Rwanda":{iso:"646",region:"Africa",since:2022,schools:10,educators:210,students:14500,
-    impact:{wellbeing:80,attendance:69,teacherRetention:63},programs:["Mindful Classrooms","Student Voice"],
+  "Rwanda":{iso:"646",region:"Africa",
     stories:[
-      {q:"Healing and learning can happen together.",by:"Claudine U., Facilitator, Kigali",role:"educator",
-       img:SAMPLE.educatorWithKids, cap:"An educator with students in school",
-       text:"Structured rituals created safety for hard conversations.",
-       full:"Our context carries historical weight that surfaces in classrooms subtly. Predictable rituals — openings, closings, optional sharing — created enough safety for honest conversations without forcing disclosure. Student voice sessions revealed bullying patterns early, before they became crises."}
+      {q:"Umuganda morning: the whole hill out with rakes.",by:"Claudine U., Kigali",role:"event",
+       img:SAMPLE.streetCleanup, cap:"Community work morning on our street",
+       text:"Once a month, the whole street cleans, fixes and then talks.",
+       full:"On the last Saturday of the month, everyone on our hill comes out to fix the drains, cut the grass and repair whatever needs it. Afterwards we sit together and talk about what the neighbourhood needs. It's the morning I meet the people I'd otherwise just wave at."}
     ]},
-  "Ghana":{iso:"288",region:"Africa",since:2023,schools:7,educators:165,students:11200,
-    impact:{wellbeing:76,attendance:64,teacherRetention:60},programs:["Educator Well-being","Mindful Classrooms"],
+  "Ghana":{iso:"288",region:"Africa",
     stories:[
-      {q:"Teachers asked for support — and got it.",by:"Kwame A., District lead, Accra",role:"educator",
-       img:SAMPLE.studentsGroup, cap:"Educators and students in a school setting",
-       text:"When staff well-being improved, classroom climate followed within a term.",
-       full:"District leaders assumed student programs were the priority, but teachers pushed back: 'We cannot pour from empty cups.' Educator Well-being cohorts ran first. Within one term, classroom observations showed warmer tone, clearer boundaries, and fewer shouting matches. Student climate surveys improved without a separate student campaign."}
+      {q:"We closed our first export order on a phone.",by:"Kwame A., Founder, Accra",role:"team",
+       img:SAMPLE.mentorMeeting, cap:"Kwame with his mentor going over the order",
+       text:"Four of us, one shea butter recipe, and a buyer in Lisbon.",
+       full:"My mentor told me to send samples to ten buyers and expect one reply. We got one, from a shop in Lisbon. We did the whole negotiation on WhatsApp voice notes. When the order came through, all four of us screamed so loudly the neighbours came to check."}
     ]},
-  "Dem. Rep. Congo":{iso:"180",region:"Africa",since:2022,schools:9,educators:180,students:12000,
-    impact:{wellbeing:72,attendance:57,teacherRetention:55},programs:["Rural Outreach"],
+  "Dem. Rep. Congo":{iso:"180",region:"Africa",
     stories:[
-      {q:"Hope, taught daily.",by:"Patrick M., Coordinator, Goma",role:"educator",
-       img:SAMPLE.classroomAfrica, cap:"An educator with students in a rural classroom",
-       text:"Even brief stability rituals matter when everything else is uncertain.",
-       full:"Our schools operate amid constant disruption — displacement, infrastructure gaps, staffing churn. Short, reliable rituals gave children something to predict when much else could not be predicted. Teachers described the program as 'small but steady,' which is exactly what families said they needed."},
-      {q:"We sing before we study.",by:"Amina, age 11, Bukavu",role:"student",
-       img:SAMPLE.playground, cap:"Children in a school playground area",
-       text:"The song reminds us we belong to the same class.",
-       full:"We sing the same welcome song every morning. New students learn it on day one. When someone is absent we ask if they are okay the next day. I like school more because we start together instead of jumping straight into copying from the board."}
+      {q:"My little sister learned to read with my old books.",by:"Amina, Bukavu",role:"family",
+       img:SAMPLE.motherSon, cap:"Amina's family at home",
+       text:"I kept every one of my old books for her.",
+       full:"My mother kept all my old books in a sack under the bed. When my sister turned five, I started reading them with her every evening. Now she reads to our mother, who never had the chance to learn. It's my favourite part of the day."},
+      {q:"Grandfather's letters led us to cousins we never knew.",by:"Patrick M., Goma",role:"investigation",
+       img:SAMPLE.magnifyIndex, cap:"Going through Grandfather's letters",
+       text:"A shoebox of letters, one return address in Belgium.",
+       full:"After Grandfather died, we found a shoebox of letters he wrote in the 1960s. One envelope had a return address in Liège. We wrote to it, not expecting anything. A woman answered: she was his niece, and she had his letters too. We have a family video call every Sunday now."}
     ]},
-  "Bhutan":{iso:"064",region:"Asia",since:2023,schools:6,educators:120,students:5400,
-    impact:{wellbeing:85,attendance:78,teacherRetention:74},programs:["Mindful Classrooms","Student Voice"],
+  "Bhutan":{iso:"064",region:"Asia",
     stories:[
-      {q:"Gross National Happiness, in the classroom.",by:"Sonam D., Teacher, Thimphu",role:"educator",
-       img:SAMPLE.educatorReading, cap:"An educator reading with students",
-       text:"National values aligned with what we were already trying to build.",
-       full:"GNH is not abstract here — it's a design principle. Mindful Classrooms gave us shared practices for compassion, reflection, and community responsibility. Student voice forums let children propose service projects tied to local needs. The program felt like an extension of national identity, not an import."},
-      {q:"I journal about gratitude every Friday.",by:"Pema, age 14, Paro",role:"student",
-       img:SAMPLE.studentWriting, cap:"A student writing in class",
-       text:"It helps me notice good things even on hard weeks.",
-       full:"Fridays we write three gratitudes — small ones are allowed: hot lunch, a friend sharing a pen, clear weather. On hard weeks it feels impossible at first, then I always find something. My teacher reads hers aloud too, which makes it fair."}
+      {q:"Archery Sunday, and the whole valley came.",by:"Sonam D., Thimphu",role:"event",
+       img:SAMPLE.festivalFlags, cap:"The crowd at the valley archery match",
+       text:"Two villages, one rivalry, a lot of singing.",
+       full:"Our village challenges the next valley to archery every year. The teams sing to tease each other between shots, and the grandmothers cook for everyone. We lost again this year, but the singing was ours."}
     ]},
-  "United Kingdom":{iso:"826",region:"Europe",since:2024,schools:9,educators:280,students:15400,
-    impact:{wellbeing:74,attendance:59,teacherRetention:67},programs:["Educator Well-being","Student Voice"],
+  "United Kingdom":{iso:"826",region:"Europe",
     stories:[
-      {q:"Staff rooms became places of honesty again.",by:"Hannah C., Deputy head, Manchester",role:"educator",
-       img:SAMPLE.educatorTeaching, cap:"An educator in a partner school",
-       text:"Protected peer time reduced the 'performative okay' culture among teachers.",
-       full:"After years of pressure and post-pandemic fatigue, staff rooms were transactional. Educator Well-being cohorts created protected peer time with clear norms — no fixing, no judgment. Teachers began naming workload limits earlier. Supply cover requests dropped because fewer staff hit crisis-level burnout."}
+      {q:"Our tea rota has outlasted three reorganisations.",by:"Hannah C., Office manager, Manchester",role:"team",
+       img:SAMPLE.teamTable, cap:"The team on a tea break",
+       text:"Managers come and go. The rota stays.",
+       full:"Ten years ago someone pinned a tea rota to the kitchen wall. We've had three reorganisations, two office moves and a pandemic since then. The rota survived all of them. New starters get added in pen on their first day, and that's when they know they're staying."}
     ]},
-  "Australia":{iso:"036",region:"Oceania",since:2024,schools:11,educators:310,students:18600,
-    impact:{wellbeing:77,attendance:61,teacherRetention:68},programs:["Mindful Classrooms","Educator Well-being"],
+  "Australia":{iso:"036",region:"Oceania",
     stories:[
-      {q:"Remote schools need connection, not just content.",by:"Liam P., Facilitator, Darwin",role:"educator",
-       img:SAMPLE.classroomLesson, cap:"An educator teaching in a rural classroom",
-       text:"Virtual circles kept isolated teachers from leaving mid-year.",
-       full:"Remote educators often quit from isolation, not lack of skill. We built lightweight virtual circles — same time each fortnight, rotating facilitation, practical swaps for mixed-age classes. Retention among our most isolated cohort improved because teachers felt professionally connected again."},
-      {q:"We have a feelings weather report.",by:"Mia, age 9, Brisbane",role:"student",
-       img:SAMPLE.playgroundActivity, cap:"Children playing outdoors at school",
-       text:"Sunny, cloudy, or stormy — everyone shares without saying private stuff.",
-       full:"Our feelings weather report is quick: sunny, cloudy, or stormy. You don't have to explain unless you want to. Teachers adjust the day — more movement if we're stormy, partner work if we're sunny. It sounds silly but it works."}
+      {q:"Christmas on the beach, cricket after lunch.",by:"Liam P., Darwin",role:"family",
+       img:SAMPLE.dadInPark, cap:"Liam playing cricket with his daughter",
+       text:"Grandad still insists on bowling first.",
+       full:"Our family Christmas is a picnic by the water, then cricket until someone loses the ball. Grandad bowls the first over every year, even though he's 82. My daughter took her first catch this year and hasn't stopped talking about it."},
+      {q:"Our reunion party drew 112 Murphys.",by:"Sarah M., Brisbane",role:"event",
+       img:SAMPLE.partyLights, cap:"The reunion party under the string lights",
+       text:"We printed name tags with family-tree colours.",
+       full:"We hadn't all been together since 1998. My mum spent a year tracking everyone down. We gave out name tags coloured by which great-grandparent you came from, and a giant family tree covered one wall. The youngest was three weeks old. The oldest was 96."}
     ]}
 };
 const CITIES = [
@@ -308,53 +328,55 @@ const CITIES = [
   { name:"Nairobi", coords:[36.82,-1.29], key:"__Nairobi" },
   { name:"Mumbai", coords:[72.88,19.08], key:"__Mumbai" }
 ];
-PROGRAM["__Honolulu"]={label:"Honolulu, Hawaiʻi",region:"Americas",since:2017,schools:8,educators:190,students:6200,
-  impact:{wellbeing:83,attendance:69,teacherRetention:72},programs:["Mindful Classrooms","Student Voice"],
+PROGRAM["__Honolulu"]={label:"Honolulu, Hawaiʻi",region:"Americas",
   stories:[
-    {q:"Aloha as pedagogy.",by:"Kai L., Educator, Oʻahu",role:"educator",
-     text:"Place-based practices rooted in community made the curriculum feel local.",
-     full:"We adapted Mindful Classrooms to honor place — moʻolelo storytelling, outdoor reflection, and community guests. Students connected breathing practices to ocean imagery and family traditions. Engagement rose because the tools felt culturally grounded, not transplanted."}
+    {q:"Three generations paddled out for Tutu's birthday.",by:"Kai L., Oʻahu",role:"family",
+     img:SAMPLE.picnicBasket, cap:"Kai's family on the beach after the paddle",
+     text:"She turned 80 and wanted to be on the water, not at a restaurant.",
+     full:"Tutu asked for one thing for her 80th: everyone in the water together. So eleven of us, from her to my two-year-old, paddled out at sunrise and made a circle. She told us how she met Grandpa on that same beach. Then we went home and ate everything."}
   ]};
-PROGRAM["__Singapore"]={label:"Singapore",region:"Asia",since:2022,schools:5,educators:130,students:4100,
-  impact:{wellbeing:80,attendance:67,teacherRetention:70},programs:["Educator Well-being"],
+PROGRAM["__Singapore"]={label:"Singapore",region:"Asia",
   stories:[
-    {q:"Small nation, big shift in student well-being.",by:"Mei Lin T., Principal",role:"educator",
-     text:"A city-state pilot became a model for dense urban schools.",
-     full:"Space is limited and schedules are tight, so we integrated micro-practices — ninety-second resets between blocks, silent transitions, staff breathing before assemblies. The model spread to three sister schools because it respected time constraints instead of fighting them."}
+    {q:"Lunch at the hawker centre is our real stand-up.",by:"Mei Lin T., Singapore",role:"team",
+     img:SAMPLE.friendsCafe, cap:"The team catching up over lunch",
+     text:"More gets decided over chicken rice than in any meeting.",
+     full:"We have a formal meeting every Monday, but the real planning happens at lunch. Someone sketches on a napkin, someone else disagrees, and by the time the coffee arrives we've solved it. Our new manager joined us on day one and never missed one since."}
   ]};
-PROGRAM["__NewYork"]={label:"New York City, USA",region:"Americas",since:2018,schools:24,educators:680,students:28500,
-  impact:{wellbeing:79,attendance:62,teacherRetention:70},programs:["Mindful Classrooms","Educator Well-being","Student Voice"],
+PROGRAM["__NewYork"]={label:"New York City, USA",region:"Americas",
   stories:[
-    {q:"A borough-wide cohort changed our staff culture.",by:"Jordan P., Coach, Brooklyn",role:"educator",
-     text:"Cross-school peer visits made best practices spread faster than top-down training.",
-     full:"We linked twelve schools in a borough cohort with monthly peer visits. Teachers filmed short practice clips, shared adaptations for large classes, and celebrated wins publicly. Student voice forums ran in parallel so children shaped norms, not just adults."},
-    {q:"I run the morning check-in on Mondays.",by:"Zara, age 12, Bronx",role:"student",
-     text:"My job is to make sure everyone gets a turn.",
-     full:"I'm the Monday check-in leader. I ask a question like 'What's one thing you're looking forward to?' and make sure quiet kids get a turn without pressure. It made me more confident in other classes too."}
+    {q:"The laundromat book swap has 400 regulars.",by:"Jordan P., Brooklyn",role:"event",
+     img:SAMPLE.friendsCafe, cap:"Neighbours chatting at the book swap",
+     text:"Bring a book, take a book, stay for the dryer.",
+     full:"It started with one shelf of my old paperbacks next to the dryers. People added their own, then a sign-up sheet appeared, then a monthly reading night. The laundromat owner now stays open late for it. I've met more neighbours there than in ten years on the block."},
+    {q:"Our team traced every coffee bean back to the farm.",by:"Danielle R., Supply chain analyst, Brooklyn",role:"investigation",
+       img:SAMPLE.evidenceBoard, cap:"Our wall of supplier photos and shipping notes",
+       text:"One wall, eleven farms, a lot of string.",
+       full:"Customers kept asking where our coffee really came from, and honestly we weren't sure past the importer. So we pinned every invoice, photo and shipping note to a wall and worked backwards. It took two months and a lot of emails, but every bag now has the name of the farm on it."}
   ]};
-PROGRAM["__London"]={label:"London, United Kingdom",region:"Europe",since:2024,schools:6,educators:210,students:11800,
-  impact:{wellbeing:75,attendance:58,teacherRetention:66},programs:["Educator Well-being","Student Voice"],
+PROGRAM["__London"]={label:"London, United Kingdom",region:"Europe",
   stories:[
-    {q:"Secondary schools need different tools.",by:"Oliver W., Lead, Southwark",role:"educator",
-     text:"We adapted practices for adolescent skepticism — and it worked.",
-     full:"Teenagers saw primary-style rituals as childish until we co-designed them. Student committees renamed practices, chose music, and set privacy rules. Participation jumped when adolescents owned the format instead of inheriting it."}
+    {q:"Our choir sings in nine languages.",by:"Oliver W., Southwark",role:"event",
+     img:SAMPLE.festivalCrowd, cap:"The choir's summer concert in the park",
+     text:"Nobody auditions. Everybody sings.",
+     full:"Our community choir started in a church hall with eight people. Now we're sixty, from fourteen countries, and everyone teaches the group one song from home. Our summer concert in the park ended with the whole audience singing along in Yoruba."}
   ]};
-PROGRAM["__Nairobi"]={label:"Nairobi, Kenya",region:"Africa",since:2019,schools:11,educators:290,students:19200,
-  impact:{wellbeing:82,attendance:71,teacherRetention:65},programs:["Mindful Classrooms","Rural Outreach"],
+PROGRAM["__Nairobi"]={label:"Nairobi, Kenya",region:"Africa",
   stories:[
-    {q:"Urban schools became hubs for rural training.",by:"Grace W., Teacher, Nairobi",role:"educator",
-     text:"City educators mentor rural partners — both sides grow.",
-     full:"Nairobi partner schools host quarterly exchanges where urban and rural teachers co-teach, observe, and adapt materials for different contexts. City teachers learn humility and practicality; rural teachers gain allies and resources. The network keeps growing without centralizing everything in one office."}
+    {q:"The office's first family day had a bouncy castle.",by:"Wanjiru K., People lead, Nairobi",role:"event",
+       img:SAMPLE.weddingParty, cap:"Families celebrating at our office family day",
+       text:"Kids took over the meeting rooms. Nobody minded.",
+       full:"We opened the office to families for one Saturday. The kids got the meeting rooms, the parents got the rooftop, and the CEO ran the bouncy castle queue. Two years later it's the event everyone asks about first."}
   ]};
-PROGRAM["__Mumbai"]={label:"Mumbai, India",region:"Asia",since:2020,schools:14,educators:420,students:31000,
-  impact:{wellbeing:78,attendance:72,teacherRetention:64},programs:["Mindful Classrooms","Educator Well-being"],
+PROGRAM["__Mumbai"]={label:"Mumbai, India",region:"Asia",
   stories:[
-    {q:"Commute stress was showing up in first period.",by:"Rahul K., Teacher, Mumbai",role:"educator",
-     text:"A ten-minute arrival ritual helped students transition from crowded trains to class.",
-     full:"Many students arrive after long commutes — overstimulated, hungry, late. We built a ten-minute arrival ritual: hydrate, breathe, optional journal. First-period disruptions fell and teachers recovered instructional time by investing ten minutes upfront."},
-    {q:"My friends and I made a worry box.",by:"Isha, age 11, Mumbai",role:"student",
-     text:"We drop notes when we don't want to speak out loud.",
-     full:"Sometimes you want help but don't want everyone to know. We decorated a worry box and our teacher checks it at lunch. She talks to us privately. It feels safer than raising your hand about something embarrassing."}
+    {q:"Dadi's chai, every evening at six.",by:"Isha, Mumbai",role:"family",
+     img:SAMPLE.mixingBatter, cap:"Isha helping Dadi in the kitchen",
+     text:"Whoever is home sits down. No phones.",
+     full:"At six o'clock my grandmother makes chai for whoever is home. Phones go in the basket and everyone sits on the floor around the low table. My dad says it's the only time he hears about our day. Even my teenage brother never misses it."},
+    {q:"The 8:12 local is where our team really meets.",by:"Rohan D., Analyst, Mumbai",role:"team",
+     img:SAMPLE.teamListening, cap:"The team meeting up after the commute",
+     text:"Four of us, same train, same compartment, every day.",
+     full:"Four of us from the office take the same train every morning. We've planned launches, settled arguments and celebrated two engagements in that compartment. When one of us moved to Pune, we sent her a photo of her empty spot every day for a week."}
   ]};
 
 // Placeholder image generator (offline-safe). Set story.img to a real URL/path to use photos.
@@ -385,8 +407,8 @@ Object.keys(PROGRAM).forEach(k=>{ (PROGRAM[k].stories||[]).forEach((s,i)=>{
   }
   if(!s.cap)  s.cap  = roleOf(s.role).label+" in "+(PROGRAM[k].label||k);
   if(!s.full) s.full = s.text + (s.text.length > 80
-    ? " This is placeholder copy for team review — replace with the real full story, photo, and attribution before launch."
-    : " " + s.text + " This is placeholder copy for team review — replace with the real full story before launch.");
+    ? " This is placeholder copy for team review. Replace with the real full story, photo, and attribution before launch."
+    : " " + s.text + " This is placeholder copy for team review. Replace with the real full story before launch.");
 }); });
 // Shared card shapes: the Board and the Map use the same shape/tape per story
 const STORY_SHAPES = [

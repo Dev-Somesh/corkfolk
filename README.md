@@ -61,11 +61,12 @@ docs/architecture-map.html     end-to-end visual architecture & data flow map (k
 ## Data
 
 `index.html`, `board.html`, and `map.html` all read `public/stories.js`. At the top, `BOARD` holds the board's settings (roles,
-tagline, Map legend words), with ready-made role sets in `BOARD_TEMPLATES` (school, community,
+tagline, Map legend words), with ready-made role sets in `BOARD_TEMPLATES` (community,
 team, family, event). Below that, `PROGRAM` holds each place's `region` and `stories` list.
 Each story: `{ q, text, full, by, role, img, cap, video? }`. See `docs/FEED-GUIDE.md`.
 
-The demo uses the school role set because the demo stories are school-themed.
+The demo uses a mixed `showcase` role set (Family, Team, Event, Investigation) so its invented
+stories can show the range of groups Corkfolk is for.
 
 ## Roadmap
 

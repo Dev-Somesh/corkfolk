@@ -1700,14 +1700,14 @@
               <span class="washi t0" aria-hidden="true"></span>
               <span class="washi t1" aria-hidden="true"></span>
               <div class="tpl-header">
-                <h3 class="tpl-name" id="tpl-title">School network</h3>
-                <p class="tpl-tagline" id="tpl-tagline">voices pinned from classrooms around the world</p>
+                <h3 class="tpl-name" id="tpl-title">Teams and companies</h3>
+                <p class="tpl-tagline" id="tpl-tagline">moments from our team, wherever we work</p>
               </div>
               <p class="tpl-roles-label">Configurable role badges &amp; filters</p>
               <div class="tpl-roles" id="tpl-roles"></div>
               <div class="tpl-example">
-                <blockquote id="tpl-quote">&ldquo;I used to feel like a volcano. Now I know how to breathe first.&rdquo;</blockquote>
-                <p id="tpl-note">Demo board currently uses the school role set with invented sample stories.</p>
+                <blockquote id="tpl-quote">&ldquo;My first week, from three time zones away.&rdquo;</blockquote>
+                <p id="tpl-note">The demo board mixes families, teams, events and investigations, all with invented sample stories.</p>
               </div>
             </div>
           </div>
@@ -1727,7 +1727,7 @@
             <span class="washi t0" aria-hidden="true"></span>
             <div class="step-num">1</div>
             <h3>Pick your roles &amp; tone</h3>
-            <p>Start with a template for teams, communities, families, events, or schools, and name the roles that fit your people.</p>
+            <p>Start with a template for teams, communities, families, events, or research projects, and name the roles that fit your people.</p>
           </li>
           <li>
             <span class="washi t2" aria-hidden="true"></span>
@@ -1863,7 +1863,6 @@
                   <option>Family or friends</option>
                   <option>An event or festival</option>
                   <option>A nonprofit</option>
-                  <option>A school or class</option>
                   <option>Something else</option>
                 </select>
                 <div id="audience-error" class="error-msg">
@@ -2410,7 +2409,7 @@
         community: { title: "Communities and clubs", sub: "Members' voices from first meetups onward", quote: "\u201CEvery Saturday, the whole street shows up.\u201D" },
         family:    { title: "Families and friends", sub: "Reunions, recipes, travels across generations", quote: "\u201CSame recipe, four generations.\u201D" },
         event:     { title: "Events and festivals", sub: "Memories from guests, speakers, and organisers", quote: "\u201CCame for one night. Stayed all weekend.\u201D" },
-        school:    { title: "Schools and classes", sub: "Classroom reflections from educators and students", quote: "\u201CI used to feel like a volcano. Now I know how to breathe first.\u201D" }
+        investigation: { title: "Investigations and research", sub: "Clues, sources and leads pinned to a map", quote: "\u201CWe traced Great-Grandma\u2019s ship to one line in a 1911 log.\u201D" }
       };
 
       var pillsEl = document.getElementById("template-pills");
@@ -2420,8 +2419,8 @@
       var tplQuote = document.getElementById("tpl-quote");
       var tplNote = document.getElementById("tpl-note");
 
-      var tplKeys = Object.keys(templates).length ? Object.keys(templates) : ["school"];
-      var orderedKeys = ["team", "community", "family", "event", "school"].filter(function (k) { return tplKeys.indexOf(k) !== -1; });
+      var tplKeys = Object.keys(templates).length ? Object.keys(templates) : ["team"];
+      var orderedKeys = ["team", "community", "family", "event", "investigation"].filter(function (k) { return tplKeys.indexOf(k) !== -1; });
       if (!orderedKeys.length) orderedKeys = tplKeys;
 
       function renderTemplate(key) {
@@ -2476,7 +2475,6 @@
         "Family or friends": "grandparents, parents, kids",
         "An event or festival": "guests, speakers, organisers",
         "A nonprofit": "volunteers, people you support, donors",
-        "A school or class": "teachers, students, parents"
       };
       var sel = document.getElementById("ea-audience");
       var rolesInput = document.getElementById("ea-roles");
