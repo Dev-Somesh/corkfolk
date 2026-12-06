@@ -83,6 +83,32 @@
       color: var(--deep);
     }
 
+    .view-switch {
+      display: inline-flex;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .view-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .view-btn.active {
+      background: var(--ocean);
+      color: #fff;
+    }
+
     .filter-bar {
       display: flex;
       flex-wrap: wrap;
@@ -444,6 +470,10 @@
     <div class="brand-group">
       <span class="brand-title">Corkfolk Workflow Map</span>
       <span class="badge">backend-v1</span>
+      <div class="view-switch" role="group" aria-label="Diagram layout mode">
+        <button type="button" class="view-btn active" id="viewUnifiedBtn" data-view="unified">Unified Umbrella</button>
+        <button type="button" class="view-btn" id="viewLanesBtn" data-view="lanes">6 Lanes</button>
+      </div>
     </div>
 
     <div class="filter-bar" role="group" aria-label="Filter workflow lanes">
@@ -465,14 +495,21 @@
   <main class="workspace">
     <section class="canvas-shell" id="canvasShell" aria-label="Interactive n8n-style workflow diagram">
       <div class="canvas-stage" id="canvasStage">
-        <svg class="wires" id="wireSvg" viewBox="0 0 1760 1500" aria-hidden="true"></svg>
+        <svg class="wires" id="wireSvg" viewBox="0 0 1820 1500" aria-hidden="true"></svg>
 
-        <div class="lane-tag" style="left:28px;top:22px;">1. Auth &amp; Board Creation</div>
-        <div class="lane-tag" style="left:28px;top:248px;">2. Invite Submission &amp; EXIF-Stripped Media Pipeline</div>
-        <div class="lane-tag" style="left:28px;top:518px;">3. Moderation, Public Board / Map &amp; Hard Delete</div>
-        <div class="lane-tag" style="left:28px;top:768px;">4. CEO Super Admin &amp; Neon Dev &rarr; Prod Promotion</div>
-        <div class="lane-tag" style="left:28px;top:978px;">5. Workspaces &amp; Roles (RBAC Launch Proposal)</div>
-        <div class="lane-tag" style="left:28px;top:1214px;">6. Plans &amp; Billing (Entitlements Launch Proposal)</div>
+        <div class="lane-tag lane-only" style="left:28px;top:22px;">1. Auth &amp; Board Creation</div>
+        <div class="lane-tag lane-only" style="left:28px;top:248px;">2. Invite Submission &amp; EXIF-Stripped Media Pipeline</div>
+        <div class="lane-tag lane-only" style="left:28px;top:518px;">3. Moderation, Public Board / Map &amp; Hard Delete</div>
+        <div class="lane-tag lane-only" style="left:28px;top:768px;">4. CEO Super Admin &amp; Neon Dev &rarr; Prod Promotion</div>
+        <div class="lane-tag lane-only" style="left:28px;top:978px;">5. Workspaces &amp; Roles (RBAC Launch Proposal)</div>
+        <div class="lane-tag lane-only" style="left:28px;top:1214px;">6. Plans &amp; Billing (Entitlements Launch Proposal)</div>
+
+        <div class="lane-tag unified-only" style="left:36px;top:14px;">Triggers &amp; UI</div>
+        <div class="lane-tag unified-only" style="left:310px;top:14px;">Auth, Workspace &amp; Actions</div>
+        <div class="lane-tag unified-only" style="left:585px;top:14px;">Gateways &amp; Media Staging</div>
+        <div class="lane-tag unified-only" style="left:875px;top:14px;">Policy Engine (can + withinLimit)</div>
+        <div class="lane-tag unified-only" style="left:1185px;top:14px;">Postgres, S3 &amp; Outputs</div>
+        <div class="lane-tag unified-only" style="left:1485px;top:14px;">Access &amp; Release</div>
       </div>
 
       <div class="zoom-controls" aria-label="Canvas zoom controls">
@@ -1129,17 +1166,84 @@
       { from: "bill_limit", to: "bill_readonly", flow: "billing", fromPort: "outBot", label: "grace end" }
     ];
 
+    const UNIFIED_POS = {
+      login:             { x: 36,   y: 56 },
+      rbac_signup:       { x: 36,   y: 162 },
+      bill_plan:         { x: 36,   y: 272 },
+      submit_ui:         { x: 36,   y: 422 },
+      admin_queue:       { x: 36,   y: 604 },
+      superadmin_ui:     { x: 36,   y: 782 },
+
+      neon_auth:         { x: 310,  y: 56 },
+      rbac_workspace:    { x: 310,  y: 162 },
+      bill_checkout:     { x: 310,  y: 272 },
+      admin_invite:      { x: 310,  y: 422 },
+      stories_review:    { x: 310,  y: 604 },
+      superadmin_api:    { x: 310,  y: 782 },
+
+      create_ui:         { x: 585,  y: 56 },
+      rbac_members:      { x: 585,  y: 162 },
+      bill_webhook:      { x: 585,  y: 272 },
+      media_upload_url:  { x: 585,  y: 382 },
+      s3_raw:            { x: 585,  y: 478 },
+      api_public_get:    { x: 585,  y: 590 },
+      stories_delete:    { x: 585,  y: 690 },
+
+      api_boards_create: { x: 875,  y: 56 },
+      rbac_can:          { x: 875,  y: 162 },
+      bill_subs:         { x: 875,  y: 272 },
+      bill_entitlements: { x: 875,  y: 368 },
+      bill_limit:        { x: 875,  y: 468 },
+      media_finalize:    { x: 875,  y: 572 },
+      stories_submit:    { x: 875,  y: 678 },
+
+      db_board_created:  { x: 1185, y: 46 },
+      quota_block:       { x: 1185, y: 132 },
+      rbac_grants:       { x: 1185, y: 222 },
+      bill_alerts:       { x: 1185, y: 318 },
+      bill_readonly:     { x: 1185, y: 406 },
+      db_pending:        { x: 1185, y: 516 },
+      board_map_ui:      { x: 1185, y: 616 },
+      s3_purge:          { x: 1185, y: 710 },
+      db_platform:       { x: 1185, y: 804 },
+
+      rbac_private:      { x: 1485, y: 222 },
+      neon_dev:          { x: 1485, y: 500 },
+      verify_gate:       { x: 1485, y: 620 },
+      neon_prod:         { x: 1485, y: 740 }
+    };
+
+    const CROSS_WIRES = [
+      { from: "neon_auth", to: "rbac_signup", flow: "rbac", fromPort: "out", label: "first login", cross: true },
+      { from: "rbac_can", to: "api_boards_create", flow: "rbac", fromPort: "out", label: "can()", cross: true },
+      { from: "rbac_can", to: "admin_invite", flow: "rbac", fromPort: "out", label: "can()", cross: true },
+      { from: "rbac_can", to: "stories_review", flow: "rbac", fromPort: "out", label: "can()", cross: true },
+      { from: "bill_limit", to: "api_boards_create", flow: "billing", fromPort: "outTop", label: "board cap", cross: true },
+      { from: "bill_limit", to: "media_upload_url", flow: "billing", fromPort: "outTop", label: "storage cap", cross: true },
+      { from: "bill_alerts", to: "db_platform", flow: "billing", fromPort: "out", label: "80% alert", cross: true },
+      { from: "db_pending", to: "admin_queue", flow: "public", fromPort: "out", label: "review queue", cross: true },
+      { from: "superadmin_api", to: "stories_delete", flow: "admin", fromPort: "out", label: "takedown", cross: true }
+    ];
+
     const stage = document.getElementById("canvasStage");
     const wireSvg = document.getElementById("wireSvg");
     const shell = document.getElementById("canvasShell");
     const zoomReadout = document.getElementById("zoomReadout");
     const nodeById = new Map(NODES.map((n) => [n.id, n]));
 
+    let viewMode = "unified";
     let activeFlow = "all";
-    let selectedId = "media_finalize";
-    let scale = 0.74;
+    let selectedId = "rbac_can";
+    let scale = 0.68;
     let panX = 18;
     let panY = 16;
+
+    function getNodePos(n) {
+      if (viewMode === "unified" && UNIFIED_POS[n.id]) {
+        return UNIFIED_POS[n.id];
+      }
+      return { x: n.x, y: n.y };
+    }
 
     function applyTransform() {
       stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
@@ -1148,18 +1252,37 @@
 
     function fitCanvas() {
       const rect = shell.getBoundingClientRect();
-      const s = Math.min((rect.width - 28) / 1680, (rect.height - 32) / 1420, 1);
-      scale = Math.max(0.32, Math.min(1.15, s || 0.56));
-      panX = Math.max(10, Math.round((rect.width - 1660 * scale) / 2));
+      const targetW = viewMode === "unified" ? 1760 : 1680;
+      const targetH = viewMode === "unified" ? 920 : 1420;
+      const s = Math.min((rect.width - 28) / targetW, (rect.height - 32) / targetH, 1);
+      scale = Math.max(0.32, Math.min(1.15, s || 0.65));
+      panX = Math.max(10, Math.round((rect.width - targetW * scale) / 2));
       panY = 14;
       applyTransform();
     }
 
     function portCoords(node, portName) {
-      if (portName === "in") return { x: node.x, y: node.y + node.h / 2 };
-      if (portName === "outTop") return { x: node.x + node.w, y: node.y + node.h * 0.3 };
-      if (portName === "outBot") return { x: node.x + node.w, y: node.y + node.h * 0.72 };
-      return { x: node.x + node.w, y: node.y + node.h / 2 };
+      const pos = getNodePos(node);
+      if (portName === "in") return { x: pos.x, y: pos.y + node.h / 2 };
+      if (portName === "outTop") return { x: pos.x + node.w, y: pos.y + node.h * 0.3 };
+      if (portName === "outBot") return { x: pos.x + node.w, y: pos.y + node.h * 0.72 };
+      return { x: pos.x + node.w, y: pos.y + node.h / 2 };
+    }
+
+    function layoutNodesAndTags() {
+      for (const n of NODES) {
+        const el = document.getElementById(`node-${n.id}`);
+        if (!el) continue;
+        const pos = getNodePos(n);
+        el.style.left = `${pos.x}px`;
+        el.style.top = `${pos.y}px`;
+      }
+      document.querySelectorAll(".lane-only").forEach((el) => {
+        el.style.display = viewMode === "lanes" ? "block" : "none";
+      });
+      document.querySelectorAll(".unified-only").forEach((el) => {
+        el.style.display = viewMode === "unified" ? "block" : "none";
+      });
     }
 
     function renderNodes() {
@@ -1229,18 +1352,20 @@
     function renderWires() {
       const svgNS = "http://www.w3.org/2000/svg";
       wireSvg.innerHTML = "";
-      for (const w of WIRES) {
+      const list = viewMode === "unified" ? [...WIRES, ...CROSS_WIRES] : WIRES;
+      for (const w of list) {
         const src = nodeById.get(w.from);
         const dst = nodeById.get(w.to);
         if (!src || !dst) continue;
 
         const p1 = portCoords(src, w.fromPort || "out");
         const p2 = portCoords(dst, "in");
-        const dx = Math.max(46, Math.abs(p2.x - p1.x) * 0.48);
+        const dx = Math.max(54, Math.abs(p2.x - p1.x) * 0.45);
 
         const path = document.createElementNS(svgNS, "path");
         path.setAttribute("d", `M ${p1.x} ${p1.y} C ${p1.x + dx} ${p1.y}, ${p2.x - dx} ${p2.y}, ${p2.x} ${p2.y}`);
         path.setAttribute("class", `wire flow-${w.flow}`);
+        if (w.cross) path.setAttribute("stroke-dasharray", "5 4");
         path.dataset.from = w.from;
         path.dataset.to = w.to;
         path.dataset.flow = w.flow;
@@ -1365,7 +1490,20 @@
     document.getElementById("fitBtn").addEventListener("click", fitCanvas);
     window.addEventListener("resize", fitCanvas);
 
+    document.querySelectorAll(".view-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".view-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        viewMode = btn.dataset.view || "unified";
+        layoutNodesAndTags();
+        renderWires();
+        fitCanvas();
+        syncVisualState();
+      });
+    });
+
     renderNodes();
+    layoutNodesAndTags();
     renderWires();
     fitCanvas();
     selectNode(selectedId);
