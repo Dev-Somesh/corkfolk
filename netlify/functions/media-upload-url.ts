@@ -18,7 +18,7 @@ import {
   signMediaFinalizeToken,
 } from "./_lib/http";
 import { assertMediaQuota } from "./_lib/quotas";
-import { getStorageAdapter } from "./_lib/storage";
+import { getStorageAdapter, MAX_UPLOAD_BYTES } from "./_lib/storage";
 import { enforceRateLimit, verifyTurnstile } from "./_lib/turnstile";
 
 export const config: Config = {
@@ -26,7 +26,6 @@ export const config: Config = {
   method: "POST",
 };
 
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const FINALIZE_TOKEN_TTL_SECONDS = 30 * 60;
 
 const ALLOWED_MIME_TYPES = new Set([

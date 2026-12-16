@@ -1,13 +1,15 @@
 import {
   DeleteObjectsCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { ApiError } from "./http";
 
-const MAX_OBJECT_DOWNLOAD_BYTES = 5 * 1024 * 1024 + 1024;
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_OBJECT_DOWNLOAD_BYTES = MAX_UPLOAD_BYTES + 1024;
 const SIGNED_UPLOAD_TTL_SECONDS = 300;
 
 export interface StorageAdapter {
@@ -16,6 +18,7 @@ export interface StorageAdapter {
     contentType: string,
     byteSize: number
   ): Promise<{ url: string; expiresAt: string }>;
+  headObjectSize?(key: string): Promise<number>;
   getObjectBuffer(key: string): Promise<Buffer>;
   putPublicObject(
     key: string,
@@ -67,6 +70,21 @@ export class S3StorageAdapter implements StorageAdapter {
     contentType: string,
     byteSize: number
   ): Promise<{ url: string; expiresAt: string }> {
+    if (!Number.isInteger(byteSize) || byteSize < 1) {
+      throw new ApiError(
+        400,
+        "BAD_REQUEST",
+        "Upload byteSize must be a positive integer."
+      );
+    }
+    if (byteSize > MAX_UPLOAD_BYTES) {
+      throw new ApiError(
+        413,
+        "PAYLOAD_TOO_LARGE",
+        "Image must be 5 MB (5,242,880 bytes) or smaller."
+      );
+    }
+
     const cleanKey = key.replace(/^\/+/, "");
     const command = new PutObjectCommand({
       Bucket: this.bucketForKey(cleanKey),
@@ -76,6 +94,7 @@ export class S3StorageAdapter implements StorageAdapter {
     });
     const url = await getSignedUrl(this.client, command, {
       expiresIn: SIGNED_UPLOAD_TTL_SECONDS,
+      signableHeaders: new Set(["content-length"]),
     });
     const expiresAt = new Date(
       Date.now() + SIGNED_UPLOAD_TTL_SECONDS * 1000
@@ -83,8 +102,56 @@ export class S3StorageAdapter implements StorageAdapter {
     return { url, expiresAt };
   }
 
+  async headObjectSize(key: string): Promise<number> {
+    const cleanKey = key.replace(/^\/+/, "");
+    let response;
+    try {
+      response = await this.client.send(
+        new HeadObjectCommand({
+          Bucket: this.bucketForKey(cleanKey),
+          Key: cleanKey,
+        })
+      );
+    } catch (err) {
+      const s3Err = err as {
+        name?: string;
+        Code?: string;
+        $metadata?: { httpStatusCode?: number };
+      };
+      if (
+        s3Err?.name === "NoSuchKey" ||
+        s3Err?.name === "NotFound" ||
+        s3Err?.Code === "NoSuchKey" ||
+        s3Err?.Code === "NotFound" ||
+        s3Err?.$metadata?.httpStatusCode === 404
+      ) {
+        throw new ApiError(
+          404,
+          "NOT_FOUND",
+          "Uploaded media object not found."
+        );
+      }
+      throw err;
+    }
+
+    if (typeof response.ContentLength === "number") {
+      if (response.ContentLength > MAX_OBJECT_DOWNLOAD_BYTES) {
+        throw new ApiError(
+          413,
+          "PAYLOAD_TOO_LARGE",
+          "Uploaded object exceeds the 5 MB limit."
+        );
+      }
+      return response.ContentLength;
+    }
+
+    return 0;
+  }
+
   async getObjectBuffer(key: string): Promise<Buffer> {
     const cleanKey = key.replace(/^\/+/, "");
+    await this.headObjectSize(cleanKey);
+
     let response;
     try {
       response = await this.client.send(

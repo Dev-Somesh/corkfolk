@@ -24,9 +24,11 @@ vi.mock("@aws-sdk/s3-request-presigner", () => ({
 
 import {
   getStorageAdapter,
+  MAX_UPLOAD_BYTES,
   S3StorageAdapter,
   setStorageAdapterForTests,
 } from "../netlify/functions/_lib/storage";
+import { ApiError } from "../netlify/functions/_lib/http";
 
 const BASE_ENV = {
   STORAGE_S3_ENDPOINT: "https://storage.example.test",
@@ -105,6 +107,7 @@ describe("B1: private raw/ bucket routing", () => {
     expect(putCmd.input.Bucket).toBe("corkfolk-raw");
     expect(putCmd.input.Key).toBe("raw/board-1/media-1");
 
+    sendMock.mockResolvedValueOnce({ ContentLength: 3 });
     sendMock.mockResolvedValueOnce({
       Body: {
         transformToByteArray: async () => new Uint8Array([1, 2, 3]),
@@ -113,6 +116,7 @@ describe("B1: private raw/ bucket routing", () => {
     const rawBuf = await adapter.getObjectBuffer("raw/board-1/media-1");
     expect(rawBuf).toEqual(Buffer.from([1, 2, 3]));
     expect(sendMock.mock.calls[0][0].input.Bucket).toBe("corkfolk-raw");
+    expect(sendMock.mock.calls[1][0].input.Bucket).toBe("corkfolk-raw");
 
     sendMock.mockResolvedValueOnce({});
     const pubUrl = await adapter.putPublicObject(
@@ -124,7 +128,7 @@ describe("B1: private raw/ bucket routing", () => {
     expect(pubUrl).toBe(
       "https://cdn.example.test/public/board-1/media-1/display.webp"
     );
-    expect(sendMock.mock.calls[1][0].input.Bucket).toBe("corkfolk-media");
+    expect(sendMock.mock.calls[2][0].input.Bucket).toBe("corkfolk-media");
 
     sendMock.mockResolvedValue({ Errors: [] });
     await adapter.deleteObjects([
@@ -133,7 +137,7 @@ describe("B1: private raw/ bucket routing", () => {
       "public/board-1/media-1/thumb.webp",
     ]);
 
-    const deleteCalls = sendMock.mock.calls.slice(2).map((c) => c[0].input);
+    const deleteCalls = sendMock.mock.calls.slice(3).map((c) => c[0].input);
     expect(deleteCalls).toHaveLength(2);
     const byBucket = new Map(
       deleteCalls.map((d) => [
@@ -185,5 +189,103 @@ describe("B1: private raw/ bucket routing", () => {
       (getSignedUrlMock.mock.calls[2][1] as { input: { Bucket: string } }).input
         .Bucket
     ).toBe("my-r2-raw");
+  });
+});
+
+describe("B2: 5 MB upload limit & HeadObject pre-check", () => {
+  function makeAdapter(): S3StorageAdapter {
+    return new S3StorageAdapter({
+      endpoint: BASE_ENV.STORAGE_S3_ENDPOINT,
+      region: BASE_ENV.STORAGE_S3_REGION,
+      bucket: "corkfolk-media",
+      rawBucket: "corkfolk-raw",
+      accessKeyId: BASE_ENV.STORAGE_ACCESS_KEY_ID,
+      secretAccessKey: BASE_ENV.STORAGE_SECRET_ACCESS_KEY,
+      publicBaseUrl: BASE_ENV.STORAGE_PUBLIC_BASE_URL,
+    });
+  }
+
+  beforeEach(() => {
+    sendMock.mockReset();
+    getSignedUrlMock.mockReset();
+  });
+
+  it("enforces byteSize 1..5MB and binds ContentLength in signed upload URL", async () => {
+    const adapter = makeAdapter();
+
+    await expect(
+      adapter.createSignedUploadUrl("raw/b1/m0", "image/jpeg", 0)
+    ).rejects.toMatchObject({ status: 400, code: "BAD_REQUEST" });
+
+    await expect(
+      adapter.createSignedUploadUrl("raw/b1/m-float", "image/jpeg", 10.5)
+    ).rejects.toMatchObject({ status: 400, code: "BAD_REQUEST" });
+
+    await expect(
+      adapter.createSignedUploadUrl(
+        "raw/b1/m-big",
+        "image/jpeg",
+        MAX_UPLOAD_BYTES + 1
+      )
+    ).rejects.toMatchObject({ status: 413, code: "PAYLOAD_TOO_LARGE" });
+
+    expect(getSignedUrlMock).not.toHaveBeenCalled();
+
+    getSignedUrlMock.mockResolvedValueOnce("https://signed.example.test/exact");
+    await adapter.createSignedUploadUrl(
+      "raw/b1/m-max",
+      "image/jpeg",
+      MAX_UPLOAD_BYTES
+    );
+
+    const [, command, options] = getSignedUrlMock.mock.calls[0] as [
+      unknown,
+      { input: { ContentLength?: number; ContentType?: string } },
+      { expiresIn?: number; signableHeaders?: Set<string> },
+    ];
+    expect(command.input.ContentLength).toBe(MAX_UPLOAD_BYTES);
+    expect(command.input.ContentType).toBe("image/jpeg");
+    expect(options.signableHeaders?.has("content-length")).toBe(true);
+  });
+
+  it("headObjectSize rejects > 5 MB + 1024 before getObjectBuffer downloads the object", async () => {
+    const adapter = makeAdapter();
+
+    sendMock.mockResolvedValueOnce({
+      ContentLength: MAX_UPLOAD_BYTES + 1025,
+    });
+
+    await expect(
+      adapter.getObjectBuffer("raw/b1/oversized")
+    ).rejects.toMatchObject({
+      status: 413,
+      code: "PAYLOAD_TOO_LARGE",
+    } satisfies Partial<ApiError>);
+
+    // Only HeadObjectCommand was sent; GetObjectCommand was never invoked.
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    expect(sendMock.mock.calls[0][0].constructor.name).toBe(
+      "HeadObjectCommand"
+    );
+    expect(sendMock.mock.calls[0][0].input).toEqual({
+      Bucket: "corkfolk-raw",
+      Key: "raw/b1/oversized",
+    });
+  });
+
+  it("headObjectSize maps 404/NotFound to 404 NOT_FOUND", async () => {
+    const adapter = makeAdapter();
+
+    sendMock.mockRejectedValueOnce({
+      name: "NotFound",
+      $metadata: { httpStatusCode: 404 },
+    });
+
+    await expect(
+      adapter.headObjectSize("raw/b1/missing")
+    ).rejects.toMatchObject({
+      status: 404,
+      code: "NOT_FOUND",
+    });
   });
 });
