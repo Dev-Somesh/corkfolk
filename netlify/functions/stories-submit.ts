@@ -1,7 +1,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import {
-  isSuperAdminEmail,
+  isSuperAdminUser,
   syncAndLoadAccount,
   verifyBearerToken,
   type AccountStatus,
@@ -260,7 +260,7 @@ export default async function handler(
           email: account.email,
           displayName: account.display_name,
           account,
-          isSuperAdmin: isSuperAdminEmail(account.email),
+          isSuperAdmin: isSuperAdminUser(account.user_id),
           isBanned: false,
         };
       }

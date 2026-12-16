@@ -600,6 +600,10 @@ function createMockDb(state: MockState): DbPoolLike {
         return { rows: [], rowCount: 0 };
       }
 
+      if (sql.startsWith("SET LOCAL ROLE ")) {
+        return { rows: [], rowCount: 0 };
+      }
+
       if (sql.startsWith("SELECT set_config('app.current_user_id'")) {
         state.events.push(`db:set_config:${params[0] ?? ""}`);
         return { rows: [], rowCount: 1 };
@@ -1218,7 +1222,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  process.env.SUPERADMIN_EMAILS = "ceo@corkfolk.test,suspended-ceo@corkfolk.test";
+  process.env.SUPERADMIN_USER_IDS = "ceo-1,suspended-ceo";
   process.env.IP_HASH_SALT = "test-salt-value-at-least-32-chars-long";
   state = createInitialState();
   deletedStorageKeys = [];

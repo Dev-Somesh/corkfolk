@@ -57,35 +57,14 @@ export function setJwtVerifierForTests(verifier: JwtVerifier | null): void {
   testJwtVerifier = verifier;
 }
 
-export function isSuperAdminEmail(email: string): boolean {
-  const normalized = String(email || "").trim().toLowerCase();
-  if (!normalized) return false;
-  const allowlist = (process.env.SUPERADMIN_EMAILS || "")
-    .split(",")
-    .map((entry) => entry.trim().toLowerCase())
-    .filter(Boolean);
-  return allowlist.includes(normalized);
-}
-
-export function isSuperAdminUser(
-  userId: string,
-  email: string,
-  emailVerified: boolean
-): boolean {
+export function isSuperAdminUser(userId: string): boolean {
   const cleanId = String(userId || "").trim();
-  if (cleanId) {
-    const allowedIds = (process.env.SUPERADMIN_USER_IDS || "")
-      .split(",")
-      .map((entry) => entry.trim())
-      .filter(Boolean);
-    if (allowedIds.includes(cleanId)) {
-      return true;
-    }
-  }
-  if (!emailVerified) {
-    return false;
-  }
-  return isSuperAdminEmail(email);
+  if (!cleanId) return false;
+  const allowedIds = (process.env.SUPERADMIN_USER_IDS || "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  return allowedIds.includes(cleanId);
 }
 
 function getRemoteJwks(jwksUrl: string): ReturnType<typeof createRemoteJWKSet> {
@@ -130,10 +109,7 @@ export async function verifyBearerToken(
     if (!sub || !email) {
       throw new ApiError(401, "UNAUTHORIZED", "Token missing required claims.");
     }
-    const emailVerified =
-      verified.email_verified === undefined
-        ? true
-        : verified.email_verified === true;
+    const emailVerified = verified.email_verified === true;
     const displayName =
       typeof verified.name === "string" && verified.name.trim()
         ? verified.name.trim()
@@ -202,13 +178,13 @@ export async function syncAndLoadAccount(
   return account;
 }
 
-function buildAuthUser(account: AccountRow, emailVerified: boolean): AuthUser {
+function buildAuthUser(account: AccountRow): AuthUser {
   return {
     userId: account.user_id,
     email: account.email,
     displayName: account.display_name,
     account,
-    isSuperAdmin: isSuperAdminUser(account.user_id, account.email, emailVerified),
+    isSuperAdmin: isSuperAdminUser(account.user_id),
     isBanned: account.status === "banned",
   };
 }
@@ -229,7 +205,7 @@ export async function withRequestAuth<T>(
 
   return runWithContext(async (db) => {
     const account = await syncAndLoadAccount(db, claims);
-    const user = buildAuthUser(account, claims.emailVerified);
+    const user = buildAuthUser(account);
 
     if (user.isBanned) {
       throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
@@ -262,7 +238,7 @@ export async function withOptionalRequestAuth<T>(
     }
 
     const account = await syncAndLoadAccount(db, claims);
-    const user = buildAuthUser(account, claims.emailVerified);
+    const user = buildAuthUser(account);
 
     if (user.isBanned) {
       throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
@@ -280,7 +256,7 @@ export async function getOptionalUser(
   if (!claims) return null;
 
   const account = await syncAndLoadAccount(db, claims);
-  const user = buildAuthUser(account, claims.emailVerified);
+  const user = buildAuthUser(account);
   if (user.isBanned) {
     throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
   }

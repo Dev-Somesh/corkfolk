@@ -27,6 +27,18 @@ ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.platform_alerts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.platform_audit_log ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.accounts FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.boards FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.board_roles FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.board_members FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.invite_links FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.story_media FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.stories FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.consent_records FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.audit_log FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.platform_alerts FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.platform_audit_log FORCE ROW LEVEL SECURITY;
+
 CREATE OR REPLACE FUNCTION public.corkfolk_current_user()
 RETURNS text
 LANGUAGE sql STABLE AS $$
@@ -98,8 +110,20 @@ CREATE POLICY board_roles_select ON public.board_roles
 
 DROP POLICY IF EXISTS board_roles_owner_write ON public.board_roles;
 CREATE POLICY board_roles_owner_write ON public.board_roles
-  FOR ALL USING (public.is_board_member(board_id, ARRAY['owner']::public.member_role[]))
-  WITH CHECK (public.is_board_member(board_id, ARRAY['owner']::public.member_role[]));
+  FOR ALL USING (
+    public.is_board_member(board_id, ARRAY['owner']::public.member_role[])
+    OR EXISTS (
+      SELECT 1 FROM public.boards b
+      WHERE b.id = board_id AND b.created_by = public.corkfolk_current_user()
+    )
+  )
+  WITH CHECK (
+    public.is_board_member(board_id, ARRAY['owner']::public.member_role[])
+    OR EXISTS (
+      SELECT 1 FROM public.boards b
+      WHERE b.id = board_id AND b.created_by = public.corkfolk_current_user()
+    )
+  );
 
 -- Board members: visible to members of the same board; managed by owners
 DROP POLICY IF EXISTS board_members_select ON public.board_members;
@@ -108,8 +132,20 @@ CREATE POLICY board_members_select ON public.board_members
 
 DROP POLICY IF EXISTS board_members_owner_write ON public.board_members;
 CREATE POLICY board_members_owner_write ON public.board_members
-  FOR ALL USING (public.is_board_member(board_id, ARRAY['owner']::public.member_role[]))
-  WITH CHECK (public.is_board_member(board_id, ARRAY['owner']::public.member_role[]));
+  FOR ALL USING (
+    public.is_board_member(board_id, ARRAY['owner']::public.member_role[])
+    OR EXISTS (
+      SELECT 1 FROM public.boards b
+      WHERE b.id = board_id AND b.created_by = public.corkfolk_current_user()
+    )
+  )
+  WITH CHECK (
+    public.is_board_member(board_id, ARRAY['owner']::public.member_role[])
+    OR EXISTS (
+      SELECT 1 FROM public.boards b
+      WHERE b.id = board_id AND b.created_by = public.corkfolk_current_user()
+    )
+  );
 
 -- Stories: published on public+active board OR board member
 DROP POLICY IF EXISTS stories_select ON public.stories;

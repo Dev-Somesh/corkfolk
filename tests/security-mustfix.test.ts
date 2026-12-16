@@ -88,9 +88,9 @@ describe("Must-Fix security controls", () => {
       process.env.SUPERADMIN_EMAILS = "ceo@corkfolk.test";
       process.env.SUPERADMIN_USER_IDS = "user-id-allowlisted";
 
-      const unverifiedJwt = await new SignJWT({
+      // Missing email_verified must be treated as false, and SUPERADMIN_EMAILS must NOT grant superadmin
+      const missingVerifiedJwt = await new SignJWT({
         email: "ceo@corkfolk.test",
-        email_verified: false,
       })
         .setProtectedHeader({ alg: "EdDSA", kid: "test-key-1" })
         .setSubject("attacker-sub")
@@ -98,21 +98,16 @@ describe("Must-Fix security controls", () => {
         .setExpirationTime("5m")
         .sign(privateKey);
 
-      const unverifiedClaims = await verifyBearerToken(
+      const missingVerifiedClaims = await verifyBearerToken(
         new Request("https://corkfolk.test/api/superadmin/overview", {
-          headers: { Authorization: `Bearer ${unverifiedJwt}` },
+          headers: { Authorization: `Bearer ${missingVerifiedJwt}` },
         })
       );
-      expect(unverifiedClaims?.emailVerified).toBe(false);
-      expect(
-        isSuperAdminUser(
-          unverifiedClaims!.userId,
-          unverifiedClaims!.email,
-          unverifiedClaims!.emailVerified
-        )
-      ).toBe(false);
+      expect(missingVerifiedClaims?.emailVerified).toBe(false);
+      expect(isSuperAdminUser(missingVerifiedClaims!.userId)).toBe(false);
 
-      const verifiedJwt = await new SignJWT({
+      // Even with email_verified: true, email-based allowlist does NOT grant superadmin
+      const verifiedEmailOnlyJwt = await new SignJWT({
         email: "ceo@corkfolk.test",
         email_verified: true,
       })
@@ -124,22 +119,14 @@ describe("Must-Fix security controls", () => {
 
       const verifiedClaims = await verifyBearerToken(
         new Request("https://corkfolk.test/api/superadmin/overview", {
-          headers: { Authorization: `Bearer ${verifiedJwt}` },
+          headers: { Authorization: `Bearer ${verifiedEmailOnlyJwt}` },
         })
       );
       expect(verifiedClaims?.emailVerified).toBe(true);
-      expect(
-        isSuperAdminUser(
-          verifiedClaims!.userId,
-          verifiedClaims!.email,
-          verifiedClaims!.emailVerified
-        )
-      ).toBe(true);
+      expect(isSuperAdminUser(verifiedClaims!.userId)).toBe(false);
 
-      // SUPERADMIN_USER_IDS matches by immutable sub regardless of email
-      expect(isSuperAdminUser("user-id-allowlisted", "other@corkfolk.test", false)).toBe(
-        true
-      );
+      // SUPERADMIN_USER_IDS matches by immutable sub
+      expect(isSuperAdminUser("user-id-allowlisted")).toBe(true);
     } finally {
       server.close();
     }
@@ -311,6 +298,20 @@ describe("Must-Fix security controls", () => {
           VALUES (${boardPrivateId}::uuid, ${userA}, 'owner'), (${boardPublicId}::uuid, ${userB}, 'owner')
         `;
 
+        // Verify both ENABLE and FORCE ROW LEVEL SECURITY are active on all 11 public tables
+        const rlsFlags = await sql`
+          SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity
+          FROM pg_class c
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public' AND c.relkind = 'r'
+          ORDER BY c.relname
+        `;
+        expect(rlsFlags.length).toBe(11);
+        for (const row of rlsFlags) {
+          expect(row.relrowsecurity).toBe(true);
+          expect(row.relforcerowsecurity).toBe(true);
+        }
+
         // Check RLS inside a single atomic transaction via Neon HTTP batch
         const results = await sql.transaction([
           sql`SET LOCAL ROLE corkfolk_app`,
@@ -329,6 +330,15 @@ describe("Must-Fix security controls", () => {
         expect(results[4].length).toBe(0); // anon cannot see platform_audit_log
         expect(results[6].length).toBe(1); // userA sees their private board
         expect(results[8].length).toBe(0); // userB cannot see userA's private board
+
+        // Cross-tenant write as userB against userA's private board must fail under corkfolk_app RLS
+        await expect(
+          sql.transaction([
+            sql`SET LOCAL ROLE corkfolk_app`,
+            sql`SELECT set_config('app.current_user_id', ${userB}, true)`,
+            sql`INSERT INTO public.board_roles (board_id, slug, label, plural) VALUES (${boardPrivateId}::uuid, 'hack', 'Hack', 'Hacks')`,
+          ])
+        ).rejects.toThrow();
       } finally {
         await sql`DELETE FROM public.boards WHERE id IN (${boardPrivateId}::uuid, ${boardPublicId}::uuid)`.catch(
           () => {}

@@ -54,6 +54,7 @@ export async function withUserContext<T>(
   try {
     await client.query("BEGIN");
     began = true;
+    await client.query("SET LOCAL ROLE corkfolk_app");
     await client.query("SELECT set_config('app.current_user_id', $1, true)", [
       userId ?? "",
     ]);

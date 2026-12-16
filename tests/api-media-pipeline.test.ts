@@ -152,7 +152,7 @@ function createMediaMockDb(state: MediaMockState): { pool: DbPoolLike; client: D
     ): Promise<{ rows: T[]; rowCount: number | null }> {
       const sql = text.replace(/\s+/g, " ").trim();
 
-      if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK" || sql.startsWith("SELECT set_config")) {
+      if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK" || sql.startsWith("SET LOCAL ROLE ") || sql.startsWith("SELECT set_config")) {
         return { rows: [], rowCount: 0 };
       }
 
@@ -487,7 +487,7 @@ let deletedKeys: string[];
 let storageAdapter: StorageAdapter;
 
 beforeEach(() => {
-  process.env.SUPERADMIN_EMAILS = "ceo@corkfolk.test";
+  process.env.SUPERADMIN_USER_IDS = "ceo-1";
   process.env.IP_HASH_SALT = "test-salt-value-at-least-32-chars-long";
   process.env.MEDIA_TOKEN_SECRET = "media-token-secret-for-tests-only";
 

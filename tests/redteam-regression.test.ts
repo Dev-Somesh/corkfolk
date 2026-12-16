@@ -476,7 +476,7 @@ function createRedTeamMockDb(state: RedTeamState): DbPoolLike {
     ): Promise<{ rows: T[]; rowCount: number | null }> {
       const sql = text.replace(/\s+/g, " ").trim();
 
-      if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK" || sql.startsWith("SELECT set_config")) {
+      if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK" || sql.startsWith("SET LOCAL ROLE ") || sql.startsWith("SELECT set_config")) {
         return { rows: [], rowCount: 0 };
       }
 
@@ -849,16 +849,16 @@ let origNodeEnv: string | undefined;
 let origContext: string | undefined;
 let origIpSalt: string | undefined;
 let origMediaSecret: string | undefined;
-let origSuperadminEmails: string | undefined;
+let origSuperadminUserIds: string | undefined;
 
 beforeEach(() => {
   origNodeEnv = process.env.NODE_ENV;
   origContext = process.env.CONTEXT;
   origIpSalt = process.env.IP_HASH_SALT;
   origMediaSecret = process.env.MEDIA_TOKEN_SECRET;
-  origSuperadminEmails = process.env.SUPERADMIN_EMAILS;
+  origSuperadminUserIds = process.env.SUPERADMIN_USER_IDS;
 
-  process.env.SUPERADMIN_EMAILS = "ceo@corkfolk.test";
+  process.env.SUPERADMIN_USER_IDS = "ceo,ceo-1";
   process.env.IP_HASH_SALT = "test-salt-value-at-least-32-chars-long";
   process.env.MEDIA_TOKEN_SECRET = "media-secret-value-at-least-32-chars";
 
@@ -900,7 +900,7 @@ afterEach(() => {
   process.env.CONTEXT = origContext;
   process.env.IP_HASH_SALT = origIpSalt;
   process.env.MEDIA_TOKEN_SECRET = origMediaSecret;
-  process.env.SUPERADMIN_EMAILS = origSuperadminEmails;
+  process.env.SUPERADMIN_USER_IDS = origSuperadminUserIds;
 
   setJwtVerifierForTests(null);
   setDbPoolForTests(null);
@@ -1048,27 +1048,28 @@ describe("Red-Team Security Probes: Cross-Board IDOR, Super Admin, & Media", () 
     expect(memRes.status).toBe(403);
   });
 
-  it("enforces exact SUPERADMIN_EMAILS matching (no substring/prefix spoofing), blocks banned superadmins, and logs all superadmin mutations", async () => {
-    process.env.SUPERADMIN_EMAILS = "ceo@corkfolk.test, second@corkfolk.test";
+  it("enforces exact SUPERADMIN_USER_IDS matching (no email fallback or prefix spoofing), blocks banned superadmins, and logs all superadmin mutations", async () => {
+    process.env.SUPERADMIN_USER_IDS = "ceo-1, second";
+    process.env.SUPERADMIN_EMAILS = "attacker@corkfolk.test";
 
-    // Substring/suffix spoofing attempts must be rejected
-    for (const spoofedEmail of [
-      "ceo@corkfolk.test.evil.com",
-      "evil-ceo@corkfolk.test",
-      "ceo@corkfolk.tes",
-      "",
+    // Email-only allowlist or substring/prefix spoofing attempts must be rejected
+    for (const [spoofedSub, spoofedEmail] of [
+      ["attacker", "attacker@corkfolk.test"],
+      ["ceo-1-evil", "ceo@corkfolk.test"],
+      ["evil-ceo-1", "ceo@corkfolk.test"],
+      ["ceo", "ceo@corkfolk.test"],
     ]) {
       const res = await superadminOverviewHandler(
         new Request("https://corkfolk.test/api/superadmin/overview", {
-          headers: { Authorization: `Bearer attacker|${spoofedEmail}` },
+          headers: { Authorization: `Bearer ${spoofedSub}|${spoofedEmail}` },
         }),
         ctx
       );
       expect([401, 403]).toContain(res.status);
     }
 
-    // Banned superadmin must be blocked even if in SUPERADMIN_EMAILS
-    process.env.SUPERADMIN_EMAILS = "ceo@corkfolk.test, banned-ceo@corkfolk.test";
+    // Banned superadmin must be blocked even if in SUPERADMIN_USER_IDS
+    process.env.SUPERADMIN_USER_IDS = "ceo-1, banned-ceo";
     const bannedRes = await superadminOverviewHandler(
       new Request("https://corkfolk.test/api/superadmin/overview", {
         headers: { Authorization: "Bearer banned-ceo|banned-ceo@corkfolk.test" },
@@ -1077,7 +1078,7 @@ describe("Red-Team Security Probes: Cross-Board IDOR, Super Admin, & Media", () 
     );
     expect(bannedRes.status).toBe(403);
 
-    // Case-insensitive exact match succeeds
+    // Exact sub match succeeds
     const okRes = await superadminOverviewHandler(
       new Request("https://corkfolk.test/api/superadmin/overview", {
         headers: { Authorization: "Bearer ceo-1|CEO@CORKFOLK.TEST" },
