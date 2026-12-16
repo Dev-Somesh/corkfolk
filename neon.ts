@@ -7,6 +7,9 @@ export default defineConfig({
     "corkfolk-media": {
       access: "public_read",
     },
+    "corkfolk-raw": {
+      access: "private",
+    },
   },
   // Branch policy: per-branch tuning
   branch: (branch) => {

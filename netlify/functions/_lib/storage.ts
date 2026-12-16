@@ -30,6 +30,7 @@ export interface S3StorageConfig {
   endpoint: string;
   region: string;
   bucket: string;
+  rawBucket?: string;
   accessKeyId: string;
   secretAccessKey: string;
   publicBaseUrl: string;
@@ -38,10 +39,12 @@ export interface S3StorageConfig {
 export class S3StorageAdapter implements StorageAdapter {
   private readonly client: S3Client;
   private readonly bucket: string;
+  private readonly rawBucket: string;
   private readonly publicBaseUrl: string;
 
   constructor(config: S3StorageConfig) {
     this.bucket = config.bucket;
+    this.rawBucket = config.rawBucket?.trim() || config.bucket;
     this.publicBaseUrl = config.publicBaseUrl.replace(/\/+$/, "");
     this.client = new S3Client({
       region: config.region || "auto",
@@ -54,14 +57,20 @@ export class S3StorageAdapter implements StorageAdapter {
     });
   }
 
+  private bucketForKey(key: string): string {
+    const cleanKey = key.replace(/^\/+/, "");
+    return cleanKey.startsWith("raw/") ? this.rawBucket : this.bucket;
+  }
+
   async createSignedUploadUrl(
     key: string,
     contentType: string,
     byteSize: number
   ): Promise<{ url: string; expiresAt: string }> {
+    const cleanKey = key.replace(/^\/+/, "");
     const command = new PutObjectCommand({
-      Bucket: this.bucket,
-      Key: key,
+      Bucket: this.bucketForKey(cleanKey),
+      Key: cleanKey,
       ContentType: contentType,
       ContentLength: byteSize,
     });
@@ -75,12 +84,13 @@ export class S3StorageAdapter implements StorageAdapter {
   }
 
   async getObjectBuffer(key: string): Promise<Buffer> {
+    const cleanKey = key.replace(/^\/+/, "");
     let response;
     try {
       response = await this.client.send(
         new GetObjectCommand({
-          Bucket: this.bucket,
-          Key: key,
+          Bucket: this.bucketForKey(cleanKey),
+          Key: cleanKey,
         })
       );
     } catch (err) {
@@ -187,38 +197,51 @@ export class S3StorageAdapter implements StorageAdapter {
 
   async deleteObjects(keys: string[]): Promise<void> {
     const uniqueKeys = Array.from(
-      new Set(keys.map((k) => k.trim()).filter(Boolean))
+      new Set(keys.map((k) => k.trim().replace(/^\/+/, "")).filter(Boolean))
     );
     if (uniqueKeys.length === 0) return;
 
-    for (let i = 0; i < uniqueKeys.length; i += 1000) {
-      const batch = uniqueKeys.slice(i, i + 1000);
-      try {
-        const res = await this.client.send(
-          new DeleteObjectsCommand({
-            Bucket: this.bucket,
-            Delete: {
-              Objects: batch.map((Key) => ({ Key })),
-              Quiet: true,
-            },
-          })
-        );
-        const unexpected = (res.Errors ?? []).filter(
-          (e) => e.Code && e.Code !== "NoSuchKey"
-        );
-        if (unexpected.length > 0) {
-          throw new Error(
-            `Failed to delete storage objects: ${unexpected
-              .map((e) => `${e.Key}:${e.Code}`)
-              .join(", ")}`
+    const keysByBucket = new Map<string, string[]>();
+    for (const key of uniqueKeys) {
+      const targetBucket = this.bucketForKey(key);
+      const list = keysByBucket.get(targetBucket);
+      if (list) {
+        list.push(key);
+      } else {
+        keysByBucket.set(targetBucket, [key]);
+      }
+    }
+
+    for (const [targetBucket, bucketKeys] of keysByBucket.entries()) {
+      for (let i = 0; i < bucketKeys.length; i += 1000) {
+        const batch = bucketKeys.slice(i, i + 1000);
+        try {
+          const res = await this.client.send(
+            new DeleteObjectsCommand({
+              Bucket: targetBucket,
+              Delete: {
+                Objects: batch.map((Key) => ({ Key })),
+                Quiet: true,
+              },
+            })
           );
+          const unexpected = (res.Errors ?? []).filter(
+            (e) => e.Code && e.Code !== "NoSuchKey"
+          );
+          if (unexpected.length > 0) {
+            throw new Error(
+              `Failed to delete storage objects: ${unexpected
+                .map((e) => `${e.Key}:${e.Code}`)
+                .join(", ")}`
+            );
+          }
+        } catch (err) {
+          const s3Err = err as { name?: string; Code?: string };
+          if (s3Err?.name === "NoSuchKey" || s3Err?.Code === "NoSuchKey") {
+            continue;
+          }
+          throw err;
         }
-      } catch (err) {
-        const s3Err = err as { name?: string; Code?: string };
-        if (s3Err?.name === "NoSuchKey" || s3Err?.Code === "NoSuchKey") {
-          continue;
-        }
-        throw err;
       }
     }
   }
@@ -244,6 +267,9 @@ export function getStorageAdapter(): StorageAdapter {
   const region =
     (process.env.STORAGE_S3_REGION || process.env.AWS_REGION)?.trim() || "auto";
   const bucket = process.env.STORAGE_BUCKET?.trim() || "corkfolk-media";
+  const rawBucket =
+    process.env.STORAGE_RAW_BUCKET?.trim() ||
+    (bucket === "corkfolk-media" ? "corkfolk-raw" : bucket);
   const accessKeyId =
     (process.env.STORAGE_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID)?.trim() || "";
   const secretAccessKey =
@@ -260,12 +286,13 @@ export function getStorageAdapter(): StorageAdapter {
     );
   }
 
-  const configKey = `${endpoint}|${region}|${bucket}|${accessKeyId}|${publicBaseUrl}`;
+  const configKey = `${endpoint}|${region}|${bucket}|${rawBucket}|${accessKeyId}|${publicBaseUrl}`;
   if (!cachedAdapter || cachedConfigKey !== configKey) {
     cachedAdapter = new S3StorageAdapter({
       endpoint,
       region,
       bucket,
+      rawBucket,
       accessKeyId,
       secretAccessKey,
       publicBaseUrl,
