@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   ALL_STATIC_ROUTES,
@@ -185,5 +187,38 @@ describe("verify-live-env contract and checks", () => {
     await expect(
       runVerification(["--dry-run", "--strict"], { env: {}, skipDotEnv: true })
     ).rejects.toThrow(/Strict dry-run failed/i);
+  });
+
+  it("enforces hardened security headers and explicit API redirects in netlify.toml", () => {
+    const toml = fs.readFileSync(
+      path.resolve(process.cwd(), "netlify.toml"),
+      "utf8"
+    );
+    expect(toml).not.toMatch(/from\s*=\s*"\/api\/\*"/);
+    expect(toml).not.toMatch(/cleanup-media/);
+    expect(toml).toContain(
+      'Strict-Transport-Security = "max-age=31536000; includeSubDomains"'
+    );
+
+    const cspMatch = toml.match(/Content-Security-Policy\s*=\s*"([^"]+)"/);
+    expect(cspMatch).not.toBeNull();
+    const csp = cspMatch![1];
+    expect(csp).toContain("script-src 'self' 'unsafe-inline'");
+    expect(csp).toContain("https://challenges.cloudflare.com");
+    expect(csp).toContain("https://gc.zgo.at");
+    expect(csp).toContain("img-src 'self' data: blob:");
+    expect(csp).toContain("https://images.pexels.com");
+    expect(csp).toContain("https://i.ytimg.com");
+    expect(csp).toContain("https://img.youtube.com");
+    expect(csp).toContain("https://cdn.corkfolk.com");
+    expect(csp).toContain("https://*.storage.*.aws.neon.tech");
+    expect(csp).toContain("https://drive.google.com");
+    expect(csp).toContain("https://lh3.googleusercontent.com");
+    expect(csp).toContain("connect-src 'self'");
+    expect(csp).toContain("https://corkfolk.goatcounter.com");
+    expect(csp).toContain("https://*.neonauth.*.aws.neon.tech");
+    expect(csp).toContain("https://*.r2.cloudflarestorage.com");
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("base-uri 'none'");
   });
 });

@@ -108,11 +108,6 @@
   status = 200
 
 [[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/:splat"
-  status = 200
-
-[[redirects]]
   from = "/superadmin"
   to = "/superadmin.html"
   status = 200
@@ -150,8 +145,8 @@
     X-Frame-Options = "SAMEORIGIN"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
     Cross-Origin-Opener-Policy = "same-origin-allow-popups"
-    Strict-Transport-Security = "max-age=300; includeSubDomains"
-    Content-Security-Policy = "object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self' https://corkfolk.com; upgrade-insecure-requests"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Content-Security-Policy = "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://gc.zgo.at; img-src 'self' data: blob: https://images.pexels.com https://i.ytimg.com https://img.youtube.com https://cdn.corkfolk.com https://*.storage.*.aws.neon.tech https://storage.neon.tech https://*.storage.neon.tech https://drive.google.com https://lh3.googleusercontent.com; connect-src 'self' https://corkfolk.goatcounter.com https://challenges.cloudflare.com https://*.neonauth.*.aws.neon.tech https://*.storage.*.aws.neon.tech https://storage.neon.tech https://*.storage.neon.tech https://*.r2.cloudflarestorage.com; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self' https://corkfolk.com; upgrade-insecure-requests"
 
 [[headers]]
   for = "/admin.html"
