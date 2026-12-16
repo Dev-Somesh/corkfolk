@@ -1,6 +1,11 @@
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
-import { withRequestAuth } from "./_lib/auth";
+import {
+  isSuperAdminUser,
+  syncAndLoadAccount,
+  verifyBearerToken,
+} from "./_lib/auth";
+import { withServiceContext } from "./_lib/db";
 import {
   ApiError,
   errorResponse,
@@ -32,11 +37,28 @@ export default async function handler(
     );
     alertIdSchema.parse(alertId);
 
-    return await withRequestAuth(
-      req,
-      { requireSuperAdmin: true },
-      async (db, actor) => {
-        const res = await db.query<PlatformAlertRow>(
+    const claims = await verifyBearerToken(req);
+    if (!claims) {
+      throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
+    }
+    if (!isSuperAdminUser(claims.userId)) {
+      throw new ApiError(403, "FORBIDDEN", "Super admin access required.");
+    }
+
+    return await withServiceContext(async (db) => {
+      const actorAccount = await syncAndLoadAccount(db, claims);
+      if (actorAccount.status === "banned") {
+        throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
+      }
+      if (actorAccount.status !== "active") {
+        throw new ApiError(403, "FORBIDDEN", "This account is suspended.");
+      }
+      const actor = {
+        userId: actorAccount.user_id,
+        email: actorAccount.email,
+      };
+
+      const res = await db.query<PlatformAlertRow>(
           `UPDATE public.platform_alerts
            SET acknowledged_at = now(),
                acknowledged_by = $2
@@ -76,8 +98,7 @@ export default async function handler(
             metric_limit: Number(alert.metric_limit ?? 0),
           },
         });
-      }
-    );
+    });
   } catch (err) {
     return errorResponse(err);
   }

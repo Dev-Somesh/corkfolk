@@ -1,6 +1,11 @@
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
-import { withRequestAuth } from "./_lib/auth";
+import {
+  isSuperAdminUser,
+  syncAndLoadAccount,
+  verifyBearerToken,
+} from "./_lib/auth";
+import { withServiceContext } from "./_lib/db";
 import {
   ApiError,
   errorResponse,
@@ -107,11 +112,28 @@ export default async function handler(
 
     const reason = await parseOptionalReason(req);
 
-    return await withRequestAuth(
-      req,
-      { requireSuperAdmin: true },
-      async (db, actor) => {
-        const storyRes = await db.query<StoryRow>(
+    const claims = await verifyBearerToken(req);
+    if (!claims) {
+      throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
+    }
+    if (!isSuperAdminUser(claims.userId)) {
+      throw new ApiError(403, "FORBIDDEN", "Super admin access required.");
+    }
+
+    return await withServiceContext(async (db) => {
+      const actorAccount = await syncAndLoadAccount(db, claims);
+      if (actorAccount.status === "banned") {
+        throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
+      }
+      if (actorAccount.status !== "active") {
+        throw new ApiError(403, "FORBIDDEN", "This account is suspended.");
+      }
+      const actor = {
+        userId: actorAccount.user_id,
+        email: actorAccount.email,
+      };
+
+      const storyRes = await db.query<StoryRow>(
           `SELECT id, board_id, byline, quote, status, media_id
            FROM public.stories
            WHERE id = $1
@@ -212,8 +234,7 @@ export default async function handler(
           ok: true,
           deletedStoryId: storyId,
         });
-      }
-    );
+    });
   } catch (err) {
     return errorResponse(err);
   }

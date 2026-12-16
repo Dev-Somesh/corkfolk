@@ -1,11 +1,14 @@
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import {
-  withRequestAuth,
+  isSuperAdminUser,
+  syncAndLoadAccount,
+  verifyBearerToken,
   type AccountPlan,
   type AccountRow,
   type AccountStatus,
 } from "./_lib/auth";
+import { withServiceContext } from "./_lib/db";
 import {
   ApiError,
   errorResponse,
@@ -177,11 +180,28 @@ export default async function handler(
   try {
     requireMethod(req, ["GET", "PATCH"]);
 
-    return await withRequestAuth(
-      req,
-      { requireSuperAdmin: true },
-      async (db, actor) => {
-        if (req.method.toUpperCase() === "GET") {
+    const claims = await verifyBearerToken(req);
+    if (!claims) {
+      throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
+    }
+    if (!isSuperAdminUser(claims.userId)) {
+      throw new ApiError(403, "FORBIDDEN", "Super admin access required.");
+    }
+
+    return await withServiceContext(async (db) => {
+      const actorAccount = await syncAndLoadAccount(db, claims);
+      if (actorAccount.status === "banned") {
+        throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
+      }
+      if (actorAccount.status !== "active") {
+        throw new ApiError(403, "FORBIDDEN", "This account is suspended.");
+      }
+      const actor = {
+        userId: actorAccount.user_id,
+        email: actorAccount.email,
+      };
+
+      if (req.method.toUpperCase() === "GET") {
           const url = new URL(req.url);
           const rawQ = url.searchParams.get("q")?.trim() || undefined;
           const rawStatus = url.searchParams.get("status")?.trim() || undefined;
@@ -386,8 +406,7 @@ export default async function handler(
         );
 
         return json({ board: formatBoardRow(updated) });
-      }
-    );
+    });
   } catch (err) {
     return errorResponse(err);
   }

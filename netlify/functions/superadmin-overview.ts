@@ -1,6 +1,11 @@
 import type { Config, Context } from "@netlify/functions";
-import { withRequestAuth } from "./_lib/auth";
-import { errorResponse, json, requireMethod } from "./_lib/http";
+import {
+  isSuperAdminUser,
+  syncAndLoadAccount,
+  verifyBearerToken,
+} from "./_lib/auth";
+import { withServiceContext } from "./_lib/db";
+import { ApiError, errorResponse, json, requireMethod } from "./_lib/http";
 import {
   checkAndRecord80PercentAlerts,
   PLATFORM_DB_CAP_BYTES,
@@ -42,11 +47,24 @@ export default async function handler(
   try {
     requireMethod(req, ["GET"]);
 
-    return await withRequestAuth(
-      req,
-      { requireSuperAdmin: true },
-      async (db) => {
-        await checkAndRecord80PercentAlerts(db);
+    const claims = await verifyBearerToken(req);
+    if (!claims) {
+      throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
+    }
+    if (!isSuperAdminUser(claims.userId)) {
+      throw new ApiError(403, "FORBIDDEN", "Super admin access required.");
+    }
+
+    return await withServiceContext(async (db) => {
+      const account = await syncAndLoadAccount(db, claims);
+      if (account.status === "banned") {
+        throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
+      }
+      if (account.status !== "active") {
+        throw new ApiError(403, "FORBIDDEN", "This account is suspended.");
+      }
+
+      await checkAndRecord80PercentAlerts(db);
 
         const usersRes = await db.query<{ count: number | string }>(
           `SELECT COUNT(*)::int AS count FROM public.accounts`
@@ -147,8 +165,7 @@ export default async function handler(
           alerts,
           auditLog: auditRes.rows,
         });
-      }
-    );
+    });
   } catch (err) {
     return errorResponse(err);
   }
