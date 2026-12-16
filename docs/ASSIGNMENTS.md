@@ -34,18 +34,13 @@ https://corkfolk.com, so never push unfinished backend work there.
 - [x] **A1. Commit the current must-fix changes.** (`8130f6e`: super-admin by `SUPERADMIN_USER_IDS` only, `email_verified` defaults to `false`, `SET LOCAL ROLE corkfolk_app`, `FORCE ROW LEVEL SECURITY` in `0002_rls.sql`, live Neon `dev` RLS tests.)
   Owns: the files currently modified. Needs: nothing.
 
-- [ ] **A2. Unlisted share links.** Under the new rules, anonymous users can only read
-  *public* boards, so unlisted links probably return "not found". Add a `SECURITY DEFINER`
-  function `get_board_by_slug(slug)` returning the board, its roles and its published stories
-  when `visibility IN ('public','unlisted')` and `status = 'active'`, exact slug match only (no
-  listing). Use it in `boards-get.ts`.
+- [x] **A2. Unlisted share links.** (`30ac12e`: added `public.get_board_by_slug(p_slug)` `SECURITY DEFINER` RPC in `db/migrations/0003_unlisted_board_rpc.sql`, wired exact-slug lookups in `netlify/functions/boards-get.ts`, and added `tests/boards-get-unlisted.test.ts`.)
   Owns: `db/migrations/0003_*.sql`, `netlify/functions/boards-get.ts`. Needs: A1.
 
 - [x] **A3. Super-admin under RLS.** (`234c17c`: all 5 `superadmin-*.ts` endpoints verify `verifyBearerToken` + `isSuperAdminUser()` before opening `withServiceContext`, enforce active account, and audit all mutations to `platform_audit_log`; tested in `tests/superadmin-rls.test.ts`.)
   Owns: `netlify/functions/superadmin-*.ts`. Needs: A1. Can run alongside A2.
 
-- [ ] **A4. Migrate Neon dev.** Run migrations 0001, 0002 and 0003 on the **dev** branch.
-  Record the result (not the connection string) in the worklog.
+- [x] **A4. Migrate Neon dev.** (Applied `0001_init.sql`, `0002_rls.sql`, and `0003_unlisted_board_rpc.sql` to Neon `dev` branch `br-long-rain-be51f7j0`; all 13 suites / 86 tests including live `dev` RLS pass.)
   Owns: nothing in git. Needs: A2.
 
 - [ ] **A5. Real-database tests** against Neon dev (today's tests use a fake database). Prove:
@@ -70,21 +65,14 @@ fix or tick.
 
 - [x] **B1. Raw uploads not public.** (`e56bfb5`: added private `corkfolk-raw` bucket in `neon.ts` and routed `raw/` keys to `rawBucket` in `netlify/functions/_lib/storage.ts`; tested in `tests/storage-raw-bucket.test.ts`.)
   Owns: `neon.ts`, `netlify/functions/_lib/storage.ts`.
-- [ ] **B2. Enforce the 5 MB limit at upload time** (presigned POST with `content-length-range`,
-  or a HEAD check before finalize). Owns: `_lib/storage.ts`, `media-upload-url.ts`.
+- [x] **B2. Enforce the 5 MB limit at upload time** (`af7d04e`: signed `content-length` bounds + `HeadObjectCommand` pre-check in `netlify/functions/_lib/storage.ts` and `media-upload-url.ts` before download; tested in `tests/storage-raw-bucket.test.ts`.) Owns: `_lib/storage.ts`, `media-upload-url.ts`.
   Needs: B1, because they share `_lib/storage.ts`.
 - [ ] **B3. Rate limits in Postgres,** not in function memory. Add Turnstile to board creation.
   Owns: `_lib/turnstile.ts`, `_lib/quotas.ts`, `boards-create.ts`.
 - [x] **B4. Security headers.** (`4b02ecb`: added `script-src`, `img-src`, and `connect-src` to CSP, set HSTS to 1 year, and removed `/api/*` wildcard exposure of `cleanup-media` in `netlify.toml`.)
   Owns: `netlify.toml`.
-- [ ] **B5. Small consistency fixes.** Each is listed under "Low" in `docs/WORKLOG-2026-12-05.md`:
-  - replacing roles shouldn't orphan stories;
-  - quota on ownership transfer;
-  - reactivate boards on unban;
-  - 12-month `ip_hash` anonymisation;
-  - log server errors.
-- [ ] **B6. Friendly admin labels.** Show "Waiting for review" instead of `pending_review`, and
-  role labels instead of slugs, in `src/pages/admin.js` and `guide.html`.
+- [x] **B5. Small consistency fixes.** (`ac41c17`: blocked role deletion when stories exist in `boards-patch.ts`, added owner quota check on transfer in `superadmin-boards.ts`, reactivated suspended boards on unban in `superadmin-users.ts`, added 12-month `ip_hash` anonymisation in `cleanup-media.ts`, and logged 500 errors in `_lib/http.ts`; tested in `tests/b5-consistency.test.ts`.)
+- [x] **B6. Friendly admin labels.** (`6cdbe77`: replaced raw `pending_review`, role slugs, and consent checklist keys with friendly labels in `src/pages/admin.js` and `guide.html`.)
 - [ ] **B7. One demo core.** `public/demo-board.js` and `public/demo-map.js` copy
   `src/pages/board.js` and `map.js`. Share one classic-script core, or add a test that keeps
   them in sync.
