@@ -14,6 +14,57 @@ import {
 
 const ROLE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
+const STORY_STATUS_LABELS = {
+  pending_review: "Waiting for review",
+  published: "Published",
+  rejected: "Rejected",
+  archived: "Archived",
+  draft: "Draft",
+  all: "All",
+};
+
+const MEMBER_ROLE_LABELS = {
+  owner: "Owner",
+  editor: "Editor",
+};
+
+const REVIEW_ACTION_MESSAGES = {
+  approve: "Story approved and published.",
+  reject: "Story marked as rejected.",
+  archive: "Story archived.",
+};
+
+const CHECKLIST_LABELS = {
+  shareStory: "Agreed to share story",
+  shareName: "Agreed to display name",
+  shareMedia: "Agreed to share photo/video",
+  reviewedWording: "Reviewed final wording",
+  noPrivateDetails: "No private details exposed",
+};
+
+export function storyStatusLabel(status) {
+  const key = String(status || "").trim();
+  if (STORY_STATUS_LABELS[key]) return STORY_STATUS_LABELS[key];
+  return key ? key.replace(/_/g, " ") : STORY_STATUS_LABELS.pending_review;
+}
+
+export function storyRoleLabel(roleSlug, roles = []) {
+  const slug = String(roleSlug || "").trim();
+  const list = Array.isArray(roles) ? roles : [];
+  if (!slug) {
+    return list[0]?.label || "Member";
+  }
+  const match = list.find((r) => (r?.slug || r?.id) === slug);
+  if (match?.label) return match.label;
+  return slug;
+}
+
+export function memberRoleLabel(role) {
+  const key = String(role || "").trim().toLowerCase();
+  if (MEMBER_ROLE_LABELS[key]) return MEMBER_ROLE_LABELS[key];
+  return role ? String(role) : "Editor";
+}
+
 function toAsciiRoleSlug(raw, fallback = "member") {
   let s = String(raw || "")
     .normalize("NFKD")
@@ -336,7 +387,7 @@ async function init() {
     );
 
     if (filtered.length === 0) {
-      listEl.innerHTML = `<p class="hint">No stories match the "${esc(state.statusFilter.replace("_", " "))}" filter.</p>`;
+      listEl.innerHTML = `<p class="hint">No stories match the "${esc(storyStatusLabel(state.statusFilter))}" filter.</p>`;
       return;
     }
 
@@ -359,8 +410,8 @@ async function init() {
         ${thumb ? `<img class="cf-story-thumb" src="${esc(thumb)}" alt="${esc(story.photoCaption || story.byline)}" loading="lazy" />` : ""}
         <div>
           <div class="cf-story-meta">
-            <span class="cf-pill ${statusTone}">${esc(story.status)}</span>
-            <span class="cf-pill info">${esc(story.roleSlug || "member")}</span>
+            <span class="cf-pill ${statusTone}">${esc(storyStatusLabel(story.status))}</span>
+            <span class="cf-pill info">${esc(storyRoleLabel(story.roleSlug, state.roles))}</span>
             <span><strong>${esc(story.byline)}</strong></span>
             <span>${esc(story.placeName)}${story.countryName ? `, ${esc(story.countryName)}` : ""} (${esc(story.region)})</span>
           </div>
@@ -373,7 +424,7 @@ async function init() {
               <div><strong>Subject:</strong> ${esc(consent.subjectName ?? consent.subject_name ?? "Not provided")}</div>
               <div><strong>Contact email:</strong> ${esc(consent.contactEmail ?? consent.contact_email ?? "Not provided")}</div>
               <div><strong>Minor:</strong> ${(consent.isMinor ?? consent.is_minor) ? "Yes" : "No"} | <strong>Guardian confirmed:</strong> ${(consent.guardianConfirmed ?? consent.guardian_confirmed) ? "Yes" : "No"}</div>
-              <div><strong>Checklist:</strong> ${checklistEntries.length ? checklistEntries.map(([k, v]) => `${esc(k)}: ${v ? "yes" : "no"}`).join(", ") : "Recorded"}</div>
+              <div><strong>Checklist:</strong> ${checklistEntries.length ? checklistEntries.map(([k, v]) => `${esc(CHECKLIST_LABELS[k] || k)}: ${v ? "yes" : "no"}`).join(", ") : "Recorded"}</div>
             </div>
           </details>
           <div class="cf-actions-row">
@@ -461,7 +512,7 @@ async function init() {
                 <tr>
                   <th>${esc(name)}</th>
                   <td data-label="Email">${esc(m.email || "")}</td>
-                  <td data-label="Role"><span class="cf-pill ${m.role === "owner" ? "info" : "ok"}">${esc(m.role)}</span></td>
+                  <td data-label="Role"><span class="cf-pill ${m.role === "owner" ? "info" : "ok"}">${esc(memberRoleLabel(m.role))}</span></td>
                   <td data-label="Actions">
                     <button type="button" class="btn-ghost btn-sm" data-remove-member="${esc(userId)}">Remove</button>
                   </td>
@@ -562,6 +613,10 @@ async function init() {
   refreshAdminBtn.addEventListener("click", loadAll);
 
   // Story status filter buttons
+  const pendingFilterBtn = document.querySelector('#storyStatusFilters [data-status-filter="pending_review"]');
+  if (pendingFilterBtn) {
+    pendingFilterBtn.textContent = storyStatusLabel("pending_review");
+  }
   document.getElementById("storyStatusFilters").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-status-filter]");
     if (!btn) return;
@@ -593,7 +648,8 @@ async function init() {
           body: JSON.stringify({ action }),
         });
         await loadAll();
-        setBanner(adminBanner, "success", `<div>Story updated (${esc(action)}).</div>`);
+        const msg = REVIEW_ACTION_MESSAGES[action] || "Story updated.";
+        setBanner(adminBanner, "success", `<div>${esc(msg)}</div>`);
       } catch (err) {
         setBanner(adminBanner, "error", `<div><strong>Action failed:</strong> ${esc(err.message)}</div>`);
       } finally {
@@ -613,7 +669,7 @@ async function init() {
         <p><strong>Consent version:</strong> ${esc(c.consentVersion ?? c.consent_version ?? "v1")}</p>
         <p><strong>Recorded at:</strong> ${esc(c.recordedAt ?? c.recorded_at ?? "Unknown")}</p>
         <h3>Checklist confirmations</h3>
-        <ul>${checks.map(([k, v]) => `<li>${esc(k)}: <strong>${v ? "Confirmed" : "No"}</strong></li>`).join("") || "<li>No checklist details available.</li>"}</ul>
+        <ul>${checks.map(([k, v]) => `<li>${esc(CHECKLIST_LABELS[k] || k)}: <strong>${v ? "Confirmed" : "No"}</strong></li>`).join("") || "<li>No checklist details available.</li>"}</ul>
       `;
       consentDialog.showModal();
       return;
@@ -823,7 +879,7 @@ async function init() {
       emailInput.value = "";
       resetFormValidation(memberForm);
       await loadAll();
-      setBanner(adminBanner, "success", `<div>Added ${esc(email)} as ${esc(role)}.</div>`);
+      setBanner(adminBanner, "success", `<div>Added ${esc(email)} as ${esc(memberRoleLabel(role))}.</div>`);
     } catch (err) {
       setBanner(adminBanner, "error", `<div><strong>Could not add member:</strong> ${esc(err.message)}</div>`);
     }

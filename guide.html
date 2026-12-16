@@ -91,7 +91,7 @@
     <div class="phase">
       <div class="phase-card now">
         <strong>Live hosted boards (invite links + moderation)</strong>
-        <span>Sign in on <a href="/login.html">the login page</a>, set up your board on <a href="/create.html">Create board</a>, and generate contributor invite links in <a href="/admin.html">Board admin</a>. Contributors submit stories through <a href="/submit.html">the contributor form</a> with 5 MB photo uploads (automatically stripped of EXIF metadata and resized to WebP), optional YouTube links, and a mandatory digital consent checklist. Every invite submission waits in <code>pending_review</code> until an owner or editor approves it.</span>
+        <span>Sign in on <a href="/login.html">the login page</a>, set up your board on <a href="/create.html">Create board</a>, and generate contributor invite links in <a href="/admin.html">Board admin</a>. Contributors submit stories through <a href="/submit.html">the contributor form</a> with 5 MB photo uploads (automatically stripped of EXIF metadata and resized to WebP), optional YouTube links, and a mandatory digital consent checklist. Every invite submission is marked <strong>Waiting for review</strong> until an owner or editor approves it.</span>
       </div>
       <div class="phase-card later">
         <strong>Offline &amp; demo mode (no account needed)</strong>
@@ -166,7 +166,7 @@
       <li>Sign in at <a href="/login.html">login.html</a> and create your board at <a href="/create.html">create.html</a> (choose Public, Unlisted, or Private visibility and your roles).</li>
       <li>Open <a href="/admin.html">admin.html</a> (<code>/b/your-slug/admin</code>) and create an invite link under <strong>Invite links</strong>.</li>
       <li>Share the invite URL (<code>/b/your-slug/submit/TOKEN</code>) with contributors. They fill out the story, upload a photo or YouTube link, pass Turnstile bot protection, and confirm the consent checklist.</li>
-      <li>Review incoming <code>pending_review</code> stories in <a href="/admin.html">Board admin</a>: inspect the consent record, edit wording or place details if needed, and click <strong>Approve</strong> to publish, <strong>Reject</strong>, or <strong>Delete</strong> (which also purges any uploaded media).</li>
+      <li>Review incoming <strong>Waiting for review</strong> stories in <a href="/admin.html">Board admin</a>: inspect the consent record, edit wording or place details if needed, and click <strong>Approve</strong> to publish, <strong>Reject</strong>, or <strong>Delete</strong> (which also purges any uploaded media).</li>
       <li>Keep an eye on your usage meters in Board admin; Corkfolk flags an 80% warning before you reach your plan's story, photo, storage, or editor limits.</li>
     </ol>
 
