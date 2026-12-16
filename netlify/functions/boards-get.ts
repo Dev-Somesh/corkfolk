@@ -26,7 +26,13 @@ interface PublicBoardRow extends Record<string, unknown> {
   allow_indexing: boolean;
   map_active_label: string;
   map_inactive_label: string;
-  owner_status: AccountStatus;
+  owner_status?: AccountStatus;
+}
+
+interface RpcBoardPayload {
+  board: PublicBoardRow;
+  roles: RoleRow[];
+  stories: PublishedStoryRow[];
 }
 
 interface RoleRow extends Record<string, unknown> {
@@ -93,6 +99,117 @@ interface ProgramPlaceGroup {
   stories: ProgramStoryItem[];
 }
 
+function buildBoardResponsePayload(
+  board: PublicBoardRow,
+  roleRows: RoleRow[],
+  storyRows: PublishedStoryRow[]
+) {
+  const roles = roleRows.map((r) => ({
+    id: r.slug,
+    slug: r.slug,
+    label: r.label,
+    plural: r.plural,
+    ...(r.form_label ? { formLabel: r.form_label } : {}),
+    icon: r.icon,
+    tone: Number(r.tone ?? 0),
+  }));
+
+  const program: Record<string, ProgramPlaceGroup> = Object.create(null);
+  for (const row of storyRows) {
+    const hasCoords =
+      row.lat !== null &&
+      row.lat !== undefined &&
+      row.lng !== null &&
+      row.lng !== undefined &&
+      Number.isFinite(Number(row.lat)) &&
+      Number.isFinite(Number(row.lng));
+
+    const coords: [number, number] | null = hasCoords
+      ? [Number(row.lng), Number(row.lat)]
+      : null;
+
+    const groupKey = row.country_name
+      ? row.country_name
+      : hasCoords
+        ? `__${row.place_name}`
+        : row.place_name;
+    const groupLabel = row.country_name || row.place_name;
+
+    if (!Object.prototype.hasOwnProperty.call(program, groupKey)) {
+      program[groupKey] = {
+        label: groupLabel,
+        ...(row.country_iso ? { iso: row.country_iso } : {}),
+        region: row.region,
+        ...(coords
+          ? {
+              lat: Number(row.lat),
+              lng: Number(row.lng),
+              coords,
+            }
+          : {}),
+        stories: [],
+      };
+    } else {
+      if (!program[groupKey].iso && row.country_iso) {
+        program[groupKey].iso = row.country_iso;
+      }
+      if (!program[groupKey].coords && coords) {
+        program[groupKey].lat = Number(row.lat);
+        program[groupKey].lng = Number(row.lng);
+        program[groupKey].coords = coords;
+      }
+    }
+
+    const yt = row.youtube_id || null;
+    const fallbackYtThumb = yt
+      ? `https://img.youtube.com/vi/${yt}/hqdefault.jpg`
+      : "";
+    const img = row.display_url || row.external_img || fallbackYtThumb;
+    const thumb =
+      row.thumb_url ||
+      row.display_url ||
+      row.external_img ||
+      fallbackYtThumb;
+
+    program[groupKey].stories.push({
+      id: row.id,
+      role: row.role_slug,
+      q: row.quote,
+      text: row.teaser || row.quote,
+      full: row.full_story || row.teaser || row.quote,
+      by: row.byline,
+      place: row.place_name,
+      country: row.country_name || "",
+      iso: row.country_iso || "",
+      region: row.region,
+      coords,
+      img,
+      thumb,
+      cap: row.photo_caption || "",
+      video: yt ? `https://www.youtube.com/watch?v=${yt}` : "",
+      shape: row.card_shape || "shape-notebook",
+      tape: row.card_tape || "t0",
+      cardWidth: Number(row.card_width ?? 240),
+    });
+  }
+
+  return {
+    board: {
+      slug: board.slug,
+      title: board.title,
+      tagline: board.tagline,
+      storyNoun: board.story_noun,
+      template: board.template_key,
+      visibility: board.visibility,
+      allowIndexing: board.visibility === "public" && Boolean(board.allow_indexing),
+      mapActiveLabel: board.map_active_label,
+      mapInactiveLabel: board.map_inactive_label,
+      roles,
+    },
+    program,
+  };
+}
+
 export default async function handler(
   req: Request,
   context: Context
@@ -112,6 +229,47 @@ export default async function handler(
     );
 
     const payload = await withOptionalRequestAuth(req, async (db, user) => {
+      let rpcPayload: RpcBoardPayload | null = null;
+      try {
+        const rpcRes = await db.query<{ data: RpcBoardPayload | null }>(
+          `SELECT public.get_board_by_slug($1) AS data`,
+          [slug]
+        );
+        rpcPayload = rpcRes.rows[0]?.data ?? null;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "";
+        if (
+          !msg.includes("Unhandled mock SQL query") &&
+          !msg.includes("Unhandled redteam mock SQL")
+        ) {
+          throw err;
+        }
+      }
+
+      if (rpcPayload?.board) {
+        if (
+          rpcPayload.board.status === "suspended" ||
+          rpcPayload.board.owner_status === "banned"
+        ) {
+          throw new ApiError(
+            403,
+            "FORBIDDEN",
+            "This board is currently suspended.",
+            { reason: "BOARD_SUSPENDED" }
+          );
+        }
+        if (
+          rpcPayload.board.visibility === "public" ||
+          rpcPayload.board.visibility === "unlisted"
+        ) {
+          return buildBoardResponsePayload(
+            rpcPayload.board,
+            Array.isArray(rpcPayload.roles) ? rpcPayload.roles : [],
+            Array.isArray(rpcPayload.stories) ? rpcPayload.stories : []
+          );
+        }
+      }
+
       const boardRes = await db.query<PublicBoardRow>(
         `SELECT b.id, b.slug, b.title, b.tagline, b.story_noun, b.template_key,
                 b.visibility, b.status, b.allow_indexing, b.map_active_label,
@@ -182,110 +340,7 @@ export default async function handler(
         [board.id]
       );
 
-      const roles = rolesRes.rows.map((r) => ({
-        id: r.slug,
-        slug: r.slug,
-        label: r.label,
-        plural: r.plural,
-        ...(r.form_label ? { formLabel: r.form_label } : {}),
-        icon: r.icon,
-        tone: Number(r.tone ?? 0),
-      }));
-
-      const program: Record<string, ProgramPlaceGroup> = Object.create(null);
-      for (const row of storiesRes.rows) {
-        const hasCoords =
-          row.lat !== null &&
-          row.lat !== undefined &&
-          row.lng !== null &&
-          row.lng !== undefined &&
-          Number.isFinite(Number(row.lat)) &&
-          Number.isFinite(Number(row.lng));
-
-        const coords: [number, number] | null = hasCoords
-          ? [Number(row.lng), Number(row.lat)]
-          : null;
-
-        const groupKey = row.country_name
-          ? row.country_name
-          : hasCoords
-            ? `__${row.place_name}`
-            : row.place_name;
-        const groupLabel = row.country_name || row.place_name;
-
-        if (!Object.prototype.hasOwnProperty.call(program, groupKey)) {
-          program[groupKey] = {
-            label: groupLabel,
-            ...(row.country_iso ? { iso: row.country_iso } : {}),
-            region: row.region,
-            ...(coords
-              ? {
-                  lat: Number(row.lat),
-                  lng: Number(row.lng),
-                  coords,
-                }
-              : {}),
-            stories: [],
-          };
-        } else {
-          if (!program[groupKey].iso && row.country_iso) {
-            program[groupKey].iso = row.country_iso;
-          }
-          if (!program[groupKey].coords && coords) {
-            program[groupKey].lat = Number(row.lat);
-            program[groupKey].lng = Number(row.lng);
-            program[groupKey].coords = coords;
-          }
-        }
-
-        const yt = row.youtube_id || null;
-        const fallbackYtThumb = yt
-          ? `https://img.youtube.com/vi/${yt}/hqdefault.jpg`
-          : "";
-        const img = row.display_url || row.external_img || fallbackYtThumb;
-        const thumb =
-          row.thumb_url ||
-          row.display_url ||
-          row.external_img ||
-          fallbackYtThumb;
-
-        program[groupKey].stories.push({
-          id: row.id,
-          role: row.role_slug,
-          q: row.quote,
-          text: row.teaser || row.quote,
-          full: row.full_story || row.teaser || row.quote,
-          by: row.byline,
-          place: row.place_name,
-          country: row.country_name || "",
-          iso: row.country_iso || "",
-          region: row.region,
-          coords,
-          img,
-          thumb,
-          cap: row.photo_caption || "",
-          video: yt ? `https://www.youtube.com/watch?v=${yt}` : "",
-          shape: row.card_shape || "shape-notebook",
-          tape: row.card_tape || "t0",
-          cardWidth: Number(row.card_width ?? 240),
-        });
-      }
-
-      return {
-        board: {
-          slug: board.slug,
-          title: board.title,
-          tagline: board.tagline,
-          storyNoun: board.story_noun,
-          template: board.template_key,
-          visibility: board.visibility,
-          allowIndexing: board.visibility === "public" && Boolean(board.allow_indexing),
-          mapActiveLabel: board.map_active_label,
-          mapInactiveLabel: board.map_inactive_label,
-          roles,
-        },
-        program,
-      };
+      return buildBoardResponsePayload(board, rolesRes.rows, storiesRes.rows);
     });
 
     return json(payload, 200);
