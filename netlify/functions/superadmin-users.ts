@@ -266,6 +266,7 @@ export default async function handler(
         }
 
         let suspendedBoardsCount = 0;
+        let reactivatedBoardsCount = 0;
         if (status === "banned") {
           const suspendRes = await db.query<{ id: string }>(
             `UPDATE public.boards
@@ -274,6 +275,15 @@ export default async function handler(
             [userId]
           );
           suspendedBoardsCount = suspendRes.rowCount ?? 0;
+        } else if (status === "active" && existing.status !== "active") {
+          const reactivateRes = await db.query<{ id: string }>(
+            `UPDATE public.boards
+             SET status = 'active'
+             WHERE created_by = $1
+               AND status = 'suspended'`,
+            [userId]
+          );
+          reactivatedBoardsCount = reactivateRes.rowCount ?? 0;
         }
 
         const aggRes = await db.query<{
@@ -312,6 +322,7 @@ export default async function handler(
               previousStatus: existing.status,
               newStatus: updated.status,
               suspendedBoardsCount,
+              reactivatedBoardsCount,
             }),
           ]
         );

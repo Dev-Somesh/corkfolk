@@ -20,6 +20,13 @@ export async function runCleanupMedia(
   db: DbClient,
   storage: StorageAdapter
 ): Promise<{ cleaned: number }> {
+  await db.query(
+    `UPDATE public.consent_records
+     SET ip_hash = NULL
+     WHERE recorded_at < now() - interval '12 months'
+       AND ip_hash IS NOT NULL`
+  );
+
   const res = await db.query<StaleMediaRow>(
     `SELECT sm.id, sm.board_id, sm.status, sm.processed_bytes,
             sm.raw_key, sm.display_key, sm.thumb_key

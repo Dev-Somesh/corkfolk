@@ -566,6 +566,11 @@ function createRedTeamMockDb(state: RedTeamState): DbPoolLike {
         return { rows: board ? ([{ ...board }] as T[]) : [], rowCount: board ? 1 : 0 };
       }
 
+      if (sql.startsWith("SELECT COUNT(*)::int AS count FROM public.boards WHERE created_by = $1")) {
+        const count = state.boards.filter((b) => b.created_by === params[0]).length;
+        return { rows: [{ count }] as unknown as T[], rowCount: 1 };
+      }
+
       if (sql.startsWith("SELECT COUNT(*)::int AS boards")) {
         return { rows: [{ boards: state.boards.length, total_storage: 0, total_egress: 0 }] as unknown as T[], rowCount: 1 };
       }

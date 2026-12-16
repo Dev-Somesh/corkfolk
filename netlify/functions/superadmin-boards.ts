@@ -18,6 +18,7 @@ import {
   requireMethod,
 } from "./_lib/http";
 import {
+  assertBoardCreationQuota,
   evaluateBoardQuotaStatus,
   resolveEffectiveLimits,
 } from "./_lib/quotas";
@@ -344,6 +345,8 @@ export default async function handler(
           }
 
           if (ownerUserId !== existingBoard.created_by) {
+            await assertBoardCreationQuota(db, ownerUserId);
+
             // Upsert the new owner BEFORE demoting the previous owner so
             // trg_board_members_require_owner always sees at least one owner.
             await db.query(

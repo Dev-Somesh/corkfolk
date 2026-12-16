@@ -220,6 +220,28 @@ export default async function handler(
 
         let rolesRows: RoleRow[];
         if (body.roles !== undefined) {
+          const incomingSlugs = body.roles.map((role) =>
+            (role.slug ?? role.id ?? "").trim()
+          );
+          const orphanedRolesRes = await db.query<{ role_slug: string }>(
+            `SELECT DISTINCT role_slug
+             FROM public.stories
+             WHERE board_id = $1
+               AND NOT (role_slug = ANY($2::text[]))
+             ORDER BY role_slug ASC
+             LIMIT 1`,
+            [board.id, incomingSlugs]
+          );
+          if (orphanedRolesRes.rows[0]) {
+            const removedSlug = orphanedRolesRes.rows[0].role_slug;
+            throw new ApiError(
+              400,
+              "BAD_REQUEST",
+              `Cannot remove role '${removedSlug}' because existing stories use it.`,
+              { roleSlug: removedSlug }
+            );
+          }
+
           changedFields.push("roles");
           await db.query(
             `DELETE FROM public.board_roles WHERE board_id = $1`,

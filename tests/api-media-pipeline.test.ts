@@ -462,6 +462,10 @@ function createMediaMockDb(state: MediaMockState): { pool: DbPoolLike; client: D
         return { rows: [], rowCount: 1 };
       }
 
+      if (sql.startsWith("UPDATE public.consent_records")) {
+        return { rows: [], rowCount: 0 };
+      }
+
       if (sql.startsWith("INSERT INTO public.audit_log") || sql.startsWith("INSERT INTO public.platform_audit_log")) {
         return { rows: [], rowCount: 1 };
       }

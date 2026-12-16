@@ -135,6 +135,8 @@ export function errorResponse(err: unknown): Response {
     }
   }
 
+  console.error("[api] Internal error:", err);
+
   return json(
     {
       error: {
