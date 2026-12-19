@@ -1,0 +1,223 @@
+/**
+ * Corkfolk Design Tokens & Base Styles
+ * Extracted from board.html & map.html, conforming to BRAND.md and FRONTEND-MIGRATION.md.
+ * Zero em dashes in user-facing comments or content.
+ */
+
+:root {
+  --paper: #FCFAF5;
+  --paper-warm: #FFFDF9;
+  --cork: #EAE1D1;
+  --teal: #2AA7B0;
+  --ocean: #0E7490;
+  --deep: #0B4A5E;
+  --green: #4E9F7E;
+  --ink: #1E2A30;
+  --muted: #6b7a82;
+  --card: #ffffff;
+  --line: rgba(11, 74, 94, 0.1);
+  --pin-red: #E2553F;
+  --pin-hi: #ff8a8a;
+
+  /* Marker highlights */
+  --marker-yellow: #fff4b8;
+  --marker-coral: #ffc9ad;
+  --marker-mint: #c8f0e4;
+  --marker-sky: #cce9ff;
+
+  /* Washi tape variants */
+  --washi-pink: rgba(255, 190, 200, 0.55);
+  --washi-teal: rgba(42, 167, 176, 0.35);
+  --washi-gold: rgba(255, 220, 130, 0.6);
+
+  /* Map indigo theme variables */
+  --map-bg: #343A6E;
+  --map-panel: #424A7E;
+  --country: #6C76A4;
+  --country-stroke: #383F6E;
+  --served: #82C79A;
+  --served-hi: #A8DDB9;
+  --served-dim: #5D8A70;
+
+  /* Form & validation states */
+  --error: #D93838;
+  --success: #2E8B57;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Typography classes */
+.font-serif {
+  font-family: Newsreader, Georgia, serif;
+}
+
+.font-hand {
+  font-family: Caveat, cursive;
+}
+
+/* Accessibility helpers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 10px;
+  background: var(--deep);
+  color: #fff;
+  padding: 8px 16px;
+  z-index: 100;
+  border-radius: 6px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top 0.2s ease;
+}
+
+.skip-link:focus {
+  top: 10px;
+}
+
+/* Focus outlines */
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+/* Buttons & Chips */
+.btn-primary {
+  background: var(--deep);
+  color: #fff;
+  border: 1px solid var(--deep);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-family: Inter, sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  min-height: 40px;
+}
+
+.btn-primary:hover {
+  background: var(--ocean);
+  border-color: var(--ocean);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-family: Inter, sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  min-height: 40px;
+}
+
+.btn-ghost:hover {
+  background: rgba(11, 74, 94, 0.05);
+  border-color: rgba(11, 74, 94, 0.2);
+}
+
+.chip {
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-family: Inter, sans-serif;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.chip:hover {
+  border-color: var(--teal);
+}
+
+.chip.active {
+  background: var(--ocean);
+  color: #fff;
+  border-color: var(--ocean);
+  font-weight: 600;
+}
+
+/* Site Header & Footer */
+.site-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 20px;
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+  z-index: 20;
+}
+
+.site-header h1 {
+  margin: 0;
+  font-family: Newsreader, Georgia, serif;
+  font-size: 19px;
+  font-weight: 500;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.site-footer {
+  padding: 24px 20px;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.site-footer a {
+  color: var(--ocean);
+  text-decoration: none;
+}
+
+.site-footer a:hover {
+  text-decoration: underline;
+}

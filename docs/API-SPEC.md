@@ -1,188 +1,60 @@
-# Corkfolk — Backend API Specification (Netlify Functions)
+# Corkfolk — Backend API Specification (Netlify Functions + Neon)
 
-All endpoints live under `netlify/functions/` and are routed via `netlify.toml`:
-```toml
-[[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/:splat"
-  status = 200
-```
+All endpoints live under `netlify/functions/` and route via `/api/*` in `netlify.toml`.
 
 ---
 
-## 1. Conventions
+## 1. Conventions & Auth
 
-- **Auth header:** `Authorization: Bearer <supabase_access_token>` for owner/editor endpoints.
-- **Content-Type:** `application/json; charset=utf-8`
+- **Auth Header:** `Authorization: Bearer <neon_auth_jwt>` verified via Neon Auth JWKS (`NEON_AUTH_JWKS_URL`) using `jose`.
 - **Standard Error Envelope:**
   ```json
   {
     "error": {
-      "code": "VALIDATION_ERROR",
-      "message": "Human-readable explanation.",
-      "details": { "field": "quote" }
+      "code": "QUOTA_EXCEEDED",
+      "message": "Free plan limit reached (25/25 stories). Upgrade or remove older stories.",
+      "details": { "metric": "stories", "used": 25, "limit": 25 }
     }
   }
   ```
-- **Rate Limits:**
-  - `POST /api/boards`: max 5 boards/hour per user.
-  - `POST /api/boards/:slug/submit`: max 10 submissions/hour per IP + Turnstile token check.
-  - `POST /api/media/upload-url`: max 15 uploads/hour per IP or 30/hour per user.
+- **Quota & 80% Alert Evaluation:** Every story create and media finalize updates board counters (`story_count`, `media_count`, `storage_bytes_used`) in Postgres, enforces plan caps (`402` / `403` `QUOTA_EXCEEDED` when `>= 100%`), and inserts a `platform_alerts` row once when a board or global platform metric crosses `80%` (e.g., 4 GB storage, 4 GB monthly egress, or 800 MB DB).
 
 ---
 
-## 2. Public Read Endpoints
+## 2. Public & Editor Endpoints
 
-### `GET /api/boards/:slug`
-Returns the board configuration and published stories formatted to match Corkfolk's existing `BOARD` + `PROGRAM` contract so `board.html` and `map.html` consume it with minimal refactoring.
-
-- **Auth:** None for `public`/`unlisted`; Bearer JWT required for `private` boards.
-- **Caching:** `Cache-Control: public, max-age=60, stale-while-revalidate=300` for `public`/`unlisted`; `private, no-store` for `private`.
-- **Response `200`:**
-  ```json
-  {
-    "board": {
-      "id": "uuid",
-      "slug": "acme-2026",
-      "title": "Acme Stories",
-      "template": "team",
-      "tagline": "moments from our team, wherever we work",
-      "storyNoun": "team story",
-      "mapActiveLabel": "Has stories",
-      "mapInactiveLabel": "No stories yet",
-      "roles": [
-        { "id": "colleague", "label": "Colleague", "plural": "Colleagues", "icon": "💼", "tone": 0 }
-      ]
-    },
-    "program": {
-      "India": {
-        "iso": "356",
-        "region": "Asia",
-        "stories": [
-          {
-            "id": "uuid",
-            "q": "Our first offsite. Rain and all.",
-            "text": "Short teaser...",
-            "full": "Full story...",
-            "by": "Priya · Bengaluru",
-            "role": "colleague",
-            "img": "https://.../thumb.webp",
-            "imgFull": "https://.../display.webp",
-            "cap": "Team gathering in Bengaluru",
-            "video": "https://www.youtube.com/watch?v=...",
-            "shape": "shape-postcard",
-            "tape": "t1",
-            "cardWidth": 240
-          }
-        ]
-      }
-    }
-  }
-  ```
-- **Security check:** Never includes `consent_records`, `contact_email`, `ip_hash`, or `draft`/`pending_review` stories.
+| Method & Path | Access | Purpose |
+|---|---|---|
+| `GET /api/health` | Public | Health check + lightweight `SELECT 1` Neon ping |
+| `GET /api/boards/:slug` | Public/Unlisted or Member (`private`) | Returns `{ board, program }` matching `public/stories.js` shape; rejects `suspended` boards (`403`); strips private consent fields |
+| `POST /api/boards` | Authenticated (`active` account) | Creates board + roles from `BOARD_TEMPLATES` or custom roles; enforces `max_boards` account quota |
+| `PATCH /api/boards/:slug` | Board `owner` | Updates title, tagline, visibility, roles, or contact email |
+| `GET /api/boards/:slug/admin/stories` | Board `owner`/`editor` | Returns all stories (including `pending_review`/`draft`), consent records summary, invite links, and live `quota` status (`used`, `limit`, `pct`, `warning80`) |
+| `POST /api/boards/:slug/invites` | Board `owner`/`editor` | Creates SHA-256 hashed contributor invite link (returns raw token once) |
+| `DELETE /api/boards/:slug/invites/:inviteId` | Board `owner`/`editor` | Deactivates invite link |
+| `POST /api/media/upload-url` | Board member OR valid invite + Turnstile | Validates quota + 5 MB / MIME limits, creates `story_media` (`pending`), returns short-lived S3 signed PUT URL |
+| `POST /api/media/finalize` | Board member OR valid invite | Downloads raw object from S3 storage, verifies magic bytes & `<= 5 MB`, strips EXIF + encodes `display.webp` & `thumb.webp` via `sharp`, deletes raw object, updates `storage_bytes_used`, triggers 80% alerts |
+| `POST /api/boards/:slug/stories` | Board member OR valid invite + Turnstile | Checks story quota, stores story + `consent_records` (with `ip_hash`), forces `pending_review` for invite submissions |
+| `POST /api/stories/:id/review` | Board `owner`/`editor` | Approves (`published`), edits, or rejects (`rejected`/`archived`); logs to `audit_log` |
+| `DELETE /api/stories/:id` | Board `owner`/`editor` | Hard-deletes story, consent record, and purges S3 media objects; decrements board usage counters |
 
 ---
 
-## 3. Onboarding & Board Management (Authenticated)
+## 3. CEO Super Admin Endpoints (`/api/superadmin/*`)
 
-### `POST /api/boards`
-Creates a new board from a `BOARD_TEMPLATES` preset or custom questionnaire answers.
-- **Auth:** Required (Supabase JWT).
-- **Body:**
-  ```json
-  {
-    "title": "Silva Family Reunion",
-    "slug": "silva-family",
-    "templateKey": "family",
-    "tagline": "our family's stories, pinned where they happened",
-    "visibility": "unlisted",
-    "roles": [
-      { "slug": "elder", "label": "Elder", "plural": "Elders", "icon": "👵", "tone": 0 }
-    ]
-  }
-  ```
-- **Response `201`:** `{ "board": { ... }, "url": "/b/silva-family" }`.
+Every endpoint verifies a valid Neon Auth JWT **and** checks that `user.email` is in `SUPERADMIN_EMAILS` (case-insensitive) server-side. Any other caller receives `403 FORBIDDEN`. Every mutation logs to `platform_audit_log`.
 
-### `PATCH /api/boards/:slug`
-Updates board title, tagline, visibility, or `roles` (Owner only).
-
-### `POST /api/boards/:slug/invites`
-Creates a shareable contributor invite link (`submit.html?b=:slug&t=:rawToken`).
-- **Auth:** Owner or Editor.
-- **Body:** `{ "label": "2026 Gathering", "expiresInDays": 30, "maxSubmissions": 100 }`
-- **Response `201`:** Returns the raw secret token **once** (only `SHA-256(token)` is stored in `invite_links.token_hash`).
-
-### `DELETE /api/boards/:slug/invites/:inviteId`
-Deactivates/revokes an invite link immediately (`is_active = false`).
-
----
-
-## 4. Media Upload Endpoints
-
-### `POST /api/media/upload-url`
-Issues a short-lived signed PUT URL for a single photo (`<= 5 MB`).
-- **Auth:** Owner/Editor JWT **OR** `{ boardSlug, inviteToken, turnstileToken }`.
-- **Body:** `{ "boardSlug": "silva-family", "mimeType": "image/jpeg", "byteSize": 1843200 }`
-- **Validations:**
-  - `byteSize` must be `1..5242880`.
-  - `mimeType` must be one of `image/jpeg`, `image/png`, `image/webp`, `image/gif`.
-- **Response `200`:** `{ "mediaId": "uuid", "uploadUrl": "https://...", "expiresAt": "..." }`.
-
-### `POST /api/media/finalize`
-Validates uploaded raw file, strips EXIF/GPS, generates `display.webp` + `thumb.webp`, deletes raw file.
-- **Body:** `{ "mediaId": "uuid" }`
-- **Response `200`:** `{ "mediaId": "uuid", "thumbUrl": "https://...", "displayUrl": "https://...", "width": 1200, "height": 900 }`.
-
----
-
-## 5. Story Submission, Review & Takedown
-
-### `POST /api/boards/:slug/stories`
-Submits a story either as an Editor (`draft` or `published`) or via Invite Link (`pending_review`).
-- **Auth:** Editor/Owner JWT **OR** `inviteToken` + `turnstileToken`.
-- **Body:**
-  ```json
-  {
-    "inviteToken": "optional-raw-token",
-    "turnstileToken": "required-for-invite",
-    "roleSlug": "elder",
-    "quote": "Same recipe, four generations.",
-    "teaser": "...",
-    "fullStory": "...",
-    "byline": "Ada K., Lisbon",
-    "placeName": "Portugal",
-    "countryName": "Portugal",
-    "countryIso": "620",
-    "region": "Europe",
-    "mediaId": "uuid-or-null",
-    "externalImg": "optional-https-url",
-    "photoCaption": "Ada in her kitchen",
-    "youtubeUrl": "https://www.youtube.com/watch?v=...",
-    "cardShape": "shape-polaroid",
-    "consent": {
-      "subjectName": "Ada Silva",
-      "contactEmail": "ada@example.com",
-      "isMinor": false,
-      "guardianConfirmed": false,
-      "checklist": {
-        "shareStory": true,
-        "shareName": true,
-        "shareMedia": true,
-        "reviewedWording": true,
-        "noPrivateDetails": true
-      }
-    }
-  }
-  ```
-- **Server Rules:**
-  - Rejects `status: 'published'` unless caller is an authenticated `owner`/`editor` AND `consent.checklist` has all required booleans `true` (plus `guardianConfirmed: true` if `isMinor: true`).
-  - Invite submissions force `status = 'pending_review'` and increment `invite_links.submission_count`.
-
-### `GET /api/boards/:slug/admin/stories`
-Lists all stories (`pending_review`, `draft`, `published`, `rejected`, `archived`) plus `consent_records` summary (Owner/Editor only).
-
-### `POST /api/stories/:id/review`
-Approves (`published`), edits, or rejects (`rejected`/`archived`) a story (Owner/Editor only; writes `audit_log`).
-
-### `DELETE /api/stories/:id`
-Permanently deletes a story, its `consent_records`, and purges its `story_media` objects from storage (Owner/Editor only; writes `audit_log`).
+- **`GET /api/superadmin/overview`**:
+  - Platform-wide totals: active/suspended/banned accounts, total boards by plan (`free`/`pro`/`custom`), total stories, total S3 storage bytes used, estimated monthly egress bytes, Postgres DB size (`pg_database_size`), `80%` threshold warnings, and unacknowledged `platform_alerts`.
+- **`GET /api/superadmin/users?q=&status=&plan=`**:
+  - Lists all platform accounts (`accounts`), their boards summary, storage used, story counts, and created/updated timestamps.
+- **`GET /api/superadmin/boards?q=&status=&visibility=`**:
+  - Lists all boards across all companies/users with owner details, quota usage %, and moderation status.
+- **`PATCH /api/superadmin/users/:userId`**:
+  - Update `plan_tier` (`free` | `pro` | `custom`), `status` (`active` | `suspended` | `banned`), `billing_ref`, or per-account quota overrides (`max_boards`, `max_stories_per_board`, `max_media_per_board`, `max_storage_bytes`, `max_editors_per_board`).
+- **`PATCH /api/superadmin/boards/:boardId`**:
+  - Suspend/unsuspend a board (`status`), toggle `allow_indexing`, or adjust board ownership.
+- **`DELETE /api/superadmin/stories/:storyId`**:
+  - Emergency platform-wide takedown: hard-deletes story + consent record + S3 media objects and records reason in `platform_audit_log`.
+- **`POST /api/superadmin/alerts/:alertId/ack`**:
+  - Marks an 80% capacity/quota alert as acknowledged.

@@ -1,0 +1,1512 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Corkfolk Architecture Flowchart (n8n View)</title>
+  <style>
+    :root {
+      --paper: #FCFAF5;
+      --cork: #EAE1D1;
+      --ink: #1E2A30;
+      --muted: #52616B;
+      --deep: #0B4A5E;
+      --ocean: #0E7490;
+      --teal: #2AA7B0;
+      --green: #4E9F7E;
+      --pin: #E2553F;
+      --indigo: #343A6E;
+      --indigo-soft: #424A7E;
+      --amber: #D97706;
+      --line: rgba(11, 74, 94, 0.16);
+      --dot: rgba(11, 74, 94, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 14px/1.5 Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85em;
+      background: rgba(11, 74, 94, 0.08);
+      padding: 2px 5px;
+      border-radius: 5px;
+      color: var(--deep);
+      overflow-wrap: anywhere;
+    }
+
+    /* Top workflow toolbar (n8n style) */
+    .toolbar {
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-family: Newsreader, Georgia, serif;
+      font-weight: 600;
+      font-size: 1.25rem;
+      color: var(--deep);
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(42, 167, 176, 0.14);
+      color: var(--deep);
+    }
+
+    .view-switch {
+      display: inline-flex;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .view-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .view-btn.active {
+      background: var(--ocean);
+      color: #fff;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      min-height: 32px;
+    }
+
+    .pill-btn:hover { border-color: var(--ocean); color: var(--ocean); }
+    .pill-btn.active {
+      background: var(--deep);
+      border-color: var(--deep);
+      color: #fff;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .readme-link {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ocean);
+      text-decoration: none;
+      padding: 6px 10px;
+    }
+    .readme-link:hover { text-decoration: underline; }
+
+    /* Main workspace: canvas + right inspector */
+    .workspace {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      min-height: 640px;
+    }
+
+    .canvas-shell {
+      position: relative;
+      overflow: hidden;
+      background-color: #F7F3EA;
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      cursor: grab;
+      user-select: none;
+      min-height: 580px;
+    }
+
+    .canvas-shell.dragging { cursor: grabbing; }
+
+    .canvas-stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1760px;
+      height: 1500px;
+      transform-origin: 0 0;
+    }
+
+    svg.wires {
+      position: absolute;
+      inset: 0;
+      width: 1760px;
+      height: 1500px;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .wire {
+      fill: none;
+      stroke: #8A9CA6;
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      transition: opacity 0.18s ease, stroke 0.18s ease, stroke-width 0.18s ease;
+    }
+
+    .wire.flow-auth { stroke: var(--ocean); }
+    .wire.flow-media { stroke: var(--teal); }
+    .wire.flow-public { stroke: var(--green); }
+    .wire.flow-admin { stroke: var(--pin); }
+    .wire.flow-neon { stroke: var(--indigo); }
+    .wire.flow-rbac { stroke: #6D28D9; }
+    .wire.flow-billing { stroke: var(--amber); }
+
+    .wire.dimmed { opacity: 0.14; }
+    .wire.highlighted {
+      stroke-width: 3.4;
+      opacity: 1;
+      stroke-dasharray: 8 5;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .wire.highlighted {
+        animation: wireDash 1.1s linear infinite;
+      }
+    }
+
+    @keyframes wireDash {
+      to { stroke-dashoffset: -26; }
+    }
+
+    .wire-label {
+      font-size: 11px;
+      font-weight: 700;
+      fill: var(--muted);
+      paint-order: stroke;
+      stroke: #F7F3EA;
+      stroke-width: 4px;
+      stroke-linejoin: round;
+    }
+
+    .lane-tag {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--line);
+      padding: 3px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    /* n8n-style Node */
+    .node {
+      position: absolute;
+      width: 214px;
+      background: #fff;
+      border: 1.5px solid rgba(11, 74, 94, 0.22);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 4px 12px rgba(11, 74, 94, 0.08);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.18s ease, border-color 0.15s ease;
+    }
+
+    .node:hover {
+      border-color: var(--ocean);
+      box-shadow: 0 8px 20px rgba(11, 74, 94, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .node.selected {
+      border-color: var(--deep);
+      box-shadow: 0 0 0 3px rgba(42, 167, 176, 0.35), 0 10px 24px rgba(11, 74, 94, 0.18);
+      z-index: 5;
+    }
+
+    .node.dimmed { opacity: 0.22; }
+
+    .node-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 5px;
+    }
+
+    .node-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fff;
+      flex: 0 0 28px;
+    }
+
+    .t-ui .node-icon { background: var(--ocean); }
+    .t-api .node-icon { background: var(--teal); }
+    .t-sec .node-icon { background: var(--pin); }
+    .t-db .node-icon { background: var(--indigo); }
+    .t-s3 .node-icon { background: var(--green); }
+    .t-warn .node-icon { background: var(--amber); }
+    .t-rbac .node-icon { background: #6D28D9; }
+
+    .node-title {
+      font-weight: 700;
+      font-size: 0.86rem;
+      line-height: 1.2;
+      color: var(--deep);
+    }
+
+    .node-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    /* Input & output ports (n8n circles) */
+    .port {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2.2px solid var(--ocean);
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .port.in { left: -6px; }
+    .port.out { right: -6px; }
+    .port.out-top { right: -6px; top: 30%; }
+    .port.out-bot { right: -6px; top: 72%; }
+
+    /* Floating canvas controls */
+    .zoom-controls {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 4px;
+      box-shadow: 0 4px 12px rgba(11, 74, 94, 0.1);
+      z-index: 10;
+    }
+
+    .zoom-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--deep);
+      font: inherit;
+      font-weight: 700;
+      min-width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .zoom-btn:hover { background: var(--paper); }
+
+    .zoom-readout {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 0 6px;
+      min-width: 44px;
+      text-align: center;
+    }
+
+    .hint-chip {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Right-hand Node Inspector */
+    .inspector {
+      background: #fff;
+      border-left: 1px solid var(--line);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .inspector h2 {
+      margin: 0;
+      font-family: Newsreader, Georgia, serif;
+      font-size: 1.3rem;
+      color: var(--deep);
+    }
+
+    .inspector-box {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .inspector-box h3 {
+      margin: 0;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .inspector p { margin: 0; font-size: 0.86rem; }
+
+    .inspector ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.84rem;
+      display: grid;
+      gap: 4px;
+    }
+
+    .legend {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 0.76rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex: 0 0 10px;
+    }
+
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .canvas-shell {
+        min-height: 440px;
+        height: 58vh;
+      }
+      .inspector {
+        border-left: 0;
+        border-top: 1px solid var(--line);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand-group">
+      <span class="brand-title">Corkfolk Workflow Map</span>
+      <span class="badge">backend-v1</span>
+      <div class="view-switch" role="group" aria-label="Diagram layout mode">
+        <button type="button" class="view-btn active" id="viewUnifiedBtn" data-view="unified">Unified Umbrella</button>
+        <button type="button" class="view-btn" id="viewLanesBtn" data-view="lanes">6 Lanes</button>
+      </div>
+    </div>
+
+    <div class="filter-bar" role="group" aria-label="Filter workflow lanes">
+      <button type="button" class="pill-btn active" data-flow="all">All Flows</button>
+      <button type="button" class="pill-btn" data-flow="auth">Auth &amp; Create</button>
+      <button type="button" class="pill-btn" data-flow="media">Submit &amp; Media</button>
+      <button type="button" class="pill-btn" data-flow="public">Review &amp; Public</button>
+      <button type="button" class="pill-btn" data-flow="admin">Super Admin</button>
+      <button type="button" class="pill-btn" data-flow="neon">Neon Dev &rarr; Prod</button>
+      <button type="button" class="pill-btn" data-flow="rbac">Workspaces &amp; RBAC</button>
+      <button type="button" class="pill-btn" data-flow="billing">Plans &amp; Billing</button>
+    </div>
+
+    <div class="toolbar-actions">
+      <a class="readme-link" href="../README.md">README</a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="canvas-shell" id="canvasShell" aria-label="Interactive n8n-style workflow diagram">
+      <div class="canvas-stage" id="canvasStage">
+        <svg class="wires" id="wireSvg" viewBox="0 0 1820 1500" aria-hidden="true"></svg>
+
+        <div class="lane-tag lane-only" style="left:28px;top:22px;">1. Auth &amp; Board Creation</div>
+        <div class="lane-tag lane-only" style="left:28px;top:248px;">2. Invite Submission &amp; EXIF-Stripped Media Pipeline</div>
+        <div class="lane-tag lane-only" style="left:28px;top:518px;">3. Moderation, Public Board / Map &amp; Hard Delete</div>
+        <div class="lane-tag lane-only" style="left:28px;top:768px;">4. CEO Super Admin &amp; Neon Dev &rarr; Prod Promotion</div>
+        <div class="lane-tag lane-only" style="left:28px;top:978px;">5. Workspaces &amp; Roles (RBAC Launch Proposal)</div>
+        <div class="lane-tag lane-only" style="left:28px;top:1214px;">6. Plans &amp; Billing (Entitlements Launch Proposal)</div>
+
+        <div class="lane-tag unified-only" style="left:36px;top:14px;">Triggers &amp; UI</div>
+        <div class="lane-tag unified-only" style="left:310px;top:14px;">Auth, Workspace &amp; Actions</div>
+        <div class="lane-tag unified-only" style="left:585px;top:14px;">Gateways &amp; Media Staging</div>
+        <div class="lane-tag unified-only" style="left:875px;top:14px;">Policy Engine (can + withinLimit)</div>
+        <div class="lane-tag unified-only" style="left:1185px;top:14px;">Postgres, S3 &amp; Outputs</div>
+        <div class="lane-tag unified-only" style="left:1485px;top:14px;">Access &amp; Release</div>
+      </div>
+
+      <div class="zoom-controls" aria-label="Canvas zoom controls">
+        <button type="button" class="zoom-btn" id="zoomOutBtn" aria-label="Zoom out">-</button>
+        <span class="zoom-readout" id="zoomReadout">74%</span>
+        <button type="button" class="zoom-btn" id="zoomInBtn" aria-label="Zoom in">+</button>
+        <button type="button" class="zoom-btn" id="fitBtn" style="padding:0 8px;">Fit</button>
+      </div>
+      <div class="hint-chip">Drag canvas to pan · Scroll to zoom · Click any node</div>
+    </section>
+
+    <aside class="inspector" id="inspector" aria-live="polite">
+      <div>
+        <span class="badge" id="insCategory">Workflow Node</span>
+        <h2 id="insTitle" style="margin-top:6px;">Select a node</h2>
+      </div>
+
+      <div class="inspector-box">
+        <h3>What Happens Here</h3>
+        <p id="insSummary">Click any node in the flowchart to inspect its route, files, security checks, and database or storage targets.</p>
+      </div>
+
+      <div class="inspector-box">
+        <h3>Files &amp; Endpoints</h3>
+        <ul id="insFiles"></ul>
+      </div>
+
+      <div class="inspector-box">
+        <h3>Security &amp; Data Guards</h3>
+        <ul id="insGuards"></ul>
+      </div>
+
+      <div class="inspector-box">
+        <h3>Node Legend</h3>
+        <div class="legend">
+          <div class="legend-item"><span class="swatch" style="background:var(--ocean)"></span>Browser / Auth</div>
+          <div class="legend-item"><span class="swatch" style="background:var(--teal)"></span>Netlify Function</div>
+          <div class="legend-item"><span class="swatch" style="background:var(--pin)"></span>Security / Gate</div>
+          <div class="legend-item"><span class="swatch" style="background:var(--indigo)"></span>Neon Postgres</div>
+          <div class="legend-item"><span class="swatch" style="background:var(--green)"></span>S3 Storage</div>
+          <div class="legend-item"><span class="swatch" style="background:var(--amber)"></span>Billing / Alert</div>
+          <div class="legend-item"><span class="swatch" style="background:#6D28D9"></span>Workspaces / RBAC</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const NODES = [
+      // Lane 1: Auth & Board Creation (y ~ 64..150)
+      {
+        id: "login",
+        x: 34, y: 66, w: 205, h: 74,
+        flow: "auth", type: "t-ui", icon: "UI",
+        title: "login.html",
+        sub: "Magic link / OAuth UI",
+        ports: { out: true },
+        files: ["login.html", "src/pages/login.js", "src/lib/auth.js"],
+        guards: [
+          "Sanitizes ?next= to relative path only (blocks // and external URLs)",
+          "Ignores #access_token= fragments (cookies + /token only)"
+        ],
+        summary: "User initiates sign-in via Neon Managed Better Auth and receives a verified session."
+      },
+      {
+        id: "neon_auth",
+        x: 294, y: 66, w: 205, h: 74,
+        flow: "auth", type: "t-sec", icon: "ID",
+        title: "Neon Better Auth",
+        sub: "EdDSA JWT + /token",
+        ports: { in: true, out: true },
+        files: ["netlify/functions/_lib/auth.ts", "src/lib/auth.js"],
+        guards: [
+          "Verified via NEON_AUTH_JWKS_URL (EdDSA)",
+          "Captures email_verified === true before superadmin check"
+        ],
+        summary: "Issues short-lived EdDSA JWTs verified server-side on every authenticated API call."
+      },
+      {
+        id: "create_ui",
+        x: 554, y: 66, w: 205, h: 74,
+        flow: "auth", type: "t-ui", icon: "UI",
+        title: "create.html",
+        sub: "Slug, template & visibility",
+        ports: { in: true, out: true },
+        files: ["create.html", "src/pages/create.js", "src/lib/templates.js"],
+        guards: [
+          "noindex + X-Robots-Tag: noindex",
+          "Configurable role presets from BOARD_TEMPLATES"
+        ],
+        summary: "Authenticated host configures a new board slug, role labels, and public/unlisted/private mode."
+      },
+      {
+        id: "api_boards_create",
+        x: 814, y: 66, w: 216, h: 74,
+        flow: "auth", type: "t-api", icon: "fn",
+        title: "POST /api/boards",
+        sub: "Workspace board limit + auth",
+        ports: { in: true, outTop: true, outBot: true },
+        files: ["netlify/functions/boards-create.ts", "netlify/functions/_lib/quotas.ts", "docs/RBAC-AND-PLANS.md"],
+        guards: [
+          "Checks can(user, 'create_board', workspace) and workspace board limit via withinLimit()",
+          "Syncs public.accounts (unique lower(email) index) in single transaction"
+        ],
+        summary: "Creates the board under the workspace, checks board plan limits, and assigns initial roles."
+      },
+      {
+        id: "db_board_created",
+        x: 1110, y: 52, w: 214, h: 70,
+        flow: "auth", type: "t-db", icon: "DB",
+        title: "Postgres: Board Ready",
+        sub: "boards, roles, members",
+        ports: { in: true },
+        files: ["db/migrations/0001_init.sql", "db/migrations/0002_rls.sql"],
+        guards: [
+          "Trigger protects last board owner from removal",
+          "Non-owner corkfolk_app role enforces tenant RLS"
+        ],
+        summary: "Persists board metadata and redirects host to /b/:slug/admin."
+      },
+      {
+        id: "quota_block",
+        x: 1110, y: 146, w: 214, h: 66,
+        flow: "auth", type: "t-warn", icon: "!",
+        title: "403 QUOTA_EXCEEDED",
+        sub: ">=100% cap / 80% alert",
+        ports: { in: true },
+        files: ["netlify/functions/_lib/quotas.ts"],
+        guards: [
+          "Blocks board/story/media creation at 100% limit",
+          "Writes warning into platform_alerts at >=80%"
+        ],
+        summary: "Protects Neon free-tier database and storage caps per account and platform-wide."
+      },
+
+      // Lane 2: Invite & Media Pipeline (y ~ 295..410)
+      {
+        id: "admin_invite",
+        x: 34, y: 294, w: 205, h: 74,
+        flow: "media", type: "t-api", icon: "fn",
+        title: "Invite Generator",
+        sub: "Checks role & invite limit",
+        ports: { out: true },
+        files: ["netlify/functions/invites.ts", "src/pages/admin.js", "docs/RBAC-AND-PLANS.md"],
+        guards: [
+          "Checks role permission (can()) and workspace active invite link limit (withinLimit())",
+          "Generates 32 random bytes; stores only SHA-256(token) with expiry/max_submissions"
+        ],
+        summary: "Owner, admin, or editor creates a contributor invite link inside the board admin console."
+      },
+      {
+        id: "submit_ui",
+        x: 294, y: 294, w: 205, h: 74,
+        flow: "media", type: "t-ui", icon: "UI",
+        title: "submit.html",
+        sub: "Story + digital consent",
+        ports: { in: true, outTop: true, outBot: true },
+        files: ["submit.html", "src/pages/submit.js", "src/lib/upload.js"],
+        guards: [
+          "Requires consent checklist (and guardian check for <18)",
+          "Client pre-checks 5 MB limit and allowed MIME types"
+        ],
+        summary: "Contributor fills in quote, story, place, optional photo or YouTube URL, and consent."
+      },
+      {
+        id: "media_upload_url",
+        x: 554, y: 274, w: 214, h: 72,
+        flow: "media", type: "t-sec", icon: "S3",
+        title: "POST /media/upload-url",
+        sub: "Turnstile + HMAC token",
+        ports: { in: true, out: true },
+        files: ["netlify/functions/media-upload-url.ts", "netlify/functions/_lib/turnstile.ts"],
+        guards: [
+          "Turnstile + MEDIA_TOKEN_SECRET fail closed unless CORKFOLK_DEV=1",
+          "Inserts pending row in story_media"
+        ],
+        summary: "Issues a 5-minute presigned S3 PUT URL for raw/{boardId}/{mediaId} and an HMAC finalize token."
+      },
+      {
+        id: "s3_raw",
+        x: 824, y: 274, w: 204, h: 72,
+        flow: "media", type: "t-s3", icon: "S3",
+        title: "S3 Raw Upload",
+        sub: "raw/{boardId}/{mediaId}",
+        ports: { in: true, out: true },
+        files: ["netlify/functions/_lib/storage.ts", "neon.ts"],
+        guards: [
+          "Direct browser PUT avoids Netlify function payload limits",
+          "Unfinalized pending uploads purged by cleanup-media.ts"
+        ],
+        summary: "Stores temporary raw upload before server-side image sanitization."
+      },
+      {
+        id: "media_finalize",
+        x: 1084, y: 274, w: 218, h: 72,
+        flow: "media", type: "t-sec", icon: "PX",
+        title: "POST /media/finalize",
+        sub: "Sharp EXIF strip -> WebP",
+        ports: { in: true, out: true },
+        files: ["netlify/functions/media-finalize.ts"],
+        guards: [
+          "Verifies HMAC finalize token + real file magic bytes",
+          "Re-encodes display + thumb WebP, strips EXIF/GPS, deletes raw"
+        ],
+        summary: "Sanitizes the image, publishes WebP variants to S3, and marks story_media ready."
+      },
+      {
+        id: "stories_submit",
+        x: 1360, y: 340, w: 224, h: 76,
+        flow: "media", type: "t-api", icon: "fn",
+        title: "POST /boards/:slug/stories",
+        sub: "Atomic invite + consent save",
+        ports: { in: true, out: true },
+        files: ["netlify/functions/stories-submit.ts", "netlify/functions/_lib/http.ts"],
+        guards: [
+          "Forces status = 'pending_review' for invite submissions",
+          "Hashes IP with IP_HASH_SALT (min 32 chars, fail-closed)"
+        ],
+        summary: "Redeems invite atomically and inserts story + private consent_records row."
+      },
+      {
+        id: "db_pending",
+        x: 1360, y: 444, w: 224, h: 66,
+        flow: "media", type: "t-db", icon: "DB",
+        title: "Postgres: Pending Queue",
+        sub: "stories + consent_records",
+        ports: { in: true },
+        files: ["db/migrations/0001_init.sql"],
+        guards: [
+          "consent_records never returned by public endpoints",
+          "Board members only via is_board_member(board_id)"
+        ],
+        summary: "Holds unreviewed stories until an owner or editor approves publication."
+      },
+
+      // Lane 3: Moderation, Public Board/Map & Delete (y ~ 564..690)
+      {
+        id: "admin_queue",
+        x: 34, y: 564, w: 205, h: 74,
+        flow: "public", type: "t-ui", icon: "UI",
+        title: "admin.html",
+        sub: "Review queue & settings",
+        ports: { out: true },
+        files: ["admin.html", "src/pages/admin.js", "netlify/functions/admin-stories.ts"],
+        guards: [
+          "Escapes all user fields including consentVersion via esc()",
+          "Protected by owner/editor role lookup"
+        ],
+        summary: "Moderation workspace where hosts review pending stories, manage members, and create invites."
+      },
+      {
+        id: "stories_review",
+        x: 294, y: 564, w: 214, h: 74,
+        flow: "public", type: "t-api", icon: "fn",
+        title: "PATCH /stories/:id/review",
+        sub: "Publish, reject or archive",
+        ports: { in: true, outTop: true, outBot: true },
+        files: ["netlify/functions/stories-review.ts"],
+        guards: [
+          "Verifies cross-board ownership and logs to audit_log",
+          "Recomputes board published story_count transactionally"
+        ],
+        summary: "Transitions story status from pending_review to published, rejected, or archived."
+      },
+      {
+        id: "api_public_get",
+        x: 566, y: 544, w: 216, h: 72,
+        flow: "public", type: "t-api", icon: "fn",
+        title: "GET /api/boards/:slug",
+        sub: "Published stories payload",
+        ports: { in: true, out: true },
+        files: ["netlify/functions/boards-get.ts"],
+        guards: [
+          "Strips consent_records, emails, ip_hash, and pending stories",
+          "Private boards require membership; unlisted via exact slug"
+        ],
+        summary: "Serves board roles, config, and published stories to the Board and Map UIs."
+      },
+      {
+        id: "board_map_ui",
+        x: 840, y: 544, w: 224, h: 72,
+        flow: "public", type: "t-ui", icon: "UI",
+        title: "board.html + map.html",
+        sub: "Live API or file:// demo",
+        ports: { in: true },
+        files: ["board.html", "map.html", "src/pages/{board,map}.js", "src/lib/board-data.js"],
+        guards: [
+          "Falls back cleanly to public/stories.js on file://",
+          "Safe DOM banners (no raw innerHTML on error links)"
+        ],
+        summary: "Renders interactive cork board cards and D3 world map pins from live Postgres or demo data."
+      },
+      {
+        id: "stories_delete",
+        x: 566, y: 650, w: 216, h: 68,
+        flow: "public", type: "t-sec", icon: "RM",
+        title: "DELETE /api/stories/:id",
+        sub: "Hard delete + S3 purge",
+        ports: { in: true, out: true },
+        files: ["netlify/functions/stories-delete.ts"],
+        guards: [
+          "Deletes story + consent_records (including ip_hash)",
+          "Purges display/thumb objects from S3 and decrements quota"
+        ],
+        summary: "Permanently removes a story and its media assets when requested."
+      },
+      {
+        id: "s3_purge",
+        x: 840, y: 650, w: 224, h: 68,
+        flow: "public", type: "t-s3", icon: "S3",
+        title: "S3 Media Purged",
+        sub: "display/ + thumb/ removed",
+        ports: { in: true },
+        files: ["netlify/functions/_lib/storage.ts"],
+        guards: ["Removes processed WebP variants via DeleteObjectsCommand"],
+        summary: "Ensures deleted stories leave zero orphaned media files in object storage."
+      },
+
+      // Lane 4: CEO Super Admin & Neon Promotion (y ~ 812..910)
+      {
+        id: "superadmin_ui",
+        x: 34, y: 814, w: 205, h: 74,
+        flow: "admin", type: "t-ui", icon: "SA",
+        title: "superadmin.html",
+        sub: "CEO control panel",
+        ports: { out: true },
+        files: ["superadmin.html", "src/pages/superadmin.js"],
+        guards: ["noindex + X-Robots-Tag: noindex on /superadmin and /superadmin.html"],
+        summary: "Platform-wide dashboard for capacity gauges, 80% alerts, user/board controls, and takedowns."
+      },
+      {
+        id: "superadmin_api",
+        x: 294, y: 814, w: 224, h: 74,
+        flow: "admin", type: "t-sec", icon: "SA",
+        title: "/api/superadmin/*",
+        sub: "staff_users (sub) + audit",
+        ports: { in: true, out: true },
+        files: [
+          "netlify/functions/superadmin-overview.ts",
+          "netlify/functions/superadmin-users.ts",
+          "netlify/functions/superadmin-boards.ts",
+          "netlify/functions/superadmin-story-delete.ts",
+          "netlify/functions/superadmin-alerts.ts",
+          "docs/RBAC-AND-PLANS.md"
+        ],
+        guards: [
+          "Launch model: reads staff_users (super_admin | support, keyed by sub) instead of email allowlist",
+          "Current backend-v1: SUPERADMIN_USER_IDS or email_verified + SUPERADMIN_EMAILS; logs to platform_audit_log"
+        ],
+        summary: "Platform staff endpoints for overview, account/board controls, alert acks, and takedowns."
+      },
+      {
+        id: "db_platform",
+        x: 576, y: 814, w: 214, h: 74,
+        flow: "admin", type: "t-db", icon: "DB",
+        title: "Platform Audit & Alerts",
+        sub: "platform_alerts + audit",
+        ports: { in: true },
+        files: ["db/migrations/0001_init.sql", "db/migrations/0002_rls.sql"],
+        guards: [
+          "Zero policies on platform_* tables -> default-deny for corkfolk_app",
+          "Accessible only via table-owner service context"
+        ],
+        summary: "Stores 80% quota warnings and immutable CEO Super Admin audit entries."
+      },
+      {
+        id: "neon_dev",
+        x: 874, y: 814, w: 214, h: 74,
+        flow: "neon", type: "t-db", icon: "DV",
+        title: "Neon Branch: dev",
+        sub: "br-long-rain-be51f7j0 (perm)",
+        ports: { out: true },
+        files: ["neon.ts", "scripts/seed-from-stories-js.mjs"],
+        guards: [
+          "Permanent branch (no TTL); isolated from production",
+          "All 11 tables + corkfolk_app RLS + demo-school seeded"
+        ],
+        summary: "Primary development & verification database branch for testing changes safely."
+      },
+      {
+        id: "verify_gate",
+        x: 1144, y: 814, w: 214, h: 74,
+        flow: "neon", type: "t-warn", icon: "QA",
+        title: "Test & Verify Gate",
+        sub: "tsc + 9 suites + verify:live",
+        ports: { in: true, out: true },
+        files: ["scripts/verify-live-env.mjs", "tests/security-mustfix.test.ts", "tests/audit-all-pages.spec.mjs"],
+        guards: [
+          "Real EdDSA JWKS verification + live Neon dev RLS test",
+          "11-page mobile + desktop Playwright audit + S3 probe"
+        ],
+        summary: "Everything must pass on dev before promoting migrations or pushing to main."
+      },
+      {
+        id: "neon_prod",
+        x: 1414, y: 814, w: 218, h: 74,
+        flow: "neon", type: "t-s3", icon: "PR",
+        title: "Neon: production",
+        sub: "br-round-shape-beq2n2ad",
+        ports: { in: true },
+        files: ["docs/DEPLOY-CHECKLIST.md"],
+        guards: [
+          "Never modified until dev tests and copy reviews pass",
+          "Verify live site with --check-preview after deploy"
+        ],
+        summary: "Live production database branch backing corkfolk.com once backend-v1 ships."
+      },
+
+      // Lane 5: Workspaces & Roles (RBAC Launch Proposal, y ~ 1022)
+      {
+        id: "rbac_signup",
+        x: 34, y: 1024, w: 205, h: 74,
+        flow: "rbac", type: "t-ui", icon: "RB",
+        title: "User Sign-Up",
+        sub: "First Neon Auth session",
+        ports: { out: true },
+        files: ["docs/RBAC-AND-PLANS.md", "netlify/functions/_lib/auth.ts"],
+        guards: [
+          "accounts row represents the person (not the tenant)",
+          "One personal workspace created automatically on first sign-in"
+        ],
+        summary: "New user signs in once; Corkfolk creates their personal workspace automatically."
+      },
+      {
+        id: "rbac_workspace",
+        x: 294, y: 1024, w: 214, h: 74,
+        flow: "rbac", type: "t-rbac", icon: "WS",
+        title: "Personal Workspace",
+        sub: "POST /api/workspaces",
+        ports: { in: true, out: true },
+        files: ["docs/RBAC-AND-PLANS.md"],
+        guards: [
+          "Exactly 1 owner per workspace enforced by DB constraint + trigger",
+          "Boards attach to workspace_id instead of account_id"
+        ],
+        summary: "Paying tenant entity (family, company, club, or team) holding boards and seats."
+      },
+      {
+        id: "rbac_members",
+        x: 564, y: 1024, w: 214, h: 74,
+        flow: "rbac", type: "t-api", icon: "fn",
+        title: "Invite Members",
+        sub: "POST /workspaces/:id/members",
+        ports: { in: true, out: true },
+        files: ["docs/RBAC-AND-PLANS.md"],
+        guards: [
+          "Admin+ only; enforces seat cap via withinLimit(workspace, 'seats')",
+          "Admins cannot promote to admin/owner or remove another admin"
+        ],
+        summary: "Adds members to workspace_members with role owner, admin, editor, contributor, or viewer."
+      },
+      {
+        id: "rbac_can",
+        x: 834, y: 1024, w: 214, h: 74,
+        flow: "rbac", type: "t-sec", icon: "can",
+        title: "Role Check: can()",
+        sub: "Server-side policy gate",
+        ports: { in: true, out: true },
+        files: ["docs/RBAC-AND-PLANS.md"],
+        guards: [
+          "Server decides, browser only hides buttons",
+          "Runs can(user, action, resource) before withinLimit(workspace, metric)"
+        ],
+        summary: "Central RBAC evaluator checking workspace role across every Netlify Function."
+      },
+      {
+        id: "rbac_grants",
+        x: 1104, y: 1024, w: 214, h: 74,
+        flow: "rbac", type: "t-rbac", icon: "GR",
+        title: "Per-Board Grants",
+        sub: "POST /boards/:slug/grants",
+        ports: { in: true, out: true },
+        files: ["docs/RBAC-AND-PLANS.md"],
+        guards: [
+          "Raises a member's role on one board only (never above admin)",
+          "Stored in board_grants(board_id, user_id, role)"
+        ],
+        summary: "Allows targeted overrides such as promoting a contributor to editor on a single board."
+      },
+      {
+        id: "rbac_private",
+        x: 1374, y: 1024, w: 224, h: 74,
+        flow: "rbac", type: "t-db", icon: "RLS",
+        title: "Private Board Access",
+        sub: "has_workspace_role() + RLS",
+        ports: { in: true },
+        files: ["docs/RBAC-AND-PLANS.md"],
+        guards: [
+          "FORCE ROW LEVEL SECURITY + non-owner app role on workspace tables",
+          "Viewers see private boards; Contributors submit for review"
+        ],
+        summary: "Enforces private board isolation at both API policy and Postgres RLS layers."
+      },
+
+      // Lane 6: Plans & Billing (Launch Proposal, y ~ 1258)
+      {
+        id: "bill_plan",
+        x: 34, y: 1260, w: 186, h: 74,
+        flow: "billing", type: "t-ui", icon: "PL",
+        title: "Choose Plan",
+        sub: "Free / Plus / Team / Org",
+        ports: { out: true },
+        files: ["docs/RBAC-AND-PLANS.md"],
+        guards: [
+          "Only workspace owner sees billing pages",
+          "App never trusts a plan value sent by the browser"
+        ],
+        summary: "Workspace owner selects a plan tier or opens the customer billing portal."
+      },
+      {
+        id: "bill_checkout",
+        x: 256, y: 1260, w: 196, h: 74,
+        flow: "billing", type: "t-api", icon: "fn",
+        title: "Hosted Checkout",
+        sub: "POST /billing/checkout",
+        ports: { in: true, out: true },
+        files: ["docs/RBAC-AND-PLANS.md"],
+        guards: [
+          "Owner only; Stripe or Razorpay hosted checkout & portal",
+          "Corkfolk never handles raw card details"
+        ],
+        summary: "Redirects the workspace owner to the payment provider's hosted checkout session."
+      },
+      {
+        id: "bill_webhook",
+        x: 488, y: 1260, w: 198, h: 74,
+        flow: "billing", type: "t-sec", icon: "WH",
+        title: "Billing Webhook",
+        sub: "POST /billing/webhook",
+        ports: { in: true, out: true },
+        files: ["docs/RBAC-AND-PLANS.md"],
+        guards: [
+          "Signature verified before processing",
+          "Idempotent via unique billing_events.provider_event_id"
+        ],
+        summary: "Receives subscription lifecycle events from Stripe or Razorpay."
+      },
+      {
+        id: "bill_subs",
+        x: 722, y: 1260, w: 196, h: 74,
+        flow: "billing", type: "t-db", icon: "DB",
+        title: "subscriptions",
+        sub: "Source of truth + plan_key",
+        ports: { in: true, out: true },
+        files: ["docs/RBAC-AND-PLANS.md"],
+        guards: [
+          "Updates workspaces.plan_key from verified provider state",
+          "Tracks status, current_period_end, and cancel_at"
+        ],
+        summary: "Stores authoritative workspace subscription state in Postgres."
+      },
+      {
+        id: "bill_entitlements",
+        x: 954, y: 1260, w: 204, h: 74,
+        flow: "billing", type: "t-db", icon: "DB",
+        title: "plan_entitlements",
+        sub: "Data-driven limits table",
+        ports: { in: true, out: true },
+        files: ["docs/RBAC-AND-PLANS.md"],
+        guards: [
+          "Limits are data, not code (no deploy needed to change caps)",
+          "Metrics: boards, seats, stories, storage_bytes, invite_links"
+        ],
+        summary: "Maps each plan_key to enforced numeric limits and feature entitlements."
+      },
+      {
+        id: "bill_limit",
+        x: 1194, y: 1260, w: 198, h: 74,
+        flow: "billing", type: "t-sec", icon: "LIM",
+        title: "withinLimit()",
+        sub: "Checks usage_counters",
+        ports: { in: true, outTop: true, outBot: true },
+        files: ["docs/RBAC-AND-PLANS.md"],
+        guards: [
+          "Trigger-maintained usage_counters checked on every write",
+          "Consent rules stay mandatory across all plans"
+        ],
+        summary: "Evaluates live workspace usage against plan_entitlements."
+      },
+      {
+        id: "bill_alerts",
+        x: 1444, y: 1222, w: 204, h: 66,
+        flow: "billing", type: "t-warn", icon: "80%",
+        title: "80% / 100% Alerts",
+        sub: "platform_alerts + block",
+        ports: { in: true },
+        files: ["docs/RBAC-AND-PLANS.md", "netlify/functions/_lib/quotas.ts"],
+        guards: [
+          "Warns at 80% usage; blocks new writes at 100%",
+          "Reuses existing platform_alerts pipeline"
+        ],
+        summary: "Triggers early capacity warnings and enforces hard plan limits."
+      },
+      {
+        id: "bill_readonly",
+        x: 1444, y: 1310, w: 204, h: 66,
+        flow: "billing", type: "t-warn", icon: "RO",
+        title: "Downgrade -> Read-Only",
+        sub: "14d / 7d grace; never deletes",
+        ports: { in: true },
+        files: ["docs/RBAC-AND-PLANS.md"],
+        guards: [
+          "14-day grace on downgrade, 7-day grace on failed payment",
+          "Extra boards/seats become read-only; public boards stay viewable"
+        ],
+        summary: "Protects customer stories during billing lapses or plan downgrades."
+      }
+    ];
+
+    const WIRES = [
+      // Auth & Create
+      { from: "login", to: "neon_auth", flow: "auth", fromPort: "out" },
+      { from: "neon_auth", to: "create_ui", flow: "auth", fromPort: "out" },
+      { from: "create_ui", to: "api_boards_create", flow: "auth", fromPort: "out" },
+      { from: "api_boards_create", to: "db_board_created", flow: "auth", fromPort: "outTop", label: "ok" },
+      { from: "api_boards_create", to: "quota_block", flow: "auth", fromPort: "outBot", label: ">=100%" },
+
+      // Submit & Media
+      { from: "admin_invite", to: "submit_ui", flow: "media", fromPort: "out", label: "invite token" },
+      { from: "submit_ui", to: "media_upload_url", flow: "media", fromPort: "outTop", label: "photo" },
+      { from: "media_upload_url", to: "s3_raw", flow: "media", fromPort: "out", label: "5m PUT" },
+      { from: "s3_raw", to: "media_finalize", flow: "media", fromPort: "out" },
+      { from: "media_finalize", to: "stories_submit", flow: "media", fromPort: "out", label: "mediaId" },
+      { from: "submit_ui", to: "stories_submit", flow: "media", fromPort: "outBot", label: "no photo / YT" },
+      { from: "stories_submit", to: "db_pending", flow: "media", fromPort: "out" },
+
+      // Review & Public
+      { from: "admin_queue", to: "stories_review", flow: "public", fromPort: "out" },
+      { from: "stories_review", to: "api_public_get", flow: "public", fromPort: "outTop", label: "publish" },
+      { from: "api_public_get", to: "board_map_ui", flow: "public", fromPort: "out" },
+      { from: "stories_review", to: "stories_delete", flow: "public", fromPort: "outBot", label: "delete" },
+      { from: "stories_delete", to: "s3_purge", flow: "public", fromPort: "out" },
+
+      // Super Admin & Neon Dev -> Prod
+      { from: "superadmin_ui", to: "superadmin_api", flow: "admin", fromPort: "out" },
+      { from: "superadmin_api", to: "db_platform", flow: "admin", fromPort: "out" },
+      { from: "neon_dev", to: "verify_gate", flow: "neon", fromPort: "out" },
+      { from: "verify_gate", to: "neon_prod", flow: "neon", fromPort: "out", label: "tests pass" },
+
+      // Workspaces & Roles (RBAC)
+      { from: "rbac_signup", to: "rbac_workspace", flow: "rbac", fromPort: "out" },
+      { from: "rbac_workspace", to: "rbac_members", flow: "rbac", fromPort: "out" },
+      { from: "rbac_members", to: "rbac_can", flow: "rbac", fromPort: "out" },
+      { from: "rbac_can", to: "rbac_grants", flow: "rbac", fromPort: "out" },
+      { from: "rbac_grants", to: "rbac_private", flow: "rbac", fromPort: "out" },
+
+      // Plans & Billing
+      { from: "bill_plan", to: "bill_checkout", flow: "billing", fromPort: "out" },
+      { from: "bill_checkout", to: "bill_webhook", flow: "billing", fromPort: "out" },
+      { from: "bill_webhook", to: "bill_subs", flow: "billing", fromPort: "out" },
+      { from: "bill_subs", to: "bill_entitlements", flow: "billing", fromPort: "out" },
+      { from: "bill_entitlements", to: "bill_limit", flow: "billing", fromPort: "out" },
+      { from: "bill_limit", to: "bill_alerts", flow: "billing", fromPort: "outTop", label: "80% / 100%" },
+      { from: "bill_limit", to: "bill_readonly", flow: "billing", fromPort: "outBot", label: "grace end" }
+    ];
+
+    const UNIFIED_POS = {
+      login:             { x: 36,   y: 56 },
+      rbac_signup:       { x: 36,   y: 162 },
+      bill_plan:         { x: 36,   y: 272 },
+      submit_ui:         { x: 36,   y: 422 },
+      admin_queue:       { x: 36,   y: 604 },
+      superadmin_ui:     { x: 36,   y: 782 },
+
+      neon_auth:         { x: 310,  y: 56 },
+      rbac_workspace:    { x: 310,  y: 162 },
+      bill_checkout:     { x: 310,  y: 272 },
+      admin_invite:      { x: 310,  y: 422 },
+      stories_review:    { x: 310,  y: 604 },
+      superadmin_api:    { x: 310,  y: 782 },
+
+      create_ui:         { x: 585,  y: 56 },
+      rbac_members:      { x: 585,  y: 162 },
+      bill_webhook:      { x: 585,  y: 272 },
+      media_upload_url:  { x: 585,  y: 382 },
+      s3_raw:            { x: 585,  y: 478 },
+      api_public_get:    { x: 585,  y: 590 },
+      stories_delete:    { x: 585,  y: 690 },
+
+      api_boards_create: { x: 875,  y: 56 },
+      rbac_can:          { x: 875,  y: 162 },
+      bill_subs:         { x: 875,  y: 272 },
+      bill_entitlements: { x: 875,  y: 368 },
+      bill_limit:        { x: 875,  y: 468 },
+      media_finalize:    { x: 875,  y: 572 },
+      stories_submit:    { x: 875,  y: 678 },
+
+      db_board_created:  { x: 1185, y: 46 },
+      quota_block:       { x: 1185, y: 132 },
+      rbac_grants:       { x: 1185, y: 222 },
+      bill_alerts:       { x: 1185, y: 318 },
+      bill_readonly:     { x: 1185, y: 406 },
+      db_pending:        { x: 1185, y: 516 },
+      board_map_ui:      { x: 1185, y: 616 },
+      s3_purge:          { x: 1185, y: 710 },
+      db_platform:       { x: 1185, y: 804 },
+
+      rbac_private:      { x: 1485, y: 222 },
+      neon_dev:          { x: 1485, y: 500 },
+      verify_gate:       { x: 1485, y: 620 },
+      neon_prod:         { x: 1485, y: 740 }
+    };
+
+    const CROSS_WIRES = [
+      { from: "neon_auth", to: "rbac_signup", flow: "rbac", fromPort: "out", label: "first login", cross: true },
+      { from: "rbac_can", to: "api_boards_create", flow: "rbac", fromPort: "out", label: "can()", cross: true },
+      { from: "rbac_can", to: "admin_invite", flow: "rbac", fromPort: "out", label: "can()", cross: true },
+      { from: "rbac_can", to: "stories_review", flow: "rbac", fromPort: "out", label: "can()", cross: true },
+      { from: "bill_limit", to: "api_boards_create", flow: "billing", fromPort: "outTop", label: "board cap", cross: true },
+      { from: "bill_limit", to: "media_upload_url", flow: "billing", fromPort: "outTop", label: "storage cap", cross: true },
+      { from: "bill_alerts", to: "db_platform", flow: "billing", fromPort: "out", label: "80% alert", cross: true },
+      { from: "db_pending", to: "admin_queue", flow: "public", fromPort: "out", label: "review queue", cross: true },
+      { from: "superadmin_api", to: "stories_delete", flow: "admin", fromPort: "out", label: "takedown", cross: true }
+    ];
+
+    const stage = document.getElementById("canvasStage");
+    const wireSvg = document.getElementById("wireSvg");
+    const shell = document.getElementById("canvasShell");
+    const zoomReadout = document.getElementById("zoomReadout");
+    const nodeById = new Map(NODES.map((n) => [n.id, n]));
+
+    let viewMode = "unified";
+    let activeFlow = "all";
+    let selectedId = "rbac_can";
+    let scale = 0.68;
+    let panX = 18;
+    let panY = 16;
+
+    function getNodePos(n) {
+      if (viewMode === "unified" && UNIFIED_POS[n.id]) {
+        return UNIFIED_POS[n.id];
+      }
+      return { x: n.x, y: n.y };
+    }
+
+    function applyTransform() {
+      stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      zoomReadout.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function fitCanvas() {
+      const rect = shell.getBoundingClientRect();
+      const targetW = viewMode === "unified" ? 1760 : 1680;
+      const targetH = viewMode === "unified" ? 920 : 1420;
+      const s = Math.min((rect.width - 28) / targetW, (rect.height - 32) / targetH, 1);
+      scale = Math.max(0.32, Math.min(1.15, s || 0.65));
+      panX = Math.max(10, Math.round((rect.width - targetW * scale) / 2));
+      panY = 14;
+      applyTransform();
+    }
+
+    function portCoords(node, portName) {
+      const pos = getNodePos(node);
+      if (portName === "in") return { x: pos.x, y: pos.y + node.h / 2 };
+      if (portName === "outTop") return { x: pos.x + node.w, y: pos.y + node.h * 0.3 };
+      if (portName === "outBot") return { x: pos.x + node.w, y: pos.y + node.h * 0.72 };
+      return { x: pos.x + node.w, y: pos.y + node.h / 2 };
+    }
+
+    function layoutNodesAndTags() {
+      for (const n of NODES) {
+        const el = document.getElementById(`node-${n.id}`);
+        if (!el) continue;
+        const pos = getNodePos(n);
+        el.style.left = `${pos.x}px`;
+        el.style.top = `${pos.y}px`;
+      }
+      document.querySelectorAll(".lane-only").forEach((el) => {
+        el.style.display = viewMode === "lanes" ? "block" : "none";
+      });
+      document.querySelectorAll(".unified-only").forEach((el) => {
+        el.style.display = viewMode === "unified" ? "block" : "none";
+      });
+    }
+
+    function renderNodes() {
+      for (const n of NODES) {
+        const el = document.createElement("div");
+        el.className = `node ${n.type}`;
+        el.id = `node-${n.id}`;
+        el.style.left = `${n.x}px`;
+        el.style.top = `${n.y}px`;
+        el.style.width = `${n.w}px`;
+        el.style.minHeight = `${n.h}px`;
+        el.setAttribute("role", "button");
+        el.setAttribute("tabindex", "0");
+        el.setAttribute("aria-label", `${n.title}: ${n.sub}`);
+
+        const head = document.createElement("div");
+        head.className = "node-head";
+        const icon = document.createElement("span");
+        icon.className = "node-icon";
+        icon.textContent = n.icon;
+        const textWrap = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = "node-title";
+        title.textContent = n.title;
+        const sub = document.createElement("div");
+        sub.className = "node-sub";
+        sub.textContent = n.sub;
+        textWrap.append(title, sub);
+        head.append(icon, textWrap);
+        el.append(head);
+
+        if (n.ports.in) {
+          const p = document.createElement("span");
+          p.className = "port in";
+          el.append(p);
+        }
+        if (n.ports.out) {
+          const p = document.createElement("span");
+          p.className = "port out";
+          el.append(p);
+        }
+        if (n.ports.outTop) {
+          const p = document.createElement("span");
+          p.className = "port out-top";
+          el.append(p);
+        }
+        if (n.ports.outBot) {
+          const p = document.createElement("span");
+          p.className = "port out-bot";
+          el.append(p);
+        }
+
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectNode(n.id);
+        });
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            selectNode(n.id);
+          }
+        });
+        stage.append(el);
+      }
+    }
+
+    function renderWires() {
+      const svgNS = "http://www.w3.org/2000/svg";
+      wireSvg.innerHTML = "";
+      const list = viewMode === "unified" ? [...WIRES, ...CROSS_WIRES] : WIRES;
+      for (const w of list) {
+        const src = nodeById.get(w.from);
+        const dst = nodeById.get(w.to);
+        if (!src || !dst) continue;
+
+        const p1 = portCoords(src, w.fromPort || "out");
+        const p2 = portCoords(dst, "in");
+        const dx = Math.max(54, Math.abs(p2.x - p1.x) * 0.45);
+
+        const path = document.createElementNS(svgNS, "path");
+        path.setAttribute("d", `M ${p1.x} ${p1.y} C ${p1.x + dx} ${p1.y}, ${p2.x - dx} ${p2.y}, ${p2.x} ${p2.y}`);
+        path.setAttribute("class", `wire flow-${w.flow}`);
+        if (w.cross) path.setAttribute("stroke-dasharray", "5 4");
+        path.dataset.from = w.from;
+        path.dataset.to = w.to;
+        path.dataset.flow = w.flow;
+        wireSvg.append(path);
+
+        if (w.label) {
+          const txt = document.createElementNS(svgNS, "text");
+          txt.setAttribute("x", String((p1.x + p2.x) / 2));
+          txt.setAttribute("y", String((p1.y + p2.y) / 2 - 6));
+          txt.setAttribute("text-anchor", "middle");
+          txt.setAttribute("class", "wire-label");
+          txt.textContent = w.label;
+          wireSvg.append(txt);
+        }
+      }
+    }
+
+    function updateInspector(node) {
+      document.getElementById("insCategory").textContent = node.flow.toUpperCase() + " FLOW";
+      document.getElementById("insTitle").textContent = node.title;
+      document.getElementById("insSummary").textContent = node.summary;
+
+      const filesEl = document.getElementById("insFiles");
+      filesEl.innerHTML = "";
+      for (const f of node.files) {
+        const li = document.createElement("li");
+        const c = document.createElement("code");
+        c.textContent = f;
+        li.append(c);
+        filesEl.append(li);
+      }
+
+      const guardsEl = document.getElementById("insGuards");
+      guardsEl.innerHTML = "";
+      for (const g of node.guards) {
+        const li = document.createElement("li");
+        li.textContent = g;
+        guardsEl.append(li);
+      }
+    }
+
+    function syncVisualState() {
+      const relatedNodes = new Set();
+      if (selectedId) relatedNodes.add(selectedId);
+      for (const w of WIRES) {
+        if (w.from === selectedId || w.to === selectedId) {
+          relatedNodes.add(w.from);
+          relatedNodes.add(w.to);
+        }
+      }
+
+      for (const n of NODES) {
+        const el = document.getElementById(`node-${n.id}`);
+        el.classList.toggle("selected", n.id === selectedId);
+        const dimByFlow = activeFlow !== "all" && n.flow !== activeFlow;
+        el.classList.toggle("dimmed", dimByFlow);
+      }
+
+      for (const path of wireSvg.querySelectorAll(".wire")) {
+        const isConnected = path.dataset.from === selectedId || path.dataset.to === selectedId;
+        const dimByFlow = activeFlow !== "all" && path.dataset.flow !== activeFlow;
+        path.classList.toggle("highlighted", isConnected && !dimByFlow);
+        path.classList.toggle("dimmed", dimByFlow);
+      }
+    }
+
+    function selectNode(id) {
+      const node = nodeById.get(id);
+      if (!node) return;
+      selectedId = id;
+      updateInspector(node);
+      syncVisualState();
+    }
+
+    // Filter pills
+    document.querySelectorAll(".pill-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFlow = btn.dataset.flow || "all";
+        syncVisualState();
+      });
+    });
+
+    // Pan + Zoom
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    shell.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".node, .zoom-controls")) return;
+      dragging = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+      shell.classList.add("dragging");
+      shell.setPointerCapture(e.pointerId);
+    });
+    shell.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      applyTransform();
+    });
+    shell.addEventListener("pointerup", () => {
+      dragging = false;
+      shell.classList.remove("dragging");
+    });
+    shell.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.06 : -0.06;
+      scale = Math.max(0.35, Math.min(1.4, scale + delta));
+      applyTransform();
+    }, { passive: false });
+
+    document.getElementById("zoomInBtn").addEventListener("click", () => {
+      scale = Math.min(1.4, scale + 0.1);
+      applyTransform();
+    });
+    document.getElementById("zoomOutBtn").addEventListener("click", () => {
+      scale = Math.max(0.35, scale - 0.1);
+      applyTransform();
+    });
+    document.getElementById("fitBtn").addEventListener("click", fitCanvas);
+    window.addEventListener("resize", fitCanvas);
+
+    document.querySelectorAll(".view-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".view-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        viewMode = btn.dataset.view || "unified";
+        layoutNodesAndTags();
+        renderWires();
+        fitCanvas();
+        syncVisualState();
+      });
+    });
+
+    renderNodes();
+    layoutNodesAndTags();
+    renderWires();
+    fitCanvas();
+    selectNode(selectedId);
+  </script>
+</body>
+</html>

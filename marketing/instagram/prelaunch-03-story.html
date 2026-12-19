@@ -1,0 +1,60 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{width:1080px;height:1920px;overflow:hidden;background:#EAE1D1;font-family:Inter,sans-serif;color:#1E2A30;position:relative}
+  /* cork grain */
+  body::before{content:"";position:absolute;inset:0;opacity:.55;
+    background-image:radial-gradient(rgba(140,100,55,.18) 1.2px,transparent 1.6px),radial-gradient(rgba(255,255,255,.35) 1px,transparent 1.4px);
+    background-size:22px 22px,31px 31px;background-position:0 0,11px 7px}
+  .logo{position:absolute;top:120px;left:0;right:0;text-align:center}
+  .logo img{height:96px}
+  h1{position:absolute;top:260px;left:80px;right:80px;text-align:center;font-family:Newsreader,serif;font-weight:500;
+     font-size:76px;line-height:1.06;letter-spacing:-1px}
+  h1 em{color:#0E7490}
+  #map{position:absolute;left:0;top:520px;width:1080px;height:520px}
+  #map path{fill:rgba(14,116,144,.13);stroke:none}
+  #map path.on{fill:rgba(78,159,126,.38)}
+  .card{position:absolute;background:#fff;box-shadow:0 22px 40px -12px rgba(40,30,15,.4),0 2px 6px rgba(0,0,0,.08);padding:24px 28px 22px}
+  .card::before{content:"";position:absolute;top:-14px;left:50%;width:30px;height:30px;margin-left:-15px;border-radius:50%;
+     background:radial-gradient(circle at 35% 30%,#ff9a85,var(--pin,#E2553F) 55%,#9b2c1c);box-shadow:0 5px 7px rgba(0,0,0,.3)}
+  .card .q{font-family:Caveat,cursive;font-weight:700;font-size:42px;line-height:1.06;color:#0B4A5E}
+  .card .by{margin-top:12px;font-size:20px;font-weight:600;color:#6b7a82}
+  .badge{display:inline-block;font-family:Caveat,cursive;font-weight:700;font-size:24px;padding:0 12px 2px;border-radius:5px;margin-bottom:10px;transform:rotate(-2deg)}
+  .c1{left:90px;top:1080px;width:420px;transform:rotate(-4deg);background:#FFF3B0}
+  .c2{left:560px;top:1160px;width:410px;transform:rotate(3deg);--pin:#2AA7B0}
+  .t-sky{background:#cce9ff;color:#1a5f8a}.t-amber{background:#fde9c8;color:#8a5a12}
+  .banner{position:absolute;left:80px;right:80px;bottom:220px;text-align:center;background:#0B4A5E;color:#FCFAF5;padding:44px 40px;border-radius:24px;box-shadow:0 20px 40px -15px rgba(11,74,94,.5)}
+  .banner .btitle{font-family:Newsreader,serif;font-size:52px;font-weight:500;margin-bottom:12px}
+  .banner .bsub{font-size:26px;opacity:.85;font-weight:500}
+  .cta{position:absolute;left:50%;transform:translateX(-50%);bottom:90px;background:#0E7490;color:#fff;border-radius:999px;
+       padding:22px 52px;font-size:32px;font-weight:700;white-space:nowrap;box-shadow:0 14px 28px -10px rgba(14,116,144,.7)}
+</style></head>
+<body>
+  <svg id="map" viewBox="0 0 960 500"></svg>
+  <div class="logo"><img src="../../brand/corkfolk-wordmark.svg" alt="Corkfolk"></div>
+  <h1>Your people's stories,<br><em>pinned to a living map.</em></h1>
+
+  <div class="card c1"><span class="badge t-amber">Family</span>
+    <div class="q">"Same recipe, four generations."</div><div class="by">Lisbon</div></div>
+  <div class="card c2"><span class="badge t-sky">Team</span>
+    <div class="q">"Welcome aboard from three time zones."</div><div class="by">Nairobi</div></div>
+
+  <div class="banner">
+    <div class="btitle">Free Early Access</div>
+    <div class="bsub">Create your board and map in minutes.</div>
+  </div>
+  <div class="cta">corkfolk.com</div>
+
+  <script src="../../public/vendor/d3.min.js"></script>
+  <script src="../../public/vendor/topojson-client.min.js"></script>
+  <script src="../../public/assets/countries-110m.js"></script>
+  <script>
+    var on={"620":1,"404":1,"608":1,"840":1,"356":1,"036":1,"076":1,"826":1};
+    var land=topojson.feature(WORLD_ATLAS,WORLD_ATLAS.objects.countries).features.filter(function(f){return f.id!=="010"});
+    var proj=d3.geoNaturalEarth1().fitSize([960,500],{type:"FeatureCollection",features:land});
+    d3.select("#map").selectAll("path").data(land).join("path").attr("d",d3.geoPath(proj))
+      .attr("class",function(f){return on[f.id]?"on":null});
+  </script>
+</body></html>

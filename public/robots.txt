@@ -1,4 +1,61 @@
 User-agent: *
 Allow: /
+Disallow: /admin.html
+Disallow: /b/*/admin
+Disallow: /superadmin
+Disallow: /superadmin.html
+Disallow: /login.html
+Disallow: /create.html
+Disallow: /submit.html
+Disallow: /b/*/submit
+Disallow: /api/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin.html
+Disallow: /b/*/admin
+Disallow: /superadmin
+Disallow: /superadmin.html
+Disallow: /login.html
+Disallow: /create.html
+Disallow: /submit.html
+Disallow: /b/*/submit
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin.html
+Disallow: /b/*/admin
+Disallow: /superadmin
+Disallow: /superadmin.html
+Disallow: /login.html
+Disallow: /create.html
+Disallow: /submit.html
+Disallow: /b/*/submit
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin.html
+Disallow: /b/*/admin
+Disallow: /superadmin
+Disallow: /superadmin.html
+Disallow: /login.html
+Disallow: /create.html
+Disallow: /submit.html
+Disallow: /b/*/submit
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin.html
+Disallow: /b/*/admin
+Disallow: /superadmin
+Disallow: /superadmin.html
+Disallow: /login.html
+Disallow: /create.html
+Disallow: /submit.html
+Disallow: /b/*/submit
+Disallow: /api/
 
 Sitemap: https://corkfolk.com/sitemap.xml

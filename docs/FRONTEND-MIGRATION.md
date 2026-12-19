@@ -4,29 +4,28 @@ Corkfolk remains **plain static HTML + vanilla ES modules** bundled by Vite (`vi
 
 ---
 
-## 1. Refactoring Existing Pages into Shared Modules
-
-Today `board.html` (1,300+ lines) and `map.html` (940+ lines) duplicate CSS tokens, URL safety checks (`safeImgUrl`, `esc`), and story loading. Extract shared logic into `src/`:
+## 1. Shared Modules (`src/`)
 
 ```
 src/
   styles/
     tokens.css          # Palette, fonts, spacing, shadows (light + indigo)
     cards.css           # Shared .frame, .shape-*, .badge.tone-*, .washi styles
-    forms.css           # Accessible form controls, :user-invalid, hints
+    forms.css           # Accessible form controls, :user-invalid, hints, alert banners
   lib/
-    sanitize.js         # esc(), safeImgUrl(), youtubeId(), resolveDriveUrl()
-    board-data.js       # Loads /api/boards/:slug when ?b=slug is set; falls back to window.PROGRAM + BOARD
-    auth.js             # Lightweight Supabase Auth REST/SDK wrapper (session, magic link, bearer token)
+    sanitize.js         # esc(), safeImgUrl(), youtubeId(), resolvePhotoUrl(), slugify()
+    board-data.js       # Loads /api/boards/:slug when ?b=slug or /b/:slug is set; falls back to window.PROGRAM + BOARD
+    auth.js             # Neon Managed Better Auth client helper (session, magic link, OAuth, access token)
     upload.js           # 5 MB + MIME check, signed upload + finalize helper
     templates.js        # Reads BOARD_TEMPLATES + onboarding questionnaire presets
   pages/
     board.js            # Board & Grid view logic (imported by board.html)
     map.js              # D3 World Map logic (imported by map.html)
-    create.js           # Onboarding questionnaire (create.html)
+    create.js           # Onboarding questionnaire & board creator (create.html)
     submit.js           # Invite-link contributor form (submit.html)
-    admin.js            # Review queue, role editor, invite manager, consent log (admin.html)
-    login.js            # Magic link / OAuth sign-in (login.html)
+    admin.js            # Moderation queue, quota/80% banner, consent viewer, invite manager (admin.html)
+    login.js            # Neon Auth magic link / OAuth sign-in (login.html)
+    superadmin.js       # CEO Super Admin control panel (superadmin.html)
 ```
 
 > **Important (`CLAUDE.md` invariant):** Keep `public/stories.js`, `public/assets/countries-110m.js`, and `public/vendor/` as classic `<script>` fallbacks on `board.html` and `map.html` so demo mode still works with zero backend and from `file://`.
@@ -36,24 +35,16 @@ src/
 ## 2. New Pages to Add (and Register in `vite.config.js`)
 
 | Page | Purpose | Access | Key Interactions |
-|------|---------|--------|------------------|
-| `login.html` | Sign in via email magic link or Google OAuth | Public | Redirects back to `create.html` or `admin.html?b=:slug` |
-| `create.html` | Group onboarding & board creator | Authenticated | 3-step questionnaire: group template (`BOARD_TEMPLATES`), role badges, visibility (`unlisted` / `public` / `private`), slug check → `POST /api/boards` |
+|---|---|---|---|
+| `login.html` | Sign in via email magic link or Google OAuth | Public | Redirects back to `create.html`, `admin.html`, or `superadmin.html` |
+| `create.html` | Group onboarding & board creator | Authenticated (`active` account) | Pick template (`BOARD_TEMPLATES`), customize roles, set visibility (`unlisted`/`public`/`private`), slug check → `POST /api/boards` |
 | `submit.html` | Contributor story submission (`?b=:slug&t=:token`) | Invite Link + Turnstile | Quote, full story, place/country picker, 5 MB photo upload or YouTube link, mandatory consent checklist → submits as `pending_review` |
-| `admin.html` | Board editor & moderation portal (`?b=:slug`) | Owner / Editor | Pending-review queue (approve/edit/reject), live story list, consent record drawer, invite link generator/revoker, role & visibility settings |
+| `admin.html` | Board editor & moderation portal (`?b=:slug`) | Board `owner` / `editor` | Quota & 80% warning bar, pending-review queue, live story manager, consent record viewer, invite link manager, role & visibility settings |
+| `superadmin.html` | **CEO Super Admin CPanel** (`/superadmin`) | Platform Super Admin only (`SUPERADMIN_EMAILS`) | Platform capacity gauges & 80% alerts, all users & companies directory, plan & quota overrides, suspend/ban controls, emergency story takedown, audit log |
 
 ---
 
-## 3. Navigation & Legal Updates
+## 3. Legal & Indexing Rules
 
-1. **`netlify.toml` clean URL rewrites:**
-   - `/b/:slug` → `/board.html?b=:slug` (`200`)
-   - `/b/:slug/map` → `/map.html?b=:slug` (`200`)
-   - `/b/:slug/submit` → `/submit.html?b=:slug` (`200`)
-   - `/b/:slug/admin` → `/admin.html?b=:slug` (`200`)
-2. **`privacy.html` & `terms.html` updates (before launch):**
-   - Document Supabase (auth/database), object storage (Supabase Storage / R2), Turnstile, and EXIF stripping.
-   - Disclose `ip_hash` in `consent_records` (personal data under GDPR) with its legal basis/purpose and retention period.
-   - Document contributor story ownership, consent records, and right-to-erasure takedown workflow.
-3. **Launch SEO switch:**
-   - Remove `<meta name="robots" content="noindex, nofollow">` from `index.html`, `board.html`, `map.html`, `guide.html`, `privacy.html`, `terms.html` only when ready to go live; keep `admin.html`, `submit.html`, `login.html`, and `unlisted`/`private` boards permanently `noindex`.
+- **`privacy.html` & `terms.html` updates:** Document Netlify hosting/Functions, Neon (Postgres + Managed Better Auth + Object Storage / R2 upgrade path), Turnstile, EXIF stripping, `ip_hash` GDPR disclosure + 12-month retention, and takedown workflow.
+- **Indexing:** Keep `admin.html`, `submit.html`, `login.html`, `create.html`, `superadmin.html`, and all `unlisted`/`private` boards permanently `noindex, nofollow`.

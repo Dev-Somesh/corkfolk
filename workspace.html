@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Workspace settings &amp; members : Corkfolk</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/forms.css" />
+  <link rel="stylesheet" href="/src/styles/cards.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+  <style>
+    .ws-switcher-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .ws-switcher-control {
+      flex: 1 1 280px;
+      max-width: 420px;
+    }
+    .ws-meta-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ws-role-guide {
+      margin: 0 0 18px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--paper-warm);
+      padding: 10px 14px;
+    }
+    .ws-role-guide summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13.5px;
+      color: var(--deep);
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+    }
+    .ws-role-list {
+      margin: 10px 0 4px;
+      padding-left: 18px;
+      font-size: 13.5px;
+      color: var(--ink);
+      display: grid;
+      gap: 6px;
+    }
+    .ws-inline-select {
+      min-height: 44px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      font-family: Inter, sans-serif;
+      font-size: max(1rem, 14px);
+      color: var(--ink);
+    }
+    .ws-dialog {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px 24px;
+      max-width: 480px;
+      width: calc(100% - 32px);
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 20px 50px rgba(11, 74, 94, 0.22);
+    }
+    .ws-dialog::backdrop {
+      background: rgba(11, 74, 94, 0.42);
+    }
+    .ws-dialog h2 {
+      margin: 0 0 8px;
+      font-family: Newsreader, Georgia, serif;
+      font-weight: 500;
+      font-size: 1.35rem;
+      color: var(--deep);
+    }
+  </style>
+</head>
+<body class="cf-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="cf-header">
+    <div class="cf-header-inner">
+      <a class="cf-brand" href="/index.html" aria-label="Corkfolk home">
+        <img src="/brand/corkfolk-wordmark.svg" alt="Corkfolk" width="113" height="28" />
+      </a>
+      <nav class="cf-nav" aria-label="Workspace navigation">
+        <a class="cf-nav-link" href="/board.html">Demo board</a>
+        <a class="cf-nav-link" href="/create.html">New board</a>
+        <a class="cf-nav-link" href="/admin.html">Board admin</a>
+        <a class="cf-nav-link" href="/workspace.html" aria-current="page">Workspace</a>
+        <button id="signOutBtn" type="button" class="cf-nav-link" hidden>Sign out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="cf-main">
+    <div class="cf-page-head">
+      <div>
+        <span class="cf-eyebrow">Workspaces &amp; access</span>
+        <h1>Workspace settings &amp; members</h1>
+        <p class="cf-lede">Switch between workspaces, invite team members with role-based permissions, and track free-tier plan usage.</p>
+      </div>
+      <div class="cf-head-actions">
+        <button id="refreshWorkspaceBtn" type="button" class="btn-ghost" hidden>Refresh</button>
+        <button id="newWorkspaceBtn" type="button" class="btn-primary" hidden>New workspace</button>
+      </div>
+    </div>
+
+    <div id="authPrompt" class="alert-banner info" hidden role="region" aria-label="Sign in required">
+      <div>
+        <strong>Sign in required:</strong> Sign in to manage your Corkfolk workspaces, invite members, and check plan usage.
+        <div class="cf-actions-row">
+          <a id="authLoginLink" class="btn-primary" href="/login.html?next=/workspace.html">Sign in</a>
+          <button id="previewDemoBtn" type="button" class="btn-ghost">Preview workspace demo</button>
+          <a class="btn-ghost" href="/board.html">Demo board</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="workspaceBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
+
+    <div id="limitBanner" class="alert-banner warning" hidden role="status" aria-live="polite"></div>
+
+    <div id="workspaceShell" hidden>
+      <section class="cf-panel" aria-labelledby="switcherHeading">
+        <h2 id="switcherHeading">Active workspace</h2>
+        <div class="ws-switcher-bar">
+          <div class="field ws-switcher-control">
+            <label for="workspaceSelect">Switch workspace</label>
+            <select id="workspaceSelect" aria-describedby="workspaceSelectHint"></select>
+            <p id="workspaceSelectHint" class="hint">Your role and usage meters update when you switch workspaces.</p>
+          </div>
+          <div id="workspaceMetaPills" class="ws-meta-pills" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="cf-panel" aria-labelledby="usageHeading">
+        <div class="cf-page-head" style="margin-bottom: 14px;">
+          <div>
+            <h2 id="usageHeading" style="margin-bottom: 4px;">Plan usage &amp; limits</h2>
+            <p id="planSummaryText" class="hint" style="margin: 0;"></p>
+          </div>
+        </div>
+        <div id="usageMeters" class="cf-grid-3"></div>
+      </section>
+
+      <section class="cf-panel" aria-labelledby="membersHeading">
+        <h2 id="membersHeading">Members &amp; roles</h2>
+
+        <details class="ws-role-guide">
+          <summary>Workspace role permissions</summary>
+          <ul class="ws-role-list">
+            <li><strong>Owner:</strong> Full workspace control, billing, member management, and ownership transfer. One owner per workspace.</li>
+            <li><strong>Admin:</strong> Manage boards, settings, invites, and members (cannot promote to or remove owners or other admins).</li>
+            <li><strong>Editor:</strong> Create, edit, publish, and remove stories, view consent records, and create invite links.</li>
+            <li><strong>Contributor:</strong> View private boards and submit stories to the review queue; cannot publish.</li>
+            <li><strong>Viewer:</strong> Read-only access to public, unlisted, and private workspace boards.</li>
+          </ul>
+        </details>
+
+        <form id="inviteMemberForm" class="cf-toolbar" novalidate>
+          <div class="field">
+            <label for="inviteEmail">Member email</label>
+            <p id="inviteEmailHint" class="hint">Invite an existing Corkfolk account or send a workspace invite by email.</p>
+            <input
+              type="email"
+              id="inviteEmail"
+              name="email"
+              required
+              maxlength="254"
+              autocomplete="email"
+              placeholder="teammate@example.org"
+              aria-describedby="inviteEmailHint"
+              data-error="inviteEmailError"
+            />
+            <span id="inviteEmailError" class="field-error" role="alert"></span>
+          </div>
+          <div class="field">
+            <label for="inviteRole">Role</label>
+            <p id="inviteRoleHint" class="hint">Admins can assign editor, contributor, or viewer.</p>
+            <select id="inviteRole" name="role" aria-describedby="inviteRoleHint">
+              <option value="editor" selected>Editor</option>
+              <option value="contributor">Contributor</option>
+              <option value="viewer">Viewer</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <button id="inviteSubmitBtn" type="submit" class="btn-primary">Invite member</button>
+        </form>
+
+        <p id="invitePermissionNote" class="hint" hidden style="margin-bottom: 14px;"></p>
+
+        <div class="table-wrapper" style="margin-top: 16px;">
+          <table class="cf-table">
+            <caption>Workspace members and roles</caption>
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Role</th>
+                <th scope="col">Status</th>
+                <th scope="col">Added</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="membersTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="createWorkspaceDialog" class="ws-dialog" aria-labelledby="createWsTitle">
+    <h2 id="createWsTitle">Create a new workspace</h2>
+    <p class="hint" style="margin: 0 0 14px;">A workspace groups your boards, team members, and plan limits.</p>
+    <form id="createWorkspaceForm" novalidate>
+      <div class="field">
+        <label for="newWorkspaceName">Workspace name</label>
+        <p id="newWorkspaceNameHint" class="hint">2 to 80 characters, for example Family Archive or Harborview Team.</p>
+        <input
+          type="text"
+          id="newWorkspaceName"
+          name="name"
+          required
+          minlength="2"
+          maxlength="80"
+          placeholder="Family Archive"
+          aria-describedby="newWorkspaceNameHint"
+          data-error="newWorkspaceNameError"
+        />
+        <span id="newWorkspaceNameError" class="field-error" role="alert"></span>
+      </div>
+      <div class="field" style="margin-top: 12px;">
+        <label for="newWorkspaceSlug">Workspace slug (optional)</label>
+        <p id="newWorkspaceSlugHint" class="hint">Lowercase letters, numbers, and hyphens only.</p>
+        <input
+          type="text"
+          id="newWorkspaceSlug"
+          name="slug"
+          maxlength="48"
+          pattern="^[a-z0-9][a-z0-9-]{1,47}$"
+          placeholder="family-archive"
+          aria-describedby="newWorkspaceSlugHint"
+          data-error="newWorkspaceSlugError"
+        />
+        <span id="newWorkspaceSlugError" class="field-error" role="alert"></span>
+      </div>
+      <div class="cf-actions-row" style="justify-content: flex-end; margin-top: 18px;">
+        <button id="cancelCreateWorkspaceBtn" type="button" class="btn-ghost">Cancel</button>
+        <button id="submitCreateWorkspaceBtn" type="submit" class="btn-primary">Create workspace</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirmActionDialog" class="ws-dialog" aria-labelledby="confirmDialogTitle">
+    <h2 id="confirmDialogTitle">Confirm action</h2>
+    <p id="confirmDialogBody" style="margin: 0 0 18px; color: var(--muted);"></p>
+    <div class="cf-actions-row" style="justify-content: flex-end;">
+      <button id="confirmCancelBtn" type="button" class="btn-ghost">Cancel</button>
+      <button id="confirmProceedBtn" type="button" class="btn-danger">Confirm</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="/src/pages/workspace.js"></script>
+</body>
+</html>

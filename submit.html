@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Share a story : Corkfolk</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/forms.css" />
+  <link rel="stylesheet" href="/src/styles/cards.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+</head>
+<body class="cf-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="cf-header">
+    <div class="cf-header-inner">
+      <a class="cf-brand" href="/index.html" aria-label="Corkfolk home">
+        <img src="/brand/corkfolk-wordmark.svg" alt="Corkfolk" width="113" height="28" />
+      </a>
+      <nav class="cf-nav" aria-label="Primary navigation">
+        <a id="backToBoardLink" class="cf-nav-link" href="/board.html">View board</a>
+        <a id="backToMapLink" class="cf-nav-link" href="/map.html">View map</a>
+        <a class="cf-nav-link" href="/guide.html">Content guide</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="cf-main narrow">
+    <div class="cf-page-head">
+      <div>
+        <span id="boardEyebrow" class="cf-eyebrow">Contributor story form</span>
+        <h1 id="pageTitle">Share your story</h1>
+        <p id="pageLede" class="cf-lede">Your submission goes to the board editors for review before anything appears publicly.</p>
+      </div>
+    </div>
+
+    <div id="submitBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
+
+    <section id="successPanel" class="cf-panel" hidden aria-labelledby="successHeading">
+      <h2 id="successHeading">Thank you, your story was received</h2>
+      <p id="successDetail" class="cf-lede">An editor will review your story and consent record before publishing it to the board.</p>
+      <div class="cf-actions-row">
+        <a id="successBoardLink" class="btn-primary" href="/board.html">Back to board</a>
+        <button id="submitAnotherBtn" type="button" class="btn-ghost">Submit another story</button>
+      </div>
+    </section>
+
+    <form id="submitStoryForm" class="cf-panel" novalidate>
+      <h2>1. Your story</h2>
+
+      <div class="field">
+        <label for="roleSlug">Your role on this board</label>
+        <span id="roleSlugHint" class="hint">Appears as the badge on your pinned card.</span>
+        <select id="roleSlug" name="roleSlug" required aria-describedby="roleSlugHint" data-error="roleSlugError"></select>
+        <span id="roleSlugError" class="error-msg">Please select a role.</span>
+      </div>
+
+      <div class="field">
+        <label for="quote">Headline quote (up to 240 characters)</label>
+        <span id="quoteHint" class="hint">A short line or memory that stands on its own. <span id="quoteCount">0</span> / 240</span>
+        <textarea
+          id="quote"
+          name="quote"
+          required
+          maxlength="240"
+          rows="3"
+          aria-describedby="quoteHint"
+          data-error="quoteError"
+          placeholder="e.g. Same recipe, four generations, and everyone still argues over the crust."
+        ></textarea>
+        <span id="quoteError" class="error-msg">Please enter a headline quote (1 to 240 characters).</span>
+      </div>
+
+      <div class="field">
+        <label for="fullStory">Full story (optional)</label>
+        <span id="fullStoryHint" class="hint">One to four short paragraphs shown when someone opens your card.</span>
+        <textarea
+          id="fullStory"
+          name="fullStory"
+          rows="5"
+          aria-describedby="fullStoryHint"
+          placeholder="Tell the story behind the quote..."
+        ></textarea>
+      </div>
+
+      <div class="field">
+        <label for="byline">Name or byline</label>
+        <span id="bylineHint" class="hint">Use only the name you agreed to share, such as first name and initial.</span>
+        <input
+          type="text"
+          id="byline"
+          name="byline"
+          required
+          maxlength="120"
+          aria-describedby="bylineHint"
+          data-error="bylineError"
+          placeholder="e.g. Ada K."
+        />
+        <span id="bylineError" class="error-msg">Please enter a name or byline (up to 120 characters).</span>
+      </div>
+
+      <h2>2. Where it happened</h2>
+      <div class="cf-grid-2">
+        <div class="field">
+          <label for="placeName">City or place name</label>
+          <span id="placeNameHint" class="hint">Shown on the card and map pin.</span>
+          <input
+            type="text"
+            id="placeName"
+            name="placeName"
+            required
+            maxlength="120"
+            aria-describedby="placeNameHint"
+            data-error="placeNameError"
+            placeholder="e.g. Lisbon"
+          />
+          <span id="placeNameError" class="error-msg">Please enter a city or place name.</span>
+        </div>
+
+        <div class="field">
+          <label for="region">World region</label>
+          <span id="regionHint" class="hint">Used for regional grouping on the board and map.</span>
+          <select id="region" name="region" required aria-describedby="regionHint" data-error="regionError">
+            <option value="">Choose a region</option>
+            <option value="Americas">Americas</option>
+            <option value="Africa">Africa</option>
+            <option value="Asia">Asia</option>
+            <option value="Europe">Europe</option>
+            <option value="Oceania">Oceania</option>
+          </select>
+          <span id="regionError" class="error-msg">Please select a world region.</span>
+        </div>
+      </div>
+
+      <div class="cf-grid-2">
+        <div class="field">
+          <label for="countryName">Country name (optional)</label>
+          <span id="countryNameHint" class="hint">Full country name if you want it shaded on the map.</span>
+          <input type="text" id="countryName" name="countryName" maxlength="80" aria-describedby="countryNameHint" placeholder="e.g. Portugal" />
+        </div>
+
+        <div class="field">
+          <label for="countryIso">Country code (optional)</label>
+          <span id="countryIsoHint" class="hint">2 or 3 letter ISO code, such as PT, US, or JP.</span>
+          <input type="text" id="countryIso" name="countryIso" maxlength="3" aria-describedby="countryIsoHint" placeholder="PT" />
+        </div>
+      </div>
+
+      <div class="cf-grid-2">
+        <div class="field">
+          <label for="lat">Latitude (optional)</label>
+          <span id="latHint" class="hint">Decimal degrees (-90 to 90) for exact city pins.</span>
+          <input type="number" id="lat" name="lat" step="any" min="-90" max="90" aria-describedby="latHint" placeholder="38.7223" />
+        </div>
+
+        <div class="field">
+          <label for="lng">Longitude (optional)</label>
+          <span id="lngHint" class="hint">Decimal degrees (-180 to 180) for exact city pins.</span>
+          <input type="number" id="lng" name="lng" step="any" min="-180" max="180" aria-describedby="lngHint" placeholder="-9.1393" />
+        </div>
+      </div>
+
+      <h2>3. Card style &amp; media</h2>
+      <div class="field">
+        <label id="shapeGroupLabel">Card shape</label>
+        <span id="shapeGroupHint" class="hint">Pick how your story card looks on the cork board.</span>
+        <div id="shapeGrid" class="cf-shape-grid" role="radiogroup" aria-labelledby="shapeGroupLabel" aria-describedby="shapeGroupHint"></div>
+      </div>
+
+      <div class="field">
+        <label for="photoFile">Photo upload (optional, max 5 MB)</label>
+        <span id="photoFileHint" class="hint">JPEG, PNG, WebP, or GIF. Location EXIF and GPS metadata are stripped automatically.</span>
+        <input type="file" id="photoFile" name="photoFile" accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="photoFileHint" data-error="photoFileError" />
+        <span id="photoFileError" class="error-msg">Choose a JPEG, PNG, WebP, or GIF image up to 5 MB.</span>
+        <div id="photoUploadStatus" class="hint" aria-live="polite"></div>
+        <div id="photoPreviewWrap" class="cf-upload-preview" hidden>
+          <img id="photoPreviewImg" alt="Uploaded story preview" />
+          <div>
+            <div id="photoPreviewMeta" class="hint"></div>
+            <button id="removePhotoBtn" type="button" class="btn-ghost btn-sm" style="margin-top: 6px;">Remove photo</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="photoCaption">Photo caption (optional)</label>
+        <span id="photoCaptionHint" class="hint">Short description or alt text for the photo.</span>
+        <input type="text" id="photoCaption" name="photoCaption" maxlength="200" aria-describedby="photoCaptionHint" placeholder="e.g. Morning market stall in Lisbon" />
+      </div>
+
+      <div class="field">
+        <label for="youtubeUrl">YouTube video link (optional)</label>
+        <span id="youtubeUrlHint" class="hint">Paste a youtube.com or youtu.be link. Embedded using privacy-enhanced youtube-nocookie.com.</span>
+        <input type="url" id="youtubeUrl" name="youtubeUrl" aria-describedby="youtubeUrlHint" data-error="youtubeUrlError" placeholder="https://youtu.be/..." />
+        <span id="youtubeUrlError" class="error-msg">Enter a valid YouTube link (youtube.com or youtu.be).</span>
+      </div>
+
+      <h2>4. Digital consent checklist</h2>
+      <p class="hint" style="margin-bottom: 12px;">Every checkbox below is required before your story can be submitted for review. Consent records are kept private for editors and takedown audits.</p>
+
+      <div class="cf-check-row">
+        <input type="checkbox" id="shareStory" name="shareStory" required />
+        <label for="shareStory">I give permission to publish this story and headline quote on this Corkfolk board and map.</label>
+      </div>
+      <div class="cf-check-row">
+        <input type="checkbox" id="shareName" name="shareName" required />
+        <label for="shareName">I approve showing the byline name entered above alongside the story.</label>
+      </div>
+      <div class="cf-check-row">
+        <input type="checkbox" id="shareMedia" name="shareMedia" required />
+        <label for="shareMedia">I have permission to share any photo or video link attached (and understand EXIF metadata is removed).</label>
+      </div>
+      <div class="cf-check-row">
+        <input type="checkbox" id="reviewedWording" name="reviewedWording" required />
+        <label for="reviewedWording">I have reviewed the wording and confirm it accurately reflects the contributor.</label>
+      </div>
+      <div class="cf-check-row">
+        <input type="checkbox" id="noPrivateDetails" name="noPrivateDetails" required />
+        <label for="noPrivateDetails">This story contains no private street addresses, phone numbers, or sensitive personal identifiers.</label>
+      </div>
+
+      <div class="cf-check-row">
+        <input type="checkbox" id="isMinor" name="isMinor" />
+        <label for="isMinor">This story features or is submitted on behalf of a person under 18 (minor).</label>
+      </div>
+
+      <div id="guardianRow" class="cf-check-row" hidden>
+        <input type="checkbox" id="guardianConfirmed" name="guardianConfirmed" />
+        <label for="guardianConfirmed">I confirm a parent or legal guardian has reviewed and consented to sharing this story and media.</label>
+      </div>
+
+      <div class="cf-grid-2" style="margin-top: 14px;">
+        <div class="field">
+          <label for="subjectName">Full name for private consent log (optional)</label>
+          <span id="subjectNameHint" class="hint">Stored privately for consent verification, never shown on the public board.</span>
+          <input type="text" id="subjectName" name="subjectName" maxlength="120" aria-describedby="subjectNameHint" />
+        </div>
+
+        <div class="field">
+          <label for="contactEmail">Private contact email for updates or removal (optional)</label>
+          <span id="contactEmailHint" class="hint">Never published; used only if you request edits or removal later.</span>
+          <input type="email" id="contactEmail" name="contactEmail" aria-describedby="contactEmailHint" data-error="contactEmailError" placeholder="you@example.com" />
+          <span id="contactEmailError" class="error-msg">Please enter a valid email address.</span>
+        </div>
+      </div>
+
+      <div id="turnstileContainer" class="field" aria-label="Bot verification">
+        <div id="turnstileWidget"></div>
+        <input type="hidden" id="turnstileToken" name="turnstileToken" value="" />
+      </div>
+
+      <div class="cf-actions-row">
+        <button id="submitStoryBtn" type="submit" class="btn-primary">Submit story for review</button>
+      </div>
+    </form>
+  </main>
+
+  <footer class="site-footer">
+    <p>Corkfolk : <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/guide.html">Content guide</a></p>
+  </footer>
+
+  <script type="module" src="/src/pages/submit.js"></script>
+</body>
+</html>

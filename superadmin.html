@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Platform control panel : Corkfolk</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/forms.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+</head>
+<body class="cf-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="cf-header">
+    <div class="cf-header-inner">
+      <a class="cf-brand" href="/index.html" aria-label="Corkfolk home">
+        <img src="/brand/corkfolk-wordmark.svg" alt="Corkfolk" width="113" height="28" />
+      </a>
+      <nav class="cf-nav" aria-label="Super Admin navigation">
+        <a class="cf-nav-link" href="/board.html">Demo board</a>
+        <a class="cf-nav-link" href="/create.html">Create board</a>
+        <a class="cf-nav-link" href="/superadmin.html" aria-current="page">Super Admin</a>
+        <button id="signOutBtn" type="button" class="cf-nav-link" hidden>Sign out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="cf-main">
+    <div class="cf-page-head">
+      <div>
+        <span class="cf-eyebrow">CEO Platform Control Panel</span>
+        <h1>Corkfolk Super Admin</h1>
+        <p class="cf-lede">Monitor platform capacity, 80% threshold alerts, accounts, boards, emergency takedowns, and the immutable audit log.</p>
+      </div>
+      <div class="cf-head-actions">
+        <button id="refreshAllBtn" type="button" class="btn-ghost" hidden>Refresh data</button>
+      </div>
+    </div>
+
+    <div id="authPrompt" class="alert-banner info" hidden role="region" aria-label="Sign in required">
+      <div>
+        <strong>Sign in required:</strong> Authenticate with a platform Super Admin account to access this control panel.
+        <div class="cf-actions-row">
+          <a class="btn-primary" href="/login.html?next=/superadmin.html">Sign in</a>
+          <a class="btn-ghost" href="/index.html">Back home</a>
+        </div>
+      </div>
+    </div>
+
+    <section id="forbiddenPanel" class="cf-panel" hidden aria-labelledby="forbiddenHeading">
+      <h2 id="forbiddenHeading">403 Forbidden : Super Admin access required</h2>
+      <p class="cf-lede">Your signed-in account is not on the platform Super Admin allowlist.</p>
+      <div class="cf-actions-row">
+        <a class="btn-ghost" href="/create.html">Go to board creator</a>
+        <a class="btn-ghost" href="/board.html">Explore demo board</a>
+      </div>
+    </section>
+
+    <div id="saBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
+
+    <div id="saWorkspace" hidden>
+      <section class="cf-panel" aria-labelledby="capacityHeading">
+        <h2 id="capacityHeading">Platform capacity &amp; totals</h2>
+        <div id="saTotalsRow" class="cf-actions-row" style="margin-top: 0; margin-bottom: 14px;"></div>
+        <div id="capacityGauges" class="cf-grid-3"></div>
+      </section>
+
+      <section class="cf-panel" aria-labelledby="alertsHeading">
+        <h2 id="alertsHeading">80% threshold &amp; capacity alerts</h2>
+        <div id="alertsFeed"></div>
+      </section>
+
+      <div class="cf-tabs" role="tablist" aria-label="Super Admin directories">
+        <button type="button" class="cf-tab" role="tab" id="tabUsers" aria-selected="true" aria-controls="panelUsers">Users &amp; companies</button>
+        <button type="button" class="cf-tab" role="tab" id="tabBoards" aria-selected="false" aria-controls="panelBoards">Boards directory</button>
+        <button type="button" class="cf-tab" role="tab" id="tabTakedown" aria-selected="false" aria-controls="panelTakedown">Emergency takedown</button>
+        <button type="button" class="cf-tab" role="tab" id="tabAudit" aria-selected="false" aria-controls="panelAudit">Platform audit log</button>
+      </div>
+
+      <section id="panelUsers" class="cf-panel" role="tabpanel" aria-labelledby="tabUsers">
+        <h2>Users &amp; companies directory</h2>
+        <form id="usersFilterForm" class="cf-toolbar">
+          <div class="field">
+            <label for="usersSearch">Search email, name, or company</label>
+            <input type="search" id="usersSearch" placeholder="Search users..." />
+          </div>
+          <div class="field">
+            <label for="usersStatusFilter">Status</label>
+            <select id="usersStatusFilter">
+              <option value="">All statuses</option>
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+              <option value="banned">Banned</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="usersPlanFilter">Plan tier</label>
+            <select id="usersPlanFilter">
+              <option value="">All plans</option>
+              <option value="free">Free</option>
+              <option value="pro">Pro</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-primary">Filter</button>
+        </form>
+        <div id="usersTableWrap"></div>
+      </section>
+
+      <section id="panelBoards" class="cf-panel" role="tabpanel" aria-labelledby="tabBoards" hidden>
+        <h2>Boards directory</h2>
+        <form id="boardsFilterForm" class="cf-toolbar">
+          <div class="field">
+            <label for="boardsSearch">Search slug, title, or owner</label>
+            <input type="search" id="boardsSearch" placeholder="Search boards..." />
+          </div>
+          <div class="field">
+            <label for="boardsStatusFilter">Status</label>
+            <select id="boardsStatusFilter">
+              <option value="">All statuses</option>
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="boardsVisFilter">Visibility</label>
+            <select id="boardsVisFilter">
+              <option value="">All visibilities</option>
+              <option value="public">Public</option>
+              <option value="unlisted">Unlisted</option>
+              <option value="private">Private</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-primary">Filter</button>
+        </form>
+        <div id="boardsTableWrap"></div>
+      </section>
+
+      <section id="panelTakedown" class="cf-panel" role="tabpanel" aria-labelledby="tabTakedown" hidden>
+        <h2>Emergency story takedown</h2>
+        <p class="hint" style="margin-bottom: 14px;">Immediately hard-deletes a story and its consent record, purges S3 media objects, decrements board counters, and logs the reason to the immutable platform audit log.</p>
+        <form id="takedownForm" novalidate>
+          <div class="cf-grid-2">
+            <div class="field">
+              <label for="takedownStoryId">Story UUID</label>
+              <input type="text" id="takedownStoryId" required placeholder="00000000-0000-0000-0000-000000000000" />
+            </div>
+            <div class="field">
+              <label for="takedownReason">Takedown reason (logged in audit trail)</label>
+              <input type="text" id="takedownReason" required minlength="4" maxlength="300" placeholder="e.g. DMCA or privacy takedown request" />
+            </div>
+          </div>
+          <div class="cf-actions-row">
+            <button type="submit" class="btn-danger">Execute emergency takedown</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="panelAudit" class="cf-panel" role="tabpanel" aria-labelledby="tabAudit" hidden>
+        <h2>Immutable platform_audit_log</h2>
+        <div id="auditTableWrap"></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="editUserDialog" class="cf-dialog" aria-labelledby="editUserHeading">
+    <div class="cf-dialog-head">
+      <h2 id="editUserHeading">Edit account &amp; quotas</h2>
+      <button type="button" class="cf-close-btn" data-close-dialog="editUserDialog" aria-label="Close user dialog">×</button>
+    </div>
+    <form id="editUserForm" novalidate>
+      <div class="cf-dialog-body">
+        <input type="hidden" id="euUserId" />
+        <p id="euEmailLabel" class="cf-lede" style="margin-bottom: 14px;"></p>
+        <div class="cf-grid-2">
+          <div class="field">
+            <label for="euPlanTier">Plan tier</label>
+            <select id="euPlanTier">
+              <option value="free">Free</option>
+              <option value="pro">Pro</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="euStatus">Account status</label>
+            <select id="euStatus">
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+              <option value="banned">Banned (also suspends owned boards)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="euBillingRef">Billing reference (optional)</label>
+          <input type="text" id="euBillingRef" maxlength="120" />
+        </div>
+        <h3>Quota overrides (leave blank for plan defaults)</h3>
+        <div class="cf-grid-2">
+          <div class="field">
+            <label for="euMaxBoards">Max boards</label>
+            <input type="number" id="euMaxBoards" min="1" placeholder="Plan default" />
+          </div>
+          <div class="field">
+            <label for="euMaxStories">Max stories per board</label>
+            <input type="number" id="euMaxStories" min="1" placeholder="Plan default" />
+          </div>
+          <div class="field">
+            <label for="euMaxMedia">Max media per board</label>
+            <input type="number" id="euMaxMedia" min="1" placeholder="Plan default" />
+          </div>
+          <div class="field">
+            <label for="euMaxStorage">Max storage bytes</label>
+            <input type="number" id="euMaxStorage" min="1" placeholder="Plan default" />
+          </div>
+          <div class="field">
+            <label for="euMaxEditors">Max editors per board</label>
+            <input type="number" id="euMaxEditors" min="1" placeholder="Plan default" />
+          </div>
+        </div>
+      </div>
+      <div class="cf-dialog-foot">
+        <button type="button" class="btn-ghost" data-close-dialog="editUserDialog">Cancel</button>
+        <button type="submit" class="btn-primary">Save account changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editBoardDialog" class="cf-dialog" aria-labelledby="editBoardHeading">
+    <div class="cf-dialog-head">
+      <h2 id="editBoardHeading">Manage board</h2>
+      <button type="button" class="cf-close-btn" data-close-dialog="editBoardDialog" aria-label="Close board dialog">×</button>
+    </div>
+    <form id="editBoardForm" novalidate>
+      <div class="cf-dialog-body">
+        <input type="hidden" id="ebBoardId" />
+        <p id="ebTitleLabel" class="cf-lede" style="margin-bottom: 14px;"></p>
+        <div class="cf-grid-2">
+          <div class="field">
+            <label for="ebStatus">Board status</label>
+            <select id="ebStatus">
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ebVisibility">Visibility</label>
+            <select id="ebVisibility">
+              <option value="unlisted">Unlisted</option>
+              <option value="public">Public</option>
+              <option value="private">Private</option>
+            </select>
+          </div>
+        </div>
+        <div class="cf-check-row">
+          <input type="checkbox" id="ebAllowIndexing" />
+          <label for="ebAllowIndexing">Allow search engine indexing</label>
+        </div>
+        <div class="field" style="margin-top: 12px;">
+          <label for="ebOwnerUserId">Transfer ownership to user_id (optional)</label>
+          <span id="ebOwnerHint" class="hint">Leave unchanged to keep the current owner. Target user must exist in accounts.</span>
+          <input type="text" id="ebOwnerUserId" aria-describedby="ebOwnerHint" placeholder="Target account user_id" />
+        </div>
+      </div>
+      <div class="cf-dialog-foot">
+        <button type="button" class="btn-ghost" data-close-dialog="editBoardDialog">Cancel</button>
+        <button type="submit" class="btn-primary">Save board changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirmTakedownDialog" class="cf-dialog" aria-labelledby="confirmTakedownHeading">
+    <div class="cf-dialog-head">
+      <h2 id="confirmTakedownHeading">Confirm emergency takedown</h2>
+      <button type="button" class="cf-close-btn" data-close-dialog="confirmTakedownDialog" aria-label="Close takedown confirmation">×</button>
+    </div>
+    <form method="dialog">
+      <div class="cf-dialog-body">
+        <p id="confirmTakedownText">This will permanently delete the story, its consent record, and its stored media.</p>
+      </div>
+      <div class="cf-dialog-foot">
+        <button type="submit" value="cancel" class="btn-ghost" autofocus>Cancel</button>
+        <button type="submit" value="confirm" class="btn-danger">Confirm takedown</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="site-footer">
+    <p>Corkfolk : <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/guide.html">Content guide</a></p>
+  </footer>
+
+  <script type="module" src="/src/pages/superadmin.js"></script>
+</body>
+</html>

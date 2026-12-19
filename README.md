@@ -28,7 +28,7 @@ npm run build      # static output in dist/
 npm run preview    # serve dist/
 ```
 
-The pages also open straight from disk (`file://`). D3 and topojson-client are bundled in
+The source-tree demo pages (`board.html`, `map.html`) also open straight from disk (`file://`); `dist/` from `npm run build` is for HTTP/Netlify hosting. D3 and topojson-client are bundled in
 `public/vendor/` (refresh with `npm run vendor`); only Google Fonts, the demo photos, and
 cookieless visit counts (GoatCounter) use the network.
 
@@ -55,6 +55,7 @@ scripts/split_logo.py          rebuild brand/ from the logo trace
 scripts/vendor.mjs             copy D3 and topojson-client into public/vendor/
 docs/FEED-GUIDE.md             developer reference: story fields, Drive/YouTube links, consent checklist
 docs/BRAND.md                  logo, colours, fonts and how to use them
+docs/architecture-map.html     end-to-end visual architecture & data flow map (keep updated)
 ```
 
 ## Data
@@ -79,6 +80,7 @@ stories can show the range of groups Corkfolk is for.
 6. **Before launch**: check the name and logo for trademarks in your markets, and confirm the
    logo artwork can be used commercially. corkfolk.com, .org and .online are registered.
 
-## Brand
+## Brand &amp; Architecture
 
 Logo files, colours, fonts and usage rules are in [docs/BRAND.md](docs/BRAND.md).
+For the full end-to-end system, API, database, Neon branch, and storage flow, see [docs/architecture-map.html](docs/architecture-map.html) (keep this diagram updated whenever routes, functions, or schemas change).

@@ -1,3 +1,224 @@
 [build]
   command = "npm run build"
   publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  external_node_modules = ["sharp"]
+
+[[redirects]]
+  from = "/api/health"
+  to = "/.netlify/functions/health"
+  status = 200
+
+[[redirects]]
+  from = "/api/early-access"
+  to = "/.netlify/functions/early-access"
+  status = 200
+
+[[redirects]]
+  from = "/api/workspaces/*"
+  to = "/.netlify/functions/workspaces"
+  status = 200
+
+[[redirects]]
+  from = "/api/workspaces"
+  to = "/.netlify/functions/workspaces"
+  status = 200
+
+[[redirects]]
+  from = "/api/media/upload-url"
+  to = "/.netlify/functions/media-upload-url"
+  status = 200
+
+[[redirects]]
+  from = "/api/media/finalize"
+  to = "/.netlify/functions/media-finalize"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards/:slug/admin/stories"
+  to = "/.netlify/functions/admin-stories"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards/:slug/members/:userId"
+  to = "/.netlify/functions/members"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards/:slug/members"
+  to = "/.netlify/functions/members"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards/:slug/invites/:inviteId"
+  to = "/.netlify/functions/invites"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards/:slug/invites"
+  to = "/.netlify/functions/invites"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards/:slug/stories"
+  to = "/.netlify/functions/stories-submit"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards/:slug"
+  to = "/.netlify/functions/boards-get"
+  status = 200
+
+[[redirects]]
+  from = "/api/boards"
+  to = "/.netlify/functions/boards-create"
+  status = 200
+
+[[redirects]]
+  from = "/api/stories/:id/review"
+  to = "/.netlify/functions/stories-review"
+  status = 200
+
+[[redirects]]
+  from = "/api/stories/:id"
+  to = "/.netlify/functions/stories-delete"
+  status = 200
+
+[[redirects]]
+  from = "/api/superadmin/overview"
+  to = "/.netlify/functions/superadmin-overview"
+  status = 200
+
+[[redirects]]
+  from = "/api/superadmin/users/:userId"
+  to = "/.netlify/functions/superadmin-users"
+  status = 200
+
+[[redirects]]
+  from = "/api/superadmin/users"
+  to = "/.netlify/functions/superadmin-users"
+  status = 200
+
+[[redirects]]
+  from = "/api/superadmin/boards/:boardId"
+  to = "/.netlify/functions/superadmin-boards"
+  status = 200
+
+[[redirects]]
+  from = "/api/superadmin/boards"
+  to = "/.netlify/functions/superadmin-boards"
+  status = 200
+
+[[redirects]]
+  from = "/api/superadmin/stories/:storyId"
+  to = "/.netlify/functions/superadmin-story-delete"
+  status = 200
+
+[[redirects]]
+  from = "/api/superadmin/alerts/:alertId/ack"
+  to = "/.netlify/functions/superadmin-alerts"
+  status = 200
+
+[[redirects]]
+  from = "/superadmin"
+  to = "/superadmin.html"
+  status = 200
+
+[[redirects]]
+  from = "/b/:slug/map"
+  to = "/map.html?b=:slug"
+  status = 200
+
+[[redirects]]
+  from = "/b/:slug/submit/:token"
+  to = "/submit.html?b=:slug&t=:token"
+  status = 200
+
+[[redirects]]
+  from = "/b/:slug/submit"
+  to = "/submit.html?b=:slug"
+  status = 200
+
+[[redirects]]
+  from = "/b/:slug/admin"
+  to = "/admin.html?b=:slug"
+  status = 200
+
+[[redirects]]
+  from = "/b/:slug"
+  to = "/board.html?b=:slug"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "SAMEORIGIN"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Cross-Origin-Opener-Policy = "same-origin-allow-popups"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Content-Security-Policy = "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://gc.zgo.at; img-src 'self' data: blob: https://images.pexels.com https://i.ytimg.com https://img.youtube.com https://cdn.corkfolk.com https://*.storage.*.aws.neon.tech https://storage.neon.tech https://*.storage.neon.tech https://drive.google.com https://lh3.googleusercontent.com; connect-src 'self' https://corkfolk.goatcounter.com https://challenges.cloudflare.com https://*.neonauth.*.aws.neon.tech https://*.storage.*.aws.neon.tech https://storage.neon.tech https://*.storage.neon.tech https://*.r2.cloudflarestorage.com; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self' https://corkfolk.com; upgrade-insecure-requests"
+
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/b/*/admin"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/superadmin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/superadmin"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/submit.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/b/*/submit/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/b/*/submit"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/login.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/create.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/workspace.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

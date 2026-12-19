@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="robots" content="noindex, nofollow" />
-  <!-- Switch to "index, follow" at launch -->
+  <meta name="robots" content="index, follow" />
+  <meta name="google-site-verification" content="dIc-ln86cDPigkQwEgspLOduUunYtMtc-H12czuEAKY" />
   <link rel="canonical" href="https://corkfolk.com/" />
   <title>Corkfolk: Living cork board &amp; world map for your people's stories</title>
   <link rel="icon" type="image/svg+xml" href="./brand/favicon.svg" />
@@ -43,10 +43,10 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Who will be able to see our Corkfolk board and map?",
+            "name": "Who can see our Corkfolk board and map?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Right now, Corkfolk is a live demo with sample stories. Once early access opens, you will be able to share a board via a private link within your group or publish it openly."
+              "text": "You choose per board. During free early access, you can keep a board private to your workspace, share it via an unlisted link within your group, or publish it openly on the web, while still exploring the live demo board anytime."
             }
           },
           {
@@ -54,7 +54,7 @@
             "name": "Do contributors need an account to share a story?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "A contributor invite link is planned so people can share a quote, photo, or video clip without signing up, held for review before going live. Today's demo Pin a story form previews cards in your browser tab only."
+              "text": "No. Board owners, admins, and editors can create a contributor invite link so people can share a quote, photo, or video clip without signing up. Every submission is held in your moderation queue for review before going live."
             }
           },
           {
@@ -62,7 +62,7 @@
             "name": "How do you handle consent and privacy?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Consent comes first. Our content guide includes a permission checklist to follow before anything is added, and once live boards launch, editors will be able to edit or remove any story anytime."
+              "text": "Consent comes first. Every submission requires the five-step permission checklist from our content guide before it can be published, and board editors or owners can edit or remove any story anytime."
             }
           },
           {
@@ -70,7 +70,7 @@
             "name": "What photos, quotes, and videos work?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "A short headline quote, a 1 to 4 paragraph story, photos (uploaded up to 5 MB in the preview, or via Google Drive / hosted assets), and Public or Unlisted YouTube links. Cards without photos render cleanly as handwritten sticky notes or tickets."
+              "text": "A short headline quote, a 1 to 4 paragraph story, photos (uploaded up to 5 MB with EXIF metadata stripped automatically, or via Google Drive and hosted assets), and Public or Unlisted YouTube links. Cards without photos render cleanly as handwritten sticky notes or tickets."
             }
           },
           {
@@ -78,7 +78,7 @@
             "name": "What happens when I request early access?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "We reply personally to learn about your group, see what kind of board you'd like to make, and let you know when early access opens for your use case."
+              "text": "Free early access is open now. You can sign in to create a workspace and your first board right away, or send the form below if you want help setting up a board for your group."
             }
           }
         ]
@@ -815,7 +815,7 @@
       color: var(--served);
       margin: 0;
     }
-    .map-inspector h3 {
+    .map-inspector h2 {
       font-family: Newsreader, Georgia, serif;
       font-weight: 500;
       font-size: 1.4rem;
@@ -1579,7 +1579,7 @@
           <p class="hero-lede">Corkfolk gathers your people's photos, quotes, and short videos onto a tactile cork board, and pins every voice to the world map.</p>
           <div class="hero-actions">
             <a class="btn-primary" href="#early">Get early access</a>
-            <a class="btn-ghost" href="board.html">Open live demo board &rarr;</a>
+            <a class="btn-ghost" href="board.html" data-gc-event="demo-board-open" data-gc-title="Demo Board Open">Open live demo board &rarr;</a>
             <span class="share-wrap">
               <button type="button" class="btn-ghost" id="share-btn" command="--copy" commandfor="share-url-source" aria-label="Copy link to share Corkfolk">Share link</button>
               <span class="share-tip" role="status"></span>
@@ -1621,7 +1621,7 @@
               </form>
               <div class="board-footer-bar">
                 <span>Click any pinned card above to read the story, or pan and filter the full demo wall.</span>
-                <a href="board.html"><strong>Open full Board &rarr;</strong></a>
+                <a href="board.html" data-gc-event="demo-board-open" data-gc-title="Demo Board Open"><strong>Open full Board &rarr;</strong></a>
               </div>
             </div>
           </div>
@@ -1633,11 +1633,11 @@
               </div>
               <div class="map-inspector" aria-live="polite">
                 <p class="country-kicker" id="map-country-kicker">Featured pin</p>
-                <h3 id="map-country-name">Loading story location&hellip;</h3>
+                <h2 id="map-country-name">Loading story location&hellip;</h2>
                 <blockquote id="map-country-quote">&ldquo;&hellip;&rdquo;</blockquote>
                 <p class="byline" id="map-country-by"></p>
                 <div class="country-pills" id="map-country-pills" role="group" aria-label="Jump to demo country"></div>
-                <a class="btn-map" href="map.html">Explore full demo map &rarr;</a>
+                <a class="btn-map" href="map.html" data-gc-event="demo-map-open" data-gc-title="Demo Map Open">Explore full demo map &rarr;</a>
               </div>
             </div>
           </div>
@@ -1664,7 +1664,7 @@
               <li>Full-story reader with YouTube video playback</li>
             </ul>
             <div class="card-action">
-              <a class="btn-ghost" href="board.html">Try the demo board &rarr;</a>
+              <a class="btn-ghost" href="board.html" data-gc-event="demo-board-open" data-gc-title="Demo Board Open">Try the demo board &rarr;</a>
             </div>
           </article>
 
@@ -1678,7 +1678,7 @@
               <li>Filter by region across every country (role filters coming soon)</li>
             </ul>
             <div class="card-action">
-              <a class="btn-map" href="map.html">Explore the demo map &rarr;</a>
+              <a class="btn-map" href="map.html" data-gc-event="demo-map-open" data-gc-title="Demo Map Open">Explore the demo map &rarr;</a>
             </div>
           </article>
         </div>
@@ -1758,33 +1758,33 @@
         </div>
         <div class="faq-list">
           <details>
-            <summary>Who will be able to see our Corkfolk board and map?</summary>
+            <summary>Who can see our Corkfolk board and map?</summary>
             <div class="faq-answer">
-              <p>Right now, Corkfolk is a live demo with sample stories. Once early access opens, you will be able to share a board via a private link within your group or publish it openly.</p>
+              <p>You choose per board. During free early access, you can keep a board private to your workspace, share it via an unlisted link within your group, or publish it openly on the web, while still exploring the live demo board anytime.</p>
             </div>
           </details>
           <details>
             <summary>Do contributors need an account to share a story?</summary>
             <div class="faq-answer">
-              <p>A contributor invite link is planned so people can share a quote, photo, or video clip without signing up, held for your review before it goes live. Today's demo Pin a story form previews cards in your browser tab only.</p>
+              <p>No. Board owners, admins, and editors can create a contributor invite link so people can share a quote, photo, or video clip without signing up. Every submission is held in your moderation queue for review before it goes live.</p>
             </div>
           </details>
           <details>
             <summary>How do you handle consent and privacy?</summary>
             <div class="faq-answer">
-              <p>Consent comes first. Our <a href="guide.html">content guide</a> includes a permission checklist to follow before anything is added, and once live boards launch, editors will be able to edit or remove any story anytime.</p>
+              <p>Consent comes first. Every submission requires the five-step permission checklist from our <a href="guide.html">content guide</a> before it can be published, and board editors or owners can edit or remove any story anytime.</p>
             </div>
           </details>
           <details>
             <summary>What photos, quotes, and videos work?</summary>
             <div class="faq-answer">
-              <p>A short headline quote, a 1 to 4 paragraph story, photos (uploaded up to 5 MB in the preview, or via Google Drive and hosted assets), and Public or Unlisted YouTube links. Cards without photos render cleanly as handwritten sticky notes or tickets.</p>
+              <p>A short headline quote, a 1 to 4 paragraph story, photos (uploaded up to 5 MB with EXIF metadata stripped automatically, or via Google Drive and hosted assets), and Public or Unlisted YouTube links. Cards without photos render cleanly as handwritten sticky notes or tickets.</p>
             </div>
           </details>
           <details>
             <summary>What happens when I request early access?</summary>
             <div class="faq-answer">
-              <p>We reply personally to learn about your group, see what kind of board you'd like to make, and let you know when early access opens for your use case.</p>
+              <p>Free early access is open now. You can <a href="login.html">sign in</a> to create a workspace and your first board right away, or send the form below if you want help setting up a board for your group.</p>
             </div>
           </details>
         </div>
@@ -1930,7 +1930,7 @@
         <h2 class="dialog-quote" id="dialog-quote"></h2>
         <p class="dialog-text" id="dialog-text"></p>
         <p class="dialog-by" id="dialog-by"></p>
-        <a class="btn-primary small" href="board.html">Explore all stories on the Board &rarr;</a>
+        <a class="btn-primary small" href="board.html" data-gc-event="demo-board-open" data-gc-title="Demo Board Open">Explore all stories on the Board &rarr;</a>
       </div>
     </div>
   </dialog>
@@ -2575,23 +2575,65 @@
         syncFieldState(e.target, false);
       }, true);
 
+      document.addEventListener("click", function (e) {
+        var cta = e.target && e.target.closest ? e.target.closest("[data-gc-event]") : null;
+        if (!cta) return;
+        window.goatcounter?.count({
+          path: cta.getAttribute("data-gc-event"),
+          title: cta.getAttribute("data-gc-title") || cta.getAttribute("data-gc-event"),
+          event: true
+        });
+      });
+
       var thanks = document.getElementById("form-thanks");
       var formError = document.getElementById("form-error");
+      var defaultFormError = formError ? formError.textContent : "Sorry, that didn't go through. Please try again in a moment.";
       form.addEventListener("submit", function (e) {
         e.preventDefault();
         formError.classList.remove("show");
+        formError.textContent = defaultFormError;
+        if (!form.checkValidity()) {
+          form.reportValidity();
+          return;
+        }
         var btn = form.querySelector('button[type="submit"]');
         btn.disabled = true;
-        fetch("/", {
+        var fd = new FormData(form);
+        var payload = {
+          email: String(fd.get("email") || "").trim(),
+          name: String(fd.get("name") || "").trim(),
+          audience: String(fd.get("audience") || "").trim(),
+          roles: String(fd.get("roles") || "").trim(),
+          size: String(fd.get("size") || "").trim(),
+          timing: String(fd.get("timing") || "").trim(),
+          idea: String(fd.get("idea") || "").trim(),
+          company: String(fd.get("company") || "").trim()
+        };
+        var turnstileInput = form.querySelector('[name="cf-turnstile-response"]');
+        var turnstileToken = (turnstileInput && turnstileInput.value) || (window.turnstile && window.turnstile.getResponse ? window.turnstile.getResponse() : "");
+        if (turnstileToken) {
+          payload.turnstileToken = turnstileToken;
+        }
+        fetch("/api/early-access", {
           method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams(new FormData(form)).toString()
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
         }).then(function (res) {
-          if (!res.ok) throw new Error(res.status);
-          form.style.display = "none";
-          thanks.classList.add("show");
-          thanks.focus();
-        }).catch(function () {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            if (!res.ok) {
+              throw new Error(data.error || data.message || defaultFormError);
+            }
+            window.goatcounter?.count({
+              path: "early-access-submit",
+              title: "Early Access Signup",
+              event: true
+            });
+            form.style.display = "none";
+            thanks.classList.add("show");
+            thanks.focus();
+          });
+        }).catch(function (err) {
+          formError.textContent = (err && err.message) ? err.message : defaultFormError;
           formError.classList.add("show");
           btn.disabled = false;
         });

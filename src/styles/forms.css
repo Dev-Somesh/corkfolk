@@ -1,0 +1,120 @@
+/**
+ * Corkfolk Accessible Form Layout & Validation Styles
+ * Covers .field, .hint, .error-msg, :user-invalid, :user-valid, tap targets, and .alert-banner.
+ * Zero em dashes.
+ */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+  position: relative;
+}
+
+.field label {
+  font-family: Inter, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.field input[type="text"],
+.field input[type="email"],
+.field input[type="url"],
+.field input[type="password"],
+.field select,
+.field textarea {
+  min-height: 48px;
+  font-size: max(1rem, 1em);
+  padding: 10px 14px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  border-radius: 8px;
+  font-family: Inter, sans-serif;
+  color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--ocean);
+  box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.15);
+}
+
+.field textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.error-msg {
+  font-size: 12px;
+  color: var(--error);
+  font-weight: 600;
+  display: none;
+}
+
+/* User validation styling */
+:user-invalid,
+.user-invalid {
+  border-color: var(--error) !important;
+}
+
+:user-invalid ~ .error-msg,
+.user-invalid ~ .error-msg {
+  display: block;
+}
+
+:user-valid,
+.user-valid {
+  border-color: var(--success) !important;
+}
+
+/* Fallback class for browsers without :user-invalid support */
+.user-invalid-fallback {
+  border-color: var(--error) !important;
+}
+
+.user-invalid-fallback + .error-msg {
+  display: block;
+}
+
+/* Alert banners */
+.alert-banner {
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-family: Inter, sans-serif;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid transparent;
+}
+
+.alert-banner.error {
+  background: rgba(217, 56, 56, 0.08);
+  border-color: rgba(217, 56, 56, 0.25);
+  color: #8c1d1d;
+}
+
+.alert-banner.success {
+  background: rgba(46, 139, 87, 0.08);
+  border-color: rgba(46, 139, 87, 0.25);
+  color: #1b5e39;
+}
+
+.alert-banner.info {
+  background: rgba(14, 116, 144, 0.08);
+  border-color: rgba(14, 116, 144, 0.25);
+  color: var(--deep);
+}

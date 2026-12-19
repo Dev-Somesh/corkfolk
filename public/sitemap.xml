@@ -2,14 +2,26 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://corkfolk.com/</loc>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://corkfolk.com/board.html</loc>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://corkfolk.com/map.html</loc>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://corkfolk.com/guide.html</loc>
+    <lastmod>2026-12-19</lastmod>
+  </url>
+  <url>
+    <loc>https://corkfolk.com/privacy.html</loc>
+    <lastmod>2026-12-19</lastmod>
+  </url>
+  <url>
+    <loc>https://corkfolk.com/terms.html</loc>
+    <lastmod>2026-12-19</lastmod>
   </url>
 </urlset>
