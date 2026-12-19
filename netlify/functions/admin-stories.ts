@@ -5,6 +5,7 @@ import {
   type AccountRow,
   type MemberRole,
 } from "./_lib/auth";
+import { withServiceContext, type DbClient } from "./_lib/db";
 import {
   ApiError,
   errorResponse,
@@ -161,34 +162,65 @@ export default async function handler(
           throw new ApiError(404, "NOT_FOUND", "Board not found.");
         }
 
-        const ownerRes = await db.query<AccountRow>(
-          `SELECT * FROM public.accounts WHERE user_id = $1`,
-          [board.created_by]
+        // Scoped service lookup AFTER requireBoardRole() so non-owner editors/admins
+        // can read owner plan limits, member directory info, and open board alerts
+        // without relaxing accounts_self_select or platform_alerts RLS.
+        const runScopedService = async <T>(
+          fn: (svc: DbClient) => Promise<T>
+        ): Promise<T> => {
+          try {
+            return await withServiceContext(fn);
+          } catch (err) {
+            if (err instanceof ApiError && err.code === "SERVICE_UNAVAILABLE") {
+              return fn(db);
+            }
+            throw err;
+          }
+        };
+
+        const { ownerAccount, membersRes, alertsRes } = await runScopedService(
+          async (svc) => {
+            const ownerRes = await svc.query<AccountRow>(
+              `SELECT * FROM public.accounts WHERE user_id = $1`,
+              [board.created_by]
+            );
+            const acc = ownerRes.rows[0];
+            if (!acc) {
+              throw new ApiError(
+                404,
+                "NOT_FOUND",
+                "Board owner account not found."
+              );
+            }
+
+            const mRes = await svc.query<MemberRow>(
+              `SELECT bm.user_id, bm.role, bm.invited_by, bm.created_at,
+                      a.email, a.display_name, a.status
+               FROM public.board_members bm
+               JOIN public.accounts a ON a.user_id = bm.user_id
+               WHERE bm.board_id = $1
+               ORDER BY CASE WHEN bm.role = 'owner' THEN 0 ELSE 1 END, bm.created_at ASC`,
+              [board.id]
+            );
+
+            const aRes = await svc.query<PlatformAlertRow>(
+              `SELECT id, scope, board_id, alert_key, severity, message,
+                      metric_value, metric_limit, acknowledged_at, acknowledged_by, created_at
+               FROM public.platform_alerts
+               WHERE board_id = $1 AND acknowledged_at IS NULL
+               ORDER BY created_at DESC`,
+              [board.id]
+            );
+
+            return { ownerAccount: acc, membersRes: mRes, alertsRes: aRes };
+          }
         );
-        const ownerAccount = ownerRes.rows[0];
-        if (!ownerAccount) {
-          throw new ApiError(
-            404,
-            "NOT_FOUND",
-            "Board owner account not found."
-          );
-        }
 
         const rolesRes = await db.query<RoleRow>(
           `SELECT slug, label, plural, form_label, icon, tone, sort_order
            FROM public.board_roles
            WHERE board_id = $1
            ORDER BY sort_order ASC, label ASC`,
-          [board.id]
-        );
-
-        const membersRes = await db.query<MemberRow>(
-          `SELECT bm.user_id, bm.role, bm.invited_by, bm.created_at,
-                  a.email, a.display_name, a.status
-           FROM public.board_members bm
-           JOIN public.accounts a ON a.user_id = bm.user_id
-           WHERE bm.board_id = $1
-           ORDER BY CASE WHEN bm.role = 'owner' THEN 0 ELSE 1 END, bm.created_at ASC`,
           [board.id]
         );
 
@@ -226,15 +258,6 @@ export default async function handler(
                   submission_count, expires_at, created_by, created_at
            FROM public.invite_links
            WHERE board_id = $1
-           ORDER BY created_at DESC`,
-          [board.id]
-        );
-
-        const alertsRes = await db.query<PlatformAlertRow>(
-          `SELECT id, scope, board_id, alert_key, severity, message,
-                  metric_value, metric_limit, acknowledged_at, acknowledged_by, created_at
-           FROM public.platform_alerts
-           WHERE board_id = $1 AND acknowledged_at IS NULL
            ORDER BY created_at DESC`,
           [board.id]
         );

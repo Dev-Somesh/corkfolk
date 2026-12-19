@@ -3,8 +3,21 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="robots" content="noindex, nofollow" />
+  <meta name="robots" content="index, follow" />
+  <!-- Switch to "index, follow" at launch -->
+  <link rel="canonical" href="https://corkfolk.com/privacy.html" />
   <title>Privacy policy · Corkfolk</title>
+  <meta name="description" content="How Corkfolk handles accounts, digital consent records, automatic EXIF/GPS photo stripping, cookieless GoatCounter analytics, and story removal requests." />
+  <meta property="og:title" content="Privacy policy · Corkfolk" />
+  <meta property="og:description" content="Consent-first story privacy, automatic EXIF/GPS stripping on uploaded photos, and cookieless analytics." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://corkfolk.com/privacy.html" />
+  <meta property="og:image" content="https://corkfolk.com/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Corkfolk: Stories, pinned where they happened" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://corkfolk.com/og-image.jpg" />
   <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
   <script data-goatcounter="https://corkfolk.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -65,7 +78,7 @@
   <main id="main-content">
     <article>
       <h1>Privacy policy</h1>
-      <p class="updated">Last updated 5 December 2026</p>
+      <p class="updated">Last updated 19 December 2026</p>
 
       <div class="summary">
         <p><strong>In short:</strong> Corkfolk collects only the account, board, story, media, and consent details needed to run your boards safely. Public stories never expose private consent records or email addresses, uploaded photos have EXIF and GPS metadata stripped automatically, and we never sell your data or run advertising trackers.</p>
@@ -75,7 +88,7 @@
       <p>Corkfolk is an independent project designed and built by Somesh Bhardwaj. For privacy questions, data access requests, or story takedown requests, email <a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a>.</p>
 
       <h2>What we collect, and why</h2>
-      <p><strong>Account and board host data.</strong> When you sign in to create or manage a board, we receive your authentication details (such as email address, display name, and account identifier) through Neon Managed Better Auth. We store your account profile, board configuration, role labels, membership records, and audit entries so only authorized owners and editors can administer a board.</p>
+      <p><strong>Account, workspace, and board host data.</strong> When you sign in to create or manage a board, we receive your authentication details (such as email address, display name, and account identifier) through Neon Managed Better Auth. We store your account profile (<code>accounts</code>), personal or team workspace (<code>workspaces</code>), workspace memberships and roles (<code>workspace_members</code>), board configuration, role labels, and audit entries so only authorized members can administer a workspace or board.</p>
 
       <p><strong>Story submissions and digital consent records.</strong> When a contributor submits a story through an invite link or when an editor adds one, we collect:</p>
       <ul>
@@ -92,7 +105,7 @@
 
       <p><strong>Demo board and map.</strong> If you explore the offline demo board or map without a live board slug, sample stories come from static demo data and anything you pin locally stays inside your own browser tab until you refresh or close it.</p>
 
-      <p><strong>Early-access form.</strong> If you sign up for early access, we receive:</p>
+      <p><strong>Early-access form.</strong> If you sign up for early access, we store your submission in a private database table (<code>early_access_signups</code>), protected by Cloudflare Turnstile and rate limits, and receive:</p>
       <ul>
         <li>your email address (required),</li>
         <li>your name (optional),</li>

@@ -298,7 +298,7 @@ describe("Must-Fix security controls", () => {
           VALUES (${boardPrivateId}::uuid, ${userA}, 'owner'), (${boardPublicId}::uuid, ${userB}, 'owner')
         `;
 
-        // Verify both ENABLE and FORCE ROW LEVEL SECURITY are active on all 11 public tables
+        // Verify both ENABLE and FORCE ROW LEVEL SECURITY are active on all public tables (12+ with rate_limits)
         const rlsFlags = await sql`
           SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity
           FROM pg_class c
@@ -306,7 +306,7 @@ describe("Must-Fix security controls", () => {
           WHERE n.nspname = 'public' AND c.relkind = 'r'
           ORDER BY c.relname
         `;
-        expect(rlsFlags.length).toBe(11);
+        expect(rlsFlags.length).toBeGreaterThanOrEqual(12);
         for (const row of rlsFlags) {
           expect(row.relrowsecurity).toBe(true);
           expect(row.relforcerowsecurity).toBe(true);

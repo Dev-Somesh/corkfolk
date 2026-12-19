@@ -1,0 +1,84 @@
+# Corkfolk: Full Documentation
+
+> Corkfolk turns your people's stories into a living digital cork board and an interactive world map, designed with digital consent, EXIF metadata stripping, and moderated publishing at the core. Early access is 100% free.
+
+Corkfolk is an independent project designed and built by Somesh Bhardwaj (contact: `corkfolk@someshbhardwaj.dev`).
+
+## 1. What Corkfolk Does
+
+Corkfolk gives groups one place to collect and present real voices using two synchronized views:
+
+1. **The Board** (`https://corkfolk.com/board.html`): A tactile digital cork wall with freeform pan/zoom or a responsive grid layout. Stories appear as polaroids, postcards, notebook cards, ticket stubs, or handwritten sticky notes, with filters for role, world region, and keyword search, plus a full-story reader dialog.
+2. **The Map** (`https://corkfolk.com/map.html`): A fast D3 world map that highlights every represented country and lets visitors inspect pin stacks by location.
+
+Each story is entered once and appears on both the Board and the Map.
+
+## 2. Who Uses Corkfolk
+
+Roles are fully configurable per board. Ready-made templates include:
+
+- **School**: Educator, Student
+- **Community group**: Member, Volunteer, Neighbour
+- **Team or company**: Colleague, Customer, Partner
+- **Family**: Elder, Parent, Kid
+- **Event**: Guest, Speaker, Organiser
+
+## 3. Consent-First Story Model
+
+Corkfolk is built for real people's stories and enforces permission before publication:
+
+- **Invite-link submissions without sign-up**: Board owners and editors generate contributor invite links (`/b/:slug/submit/:token`) with optional submission caps and expiry dates, protected by Cloudflare Turnstile and server-side rate limits.
+- **Mandatory digital consent checklist**: Before submitting, contributors must confirm that:
+  1. The featured person agreed to share their story on the board.
+  2. They agreed to the display name / byline shown on the card.
+  3. They agreed to any attached photo or video link being displayed.
+  4. They have reviewed or approved the final wording.
+  5. Nothing in the story or photo reveals details they want kept private.
+  6. If the subject is under 18, a parent or guardian has confirmed consent.
+- **Moderation queue**: Every invite-link submission lands in `pending_review` status and does not appear publicly until a board owner or authorized editor approves it.
+- **Private consent storage**: Consent records (`subject_name`, `contact_email`, checklist confirmations, and a one-way salted SHA-256 `ip_hash` used strictly for abuse prevention and consent verification) are stored separately and isolated by Postgres Row Level Security. Public and unlisted board endpoints never return consent records or contributor emails.
+- **Hard-delete and takedowns**: Board owners, editors, and platform administrators can permanently delete any story, which removes its consent record (including `ip_hash`) and purges stored media files from object storage.
+
+## 4. Media & Privacy Pipeline
+
+- **Photos (up to 5 MB)**: Accepts JPEG, PNG, WebP, or GIF. Uploaded files are checked by file magic bytes, auto-oriented, re-encoded to static WebP (`display.webp` and `thumb.webp`) via Sharp, and stripped of all EXIF, GPS location, XMP, and ICC metadata. Raw uploads are deleted after processing, and unfinalized pending uploads expire automatically after 24 hours.
+- **Video**: Optional Public or Unlisted YouTube links embedded via YouTube's privacy-enhanced domain (`www.youtube-nocookie.com`).
+- **Text-only cards**: Stories without photos render cleanly as sticky notes, notebook cards, or ticket stubs.
+
+## 5. Board Visibility Modes
+
+Board hosts choose one of three visibility settings:
+
+- **Public**: Anyone with the board link can view published stories. Owners may opt in to search engine indexing.
+- **Unlisted (default)**: Viewable only by people who have the exact board URL, with search indexing disabled (`allowIndexing: false` and `Cache-Control: private, no-store`).
+- **Private**: Accessible only to signed-in board owners and editors.
+
+## 6. Free Early Access & Plan Limits
+
+Early access is free and open for requests at `https://corkfolk.com/#early`.
+
+Free plan limits per account/board:
+- **Boards**: 1 board per account
+- **Stories**: up to 25 stories per board
+- **Photos**: up to 25 uploaded photos per board (5 MB raw upload limit per photo)
+- **Media storage**: 25 MB processed storage per board
+- **Editors**: up to 2 editors per board
+
+Pro plan limits (when enabled): up to 10 boards, 500 stories per board, 500 photos per board, 1 GB processed storage per board, and up to 10 editors per board.
+
+## 7. Analytics & Demo Mode
+
+- **Cookieless analytics**: Corkfolk uses GoatCounter (`corkfolk.goatcounter.com`) for aggregate counts without setting advertising trackers or marketing cookies.
+- **Offline demo mode**: The demo board (`https://corkfolk.com/board.html`) and demo map (`https://corkfolk.com/map.html`) use static sample stories in `public/stories.js` and work offline without an account.
+
+## 8. Public URLs
+
+- Home & Early Access: `https://corkfolk.com/`
+- Demo Board: `https://corkfolk.com/board.html`
+- Demo Map: `https://corkfolk.com/map.html`
+- Content & Media Guide: `https://corkfolk.com/guide.html`
+- Privacy Policy: `https://corkfolk.com/privacy.html`
+- Terms of Use: `https://corkfolk.com/terms.html`
+- Concise LLM Index: `https://corkfolk.com/llms.txt`
+- Sitemap: `https://corkfolk.com/sitemap.xml`
+- Contact & Takedowns: `corkfolk@someshbhardwaj.dev`

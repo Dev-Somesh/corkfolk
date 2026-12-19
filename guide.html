@@ -3,7 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="index, follow" />
+  <!-- Switch to "index, follow" at launch -->
+  <link rel="canonical" href="https://corkfolk.com/guide.html" />
   <title>How to add stories &amp; media · Corkfolk</title>
+  <meta name="description" content="Practical guide to creating a Corkfolk board, inviting contributors, confirming digital consent, uploading 5 MB WebP photos with EXIF stripped, and reviewing submissions." />
+  <meta property="og:title" content="How to add stories &amp; media · Corkfolk" />
+  <meta property="og:description" content="Set up a Corkfolk board, invite contributors, confirm digital consent, and review submissions before publishing." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://corkfolk.com/guide.html" />
+  <meta property="og:image" content="https://corkfolk.com/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Corkfolk: Stories, pinned where they happened" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://corkfolk.com/og-image.jpg" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to add stories and media to Corkfolk",
+    "description": "A practical guide for setting up a Corkfolk board, inviting contributors to share a quote, photo, or short video, confirming digital consent, and reviewing submissions before they go live.",
+    "url": "https://corkfolk.com/guide.html",
+    "step": [
+      {
+        "@type": "HowToStep",
+        "position": 1,
+        "name": "Sign in and create your board",
+        "text": "Sign in at /login.html and create your board at /create.html, choosing Public, Unlisted, or Private visibility and configuring your group roles."
+      },
+      {
+        "@type": "HowToStep",
+        "position": 2,
+        "name": "Create a contributor invite link",
+        "text": "Open Board admin (/b/your-slug/admin) and create an invite link under Invite links."
+      },
+      {
+        "@type": "HowToStep",
+        "position": 3,
+        "name": "Collect stories, media, and digital consent",
+        "text": "Share the invite URL (/b/your-slug/submit/TOKEN) with contributors. They submit a quote, full story, optional 5 MB photo (stripped of EXIF metadata and resized to WebP) or YouTube link, pass Turnstile bot protection, and confirm the digital consent checklist."
+      },
+      {
+        "@type": "HowToStep",
+        "position": 4,
+        "name": "Review and publish submissions",
+        "text": "Review incoming Waiting for review stories in Board admin, inspect the consent record, edit wording or place details if needed, and approve to publish on your Board and Map."
+      }
+    ]
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
   <script data-goatcounter="https://corkfolk.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -167,7 +216,7 @@
       <li>Open <a href="/admin.html">admin.html</a> (<code>/b/your-slug/admin</code>) and create an invite link under <strong>Invite links</strong>.</li>
       <li>Share the invite URL (<code>/b/your-slug/submit/TOKEN</code>) with contributors. They fill out the story, upload a photo or YouTube link, pass Turnstile bot protection, and confirm the consent checklist.</li>
       <li>Review incoming <strong>Waiting for review</strong> stories in <a href="/admin.html">Board admin</a>: inspect the consent record, edit wording or place details if needed, and click <strong>Approve</strong> to publish, <strong>Reject</strong>, or <strong>Delete</strong> (which also purges any uploaded media).</li>
-      <li>Keep an eye on your usage meters in Board admin; Corkfolk flags an 80% warning before you reach your plan's story, photo, storage, or editor limits.</li>
+      <li>Keep an eye on your usage meters in <a href="/workspace.html">Workspace settings</a> and Board admin; Corkfolk flags an 80% warning before you reach your plan's board, story, photo, storage, seat, or active invite link limits.</li>
     </ol>
 
     <footer>

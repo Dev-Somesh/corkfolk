@@ -326,7 +326,7 @@ export async function requireBoardRole(
      FROM public.boards b
      LEFT JOIN public.board_members bm
        ON bm.board_id = b.id AND bm.user_id = $2
-     JOIN public.accounts a
+     LEFT JOIN public.accounts a
        ON a.user_id = b.created_by
      WHERE ${bySlug ? "b.slug = $1" : "b.id = $1"}`,
     [boardIdOrSlug, userId]
@@ -349,6 +349,24 @@ export async function requireBoardRole(
     throw new ApiError(403, "FORBIDDEN", "This board is currently suspended.", {
       reason: "BOARD_SUSPENDED",
     });
+  }
+
+  // Under corkfolk_app RLS, accounts_self_select hides the board owner's row from editors.
+  // Verify owner ban status via service context without relaxing accounts RLS.
+  if (!board.owner_status) {
+    const ownerStatus = await withServiceContext(async (svcDb) => {
+      const ownerRes = await svcDb.query<{ status: AccountStatus }>(
+        `SELECT status FROM public.accounts WHERE user_id = $1`,
+        [board.created_by]
+      );
+      return ownerRes.rows[0]?.status;
+    });
+    if (ownerStatus === "banned") {
+      throw new ApiError(403, "FORBIDDEN", "This board is currently suspended.", {
+        reason: "BOARD_SUSPENDED",
+      });
+    }
+    board.owner_status = ownerStatus;
   }
 
   return { board, role: board.member_role };

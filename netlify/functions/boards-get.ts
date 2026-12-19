@@ -343,7 +343,18 @@ export default async function handler(
       return buildBoardResponsePayload(board, rolesRes.rows, storiesRes.rows);
     });
 
-    return json(payload, 200);
+    const isPublic = payload.board.visibility === "public";
+    const cacheControl = isPublic
+      ? "public, max-age=60, stale-while-revalidate=300"
+      : "private, no-store";
+    const cdnCacheControl = isPublic
+      ? "public, durable, max-age=60, stale-while-revalidate=300"
+      : "private, no-store";
+
+    return json(payload, 200, {
+      "Cache-Control": cacheControl,
+      "Netlify-CDN-Cache-Control": cdnCacheControl,
+    });
   } catch (err) {
     return errorResponse(err);
   }

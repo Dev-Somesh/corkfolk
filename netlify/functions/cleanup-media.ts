@@ -1,9 +1,10 @@
 import type { Config } from "@netlify/functions";
 import { withServiceContext, type DbClient } from "./_lib/db";
 import { getStorageAdapter, type StorageAdapter } from "./_lib/storage";
+import { pruneExpiredRateLimits } from "./_lib/turnstile";
 
 export const config: Config = {
-  schedule: "0 3 * * *",
+  schedule: "@daily",
 };
 
 interface StaleMediaRow extends Record<string, unknown> {
@@ -26,6 +27,8 @@ export async function runCleanupMedia(
      WHERE recorded_at < now() - interval '12 months'
        AND ip_hash IS NOT NULL`
   );
+
+  await pruneExpiredRateLimits(db);
 
   const res = await db.query<StaleMediaRow>(
     `SELECT sm.id, sm.board_id, sm.status, sm.processed_bytes,

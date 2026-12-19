@@ -2,7 +2,7 @@ import type { Config, Context } from "@netlify/functions";
 import sharp from "sharp";
 import { z } from "zod";
 import { syncAndLoadAccount, verifyBearerToken } from "./_lib/auth";
-import { withUserContext } from "./_lib/db";
+import { withServiceContext, withUserContext } from "./_lib/db";
 import {
   ApiError,
   errorResponse,
@@ -102,9 +102,9 @@ export default async function handler(
     // Always verify Bearer JWT before opening a DB connection.
     const claims = await verifyBearerToken(req);
 
-    // Phase 1: Load media metadata and enforce authorization before touching S3 or Sharp.
-    const media = await withUserContext(claims?.userId ?? null, async (db) => {
-      if (claims) {
+    // Phase 0: Verify caller identity or guest HMAC finalizeToken BEFORE service DB access.
+    if (claims) {
+      await withUserContext(claims.userId, async (db) => {
         const account = await syncAndLoadAccount(db, claims);
         if (account.status === "banned") {
           throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
@@ -112,8 +112,22 @@ export default async function handler(
         if (account.status !== "active") {
           throw new ApiError(403, "FORBIDDEN", "This account is suspended.");
         }
+      });
+    } else {
+      if (!body.finalizeToken) {
+        throw new ApiError(
+          403,
+          "FORBIDDEN",
+          "Media finalize token is required."
+        );
       }
+      verifyMediaFinalizeToken(body.finalizeToken);
+    }
 
+    // Phase 1: Load media metadata and enforce authorization before touching S3 or Sharp.
+    // Scoped service context is used after identity/token check so non-owner editors,
+    // admins, and invite-link guests can read board owner status and pending media rows.
+    const media = await withServiceContext(async (db) => {
       const res = await db.query<MediaJoinRow>(
         `SELECT m.id, m.board_id, m.raw_key, m.status, m.uploaded_by,
                 b.status AS board_status, a.status AS owner_status
@@ -322,8 +336,7 @@ export default async function handler(
       };
 
       try {
-        finalized = await withUserContext(
-          claims?.userId ?? null,
+        finalized = await withServiceContext(
           async (db) => {
             const lockMediaRes = await db.query<{ status: string }>(
               `SELECT status FROM public.story_media WHERE id = $1 FOR UPDATE`,
@@ -403,8 +416,6 @@ export default async function handler(
               [media.board_id, processedBytes]
             );
 
-            await checkAndRecord80PercentAlerts(db, media.board_id);
-
             return {
               mediaId: media.id,
               displayUrl,
@@ -414,6 +425,10 @@ export default async function handler(
               processedBytes,
             };
           }
+        );
+
+        await withServiceContext((svc) =>
+          checkAndRecord80PercentAlerts(svc, media.board_id)
         );
       } catch (err) {
         if (uploadedKeys.length > 0) {

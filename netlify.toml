@@ -13,6 +13,21 @@
   status = 200
 
 [[redirects]]
+  from = "/api/early-access"
+  to = "/.netlify/functions/early-access"
+  status = 200
+
+[[redirects]]
+  from = "/api/workspaces/*"
+  to = "/.netlify/functions/workspaces"
+  status = 200
+
+[[redirects]]
+  from = "/api/workspaces"
+  to = "/.netlify/functions/workspaces"
+  status = 200
+
+[[redirects]]
   from = "/api/media/upload-url"
   to = "/.netlify/functions/media-upload-url"
   status = 200
@@ -192,3 +207,18 @@
   for = "/create.html"
   [headers.values]
     X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/workspace.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

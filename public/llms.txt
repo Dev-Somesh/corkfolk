@@ -1,0 +1,23 @@
+# Corkfolk
+
+> Corkfolk is a digital cork board and interactive world map for gathering and sharing your people's stories, built with digital consent and privacy first. Early access is free.
+
+Corkfolk pairs two views from one story collection: a tactile cork board (with freeform pan/zoom or responsive grid view) and a world map that pins each voice to the country and city where it happened. It works for communities, teams, schools, families, and events with configurable role labels.
+
+## Public Pages
+
+- [Home and Early Access](https://corkfolk.com/): Interactive Board and Map preview, group templates, FAQ, and free early-access signup form.
+- [Demo Board](https://corkfolk.com/board.html): Interactive cork board demo with role, region, and keyword filters, multiple card shapes, and full-story reader.
+- [Demo Map](https://corkfolk.com/map.html): Interactive D3 world map demo pinning stories by country and city.
+- [Content and Media Guide](https://corkfolk.com/guide.html): Step-by-step guide for creating boards, inviting contributors, uploading 5 MB photos or YouTube clips, and confirming consent.
+- [Privacy Policy](https://corkfolk.com/privacy.html): Data handling, private consent records, Sharp EXIF/GPS stripping, cookieless GoatCounter analytics, and removal rights.
+- [Terms of Use](https://corkfolk.com/terms.html): Board visibility modes, free-tier quotas, contributor moderation rules, digital consent warranties, and takedown policy.
+- [Full Reference](https://corkfolk.com/llms-full.txt): Complete plain-English documentation of features, consent model, media pipeline, visibility modes, and free early-access limits.
+
+## Key Capabilities
+
+- **Consent-first story workflow**: Contributors submit through invite links without creating an account. Every submission requires a digital consent checklist (including parent or guardian confirmation for subjects under 18) and enters a `pending_review` queue before an owner or editor approves it.
+- **Privacy-preserving media pipeline**: Photos (JPEG, PNG, WebP, or GIF up to 5 MB) are validated by magic bytes, converted to static WebP display and thumbnail variants using Sharp, and stripped of all EXIF, GPS, XMP, and camera metadata. Optional videos embed via `youtube-nocookie.com`.
+- **Three visibility modes**: Boards can be `unlisted` (default, exact share link only), `public` (openly viewable with optional search indexing), or `private` (signed-in board members only). Consent records and email addresses are never exposed on public or unlisted endpoints.
+- **Free early access**: Signing up for early access is free. The Free tier includes 1 board, 25 stories per board, 25 photos (up to 5 MB upload each, 25 MB processed storage), and up to 2 editors per board.
+- **Cookieless analytics**: Corkfolk uses GoatCounter without advertising trackers or marketing cookies.

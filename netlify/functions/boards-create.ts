@@ -1,15 +1,21 @@
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
-import { withRequestAuth } from "./_lib/auth";
 import {
+  syncAndLoadAccount,
+  verifyBearerToken,
+} from "./_lib/auth";
+import { withUserContext } from "./_lib/db";
+import {
+  ApiError,
   errorResponse,
   getClientIp,
+  hashIp,
   json,
   parseJson,
   requireMethod,
 } from "./_lib/http";
 import { assertBoardCreationQuota } from "./_lib/quotas";
-import { verifyTurnstile } from "./_lib/turnstile";
+import { consumeRateLimit, verifyTurnstile } from "./_lib/turnstile";
 
 export const config: Config = {
   path: "/api/boards",
@@ -252,148 +258,163 @@ export default async function handler(
   try {
     requireMethod(req, ["POST"]);
     const body = await parseJson(req, createBoardSchema);
-    await verifyTurnstile(body.turnstileToken, getClientIp(req));
 
-    const created = await withRequestAuth(
-      req,
-      { requireActive: true },
-      async (db, user) => {
-        await assertBoardCreationQuota(db, user.userId);
+    // Verify JWT before touching DB rate limits, Turnstile, or transactions.
+    const claims = await verifyBearerToken(req);
+    if (!claims) {
+      throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
+    }
 
-        const templateKey: TemplateKey = body.templateKey ?? "community";
-        const template = BOARD_TEMPLATE_PRESETS[templateKey];
-        const tagline = body.tagline?.trim() || template.tagline;
-        const storyNoun = body.storyNoun?.trim() || template.storyNoun;
-        const visibility = body.visibility ?? "unlisted";
-        const allowIndexing = body.allowIndexing ?? false;
-        const mapActiveLabel = body.mapActiveLabel ?? "Has stories";
-        const mapInactiveLabel = body.mapInactiveLabel ?? "No stories yet";
-        const contactEmail =
-          body.contactEmail === undefined ||
-          body.contactEmail === null ||
-          body.contactEmail === ""
-            ? null
-            : body.contactEmail;
+    const clientIp = getClientIp(req);
+    await consumeRateLimit(`board-create:user:${claims.userId}`, 5, 600);
+    await consumeRateLimit(`board-create:ip:${hashIp(clientIp)}`, 10, 600);
+    await verifyTurnstile(body.turnstileToken, clientIp);
 
-        const boardRes = await db.query<BoardRow>(
-          `INSERT INTO public.boards (
-             slug, title, tagline, story_noun, template_key, visibility,
-             allow_indexing, map_active_label, map_inactive_label, contact_email, created_by
+    const created = await withUserContext(claims.userId, async (db) => {
+      const account = await syncAndLoadAccount(db, claims);
+      if (account.status === "banned") {
+        throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
+      }
+      if (account.status !== "active") {
+        throw new ApiError(403, "FORBIDDEN", "This account is suspended.");
+      }
+      const userId = account.user_id;
+
+      await assertBoardCreationQuota(db, userId);
+
+      const templateKey: TemplateKey = body.templateKey ?? "community";
+      const template = BOARD_TEMPLATE_PRESETS[templateKey];
+      const tagline = body.tagline?.trim() || template.tagline;
+      const storyNoun = body.storyNoun?.trim() || template.storyNoun;
+      const visibility = body.visibility ?? "unlisted";
+      const allowIndexing = body.allowIndexing ?? false;
+      const mapActiveLabel = body.mapActiveLabel ?? "Has stories";
+      const mapInactiveLabel = body.mapInactiveLabel ?? "No stories yet";
+      const contactEmail =
+        body.contactEmail === undefined ||
+        body.contactEmail === null ||
+        body.contactEmail === ""
+          ? null
+          : body.contactEmail;
+
+      const boardRes = await db.query<BoardRow>(
+        `INSERT INTO public.boards (
+           slug, title, tagline, story_noun, template_key, visibility,
+           allow_indexing, map_active_label, map_inactive_label, contact_email, created_by
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+         RETURNING id, slug, title, tagline, story_noun, template_key,
+                   visibility, status, allow_indexing, map_active_label,
+                   map_inactive_label, contact_email, created_at`,
+        [
+          body.slug,
+          body.title,
+          tagline,
+          storyNoun,
+          templateKey,
+          visibility,
+          allowIndexing,
+          mapActiveLabel,
+          mapInactiveLabel,
+          contactEmail,
+          userId,
+        ]
+      );
+      const board = boardRes.rows[0];
+
+      await db.query(
+        `INSERT INTO public.board_members (board_id, user_id, role, invited_by)
+         VALUES ($1, $2, 'owner', $2)`,
+        [board.id, userId]
+      );
+
+      const rolesToInsert =
+        body.roles && body.roles.length > 0
+          ? body.roles.map((r) => ({
+              slug: (r.slug ?? r.id ?? "").trim(),
+              label: r.label,
+              plural: r.plural?.trim() || `${r.label}s`.slice(0, 36),
+              formLabel:
+                r.formLabel === undefined || r.formLabel === null
+                  ? null
+                  : r.formLabel.trim() || null,
+              icon: r.icon || "✦",
+              tone: r.tone,
+            }))
+          : template.roles.map((r) => ({
+              slug: r.slug,
+              label: r.label,
+              plural: r.plural,
+              formLabel: r.formLabel ?? null,
+              icon: r.icon,
+              tone: r.tone,
+            }));
+
+      const insertedRoles: RoleRow[] = [];
+      for (let i = 0; i < rolesToInsert.length; i++) {
+        const r = rolesToInsert[i];
+        const tone = r.tone ?? i % 4;
+        const roleRes = await db.query<RoleRow>(
+          `INSERT INTO public.board_roles (
+             board_id, slug, label, plural, form_label, icon, tone, sort_order
            )
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-           RETURNING id, slug, title, tagline, story_noun, template_key,
-                     visibility, status, allow_indexing, map_active_label,
-                     map_inactive_label, contact_email, created_at`,
-          [
-            body.slug,
-            body.title,
-            tagline,
-            storyNoun,
-            templateKey,
-            visibility,
-            allowIndexing,
-            mapActiveLabel,
-            mapInactiveLabel,
-            contactEmail,
-            user.userId,
-          ]
-        );
-        const board = boardRes.rows[0];
-
-        await db.query(
-          `INSERT INTO public.board_members (board_id, user_id, role, invited_by)
-           VALUES ($1, $2, 'owner', $2)`,
-          [board.id, user.userId]
-        );
-
-        const rolesToInsert =
-          body.roles && body.roles.length > 0
-            ? body.roles.map((r) => ({
-                slug: (r.slug ?? r.id ?? "").trim(),
-                label: r.label,
-                plural: r.plural?.trim() || `${r.label}s`.slice(0, 36),
-                formLabel:
-                  r.formLabel === undefined || r.formLabel === null
-                    ? null
-                    : r.formLabel.trim() || null,
-                icon: r.icon || "✦",
-                tone: r.tone,
-              }))
-            : template.roles.map((r) => ({
-                slug: r.slug,
-                label: r.label,
-                plural: r.plural,
-                formLabel: r.formLabel ?? null,
-                icon: r.icon,
-                tone: r.tone,
-              }));
-
-        const insertedRoles: RoleRow[] = [];
-        for (let i = 0; i < rolesToInsert.length; i++) {
-          const r = rolesToInsert[i];
-          const tone = r.tone ?? i % 4;
-          const roleRes = await db.query<RoleRow>(
-            `INSERT INTO public.board_roles (
-               board_id, slug, label, plural, form_label, icon, tone, sort_order
-             )
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-             RETURNING slug, label, plural, form_label, icon, tone, sort_order`,
-            [
-              board.id,
-              r.slug,
-              r.label,
-              r.plural,
-              r.formLabel,
-              r.icon,
-              tone,
-              i,
-            ]
-          );
-          if (roleRes.rows[0]) {
-            insertedRoles.push(roleRes.rows[0]);
-          }
-        }
-
-        await db.query(
-          `INSERT INTO public.audit_log (board_id, actor_id, action, target_id, meta)
-           VALUES ($1, $2, 'board.created', $1, $3::jsonb)`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           RETURNING slug, label, plural, form_label, icon, tone, sort_order`,
           [
             board.id,
-            user.userId,
-            JSON.stringify({
-              slug: board.slug,
-              templateKey: board.template_key,
-              visibility: board.visibility,
-            }),
+            r.slug,
+            r.label,
+            r.plural,
+            r.formLabel,
+            r.icon,
+            tone,
+            i,
           ]
         );
-
-        return {
-          id: board.id,
-          slug: board.slug,
-          title: board.title,
-          tagline: board.tagline,
-          storyNoun: board.story_noun,
-          template: board.template_key,
-          visibility: board.visibility,
-          status: board.status,
-          allowIndexing: Boolean(board.allow_indexing),
-          mapActiveLabel: board.map_active_label,
-          mapInactiveLabel: board.map_inactive_label,
-          contactEmail: board.contact_email,
-          createdAt: board.created_at,
-          roles: insertedRoles.map((r) => ({
-            id: r.slug,
-            slug: r.slug,
-            label: r.label,
-            plural: r.plural,
-            ...(r.form_label ? { formLabel: r.form_label } : {}),
-            icon: r.icon,
-            tone: Number(r.tone ?? 0),
-          })),
-        };
+        if (roleRes.rows[0]) {
+          insertedRoles.push(roleRes.rows[0]);
+        }
       }
-    );
+
+      await db.query(
+        `INSERT INTO public.audit_log (board_id, actor_id, action, target_id, meta)
+         VALUES ($1, $2, 'board.created', $1, $3::jsonb)`,
+        [
+          board.id,
+          userId,
+          JSON.stringify({
+            slug: board.slug,
+            templateKey: board.template_key,
+            visibility: board.visibility,
+          }),
+        ]
+      );
+
+      return {
+        id: board.id,
+        slug: board.slug,
+        title: board.title,
+        tagline: board.tagline,
+        storyNoun: board.story_noun,
+        template: board.template_key,
+        visibility: board.visibility,
+        status: board.status,
+        allowIndexing: Boolean(board.allow_indexing),
+        mapActiveLabel: board.map_active_label,
+        mapInactiveLabel: board.map_inactive_label,
+        contactEmail: board.contact_email,
+        createdAt: board.created_at,
+        roles: insertedRoles.map((r) => ({
+          id: r.slug,
+          slug: r.slug,
+          label: r.label,
+          plural: r.plural,
+          ...(r.form_label ? { formLabel: r.form_label } : {}),
+          icon: r.icon,
+          tone: Number(r.tone ?? 0),
+        })),
+      };
+    });
 
     return json({ board: created }, 201);
   } catch (err) {

@@ -5,7 +5,7 @@ import {
   syncAndLoadAccount,
   verifyBearerToken,
 } from "./_lib/auth";
-import { withUserContext, type DbClient } from "./_lib/db";
+import { withServiceContext, withUserContext, type DbClient } from "./_lib/db";
 import {
   ApiError,
   errorResponse,
@@ -19,7 +19,7 @@ import {
 } from "./_lib/http";
 import { assertMediaQuota } from "./_lib/quotas";
 import { getStorageAdapter, MAX_UPLOAD_BYTES } from "./_lib/storage";
-import { enforceRateLimit, verifyTurnstile } from "./_lib/turnstile";
+import { consumeRateLimit, verifyTurnstile } from "./_lib/turnstile";
 
 export const config: Config = {
   path: "/api/media/upload-url",
@@ -104,6 +104,97 @@ async function validateActiveInvite(
   return invite;
 }
 
+async function createPendingMediaUpload(
+  db: DbClient,
+  args: {
+    boardId: string;
+    mimeType: string;
+    byteSize: number;
+    uploadedBy: string | null;
+    inviteId: string | null;
+  }
+) {
+  const { boardId, mimeType, byteSize, uploadedBy, inviteId } = args;
+  await assertMediaQuota(db, boardId, byteSize);
+
+  const mediaId = crypto.randomUUID();
+  const rawKey = `raw/${boardId}/${mediaId}`;
+
+  await db.query(
+    `INSERT INTO public.story_media (
+       id, board_id, raw_key, mime_type, byte_size, status, uploaded_by
+     )
+     VALUES ($1, $2, $3, $4, $5, 'pending', $6)`,
+    [mediaId, boardId, rawKey, mimeType, byteSize, uploadedBy]
+  );
+
+  const storage = getStorageAdapter();
+  const { url: uploadUrl, expiresAt } =
+    await storage.createSignedUploadUrl(rawKey, mimeType, byteSize);
+
+  const finalizeToken = signMediaFinalizeToken({
+    mediaId,
+    boardId,
+    inviteId,
+    exp: Math.floor(Date.now() / 1000) + FINALIZE_TOKEN_TTL_SECONDS,
+  });
+
+  return { mediaId, uploadUrl, expiresAt, finalizeToken };
+}
+
+async function requestUploadUrlViaInvite(args: {
+  body: z.infer<typeof uploadUrlSchema>;
+  clientIp: string;
+}) {
+  const { body, clientIp } = args;
+
+  await consumeRateLimit(
+    `media-upload:${hashIp(clientIp)}:${body.boardSlug}`,
+    20,
+    600
+  );
+  await verifyTurnstile(body.turnstileToken, clientIp);
+
+  // Scoped service context is required because invite contributors are non-members
+  // and corkfolk_app RLS blocks reads on accounts/invite_links and writes on story_media.
+  return withServiceContext(async (db) => {
+    const boardRes = await db.query<InviteBoardRow>(
+      `SELECT b.id, b.slug, b.status, b.created_by, a.status AS owner_status
+       FROM public.boards b
+       JOIN public.accounts a ON a.user_id = b.created_by
+       WHERE b.slug = $1`,
+      [body.boardSlug]
+    );
+    const board = boardRes.rows[0];
+    if (!board) {
+      throw new ApiError(404, "NOT_FOUND", "Board not found.");
+    }
+
+    if (board.status !== "active" || board.owner_status === "banned") {
+      throw new ApiError(
+        403,
+        "FORBIDDEN",
+        "This board is currently suspended.",
+        { reason: "BOARD_SUSPENDED" }
+      );
+    }
+
+    const invite = await validateActiveInvite(
+      db,
+      board.id,
+      body.inviteToken!
+    );
+
+    return createPendingMediaUpload(db, {
+      boardId: board.id,
+      mimeType: body.mimeType,
+      byteSize: body.byteSize,
+      uploadedBy: null,
+      inviteId: invite.id,
+    });
+  });
+}
+
 export default async function handler(
   req: Request,
   _context: Context
@@ -142,19 +233,17 @@ export default async function handler(
         );
       }
 
-      enforceRateLimit(`media-upload:${hashIp(clientIp)}:${body.boardSlug}`, 20, 600);
-      await verifyTurnstile(body.turnstileToken, clientIp);
+      const inviteResult = await requestUploadUrlViaInvite({ body, clientIp });
+      return json(inviteResult, 201);
     }
 
-    const result = await withUserContext(claims?.userId ?? null, async (db) => {
-      if (claims) {
-        const account = await syncAndLoadAccount(db, claims);
-        if (account.status === "banned") {
-          throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
-        }
-        if (account.status !== "active") {
-          throw new ApiError(403, "FORBIDDEN", "This account is suspended.");
-        }
+    const memberAttempt = await withUserContext(claims.userId, async (db) => {
+      const account = await syncAndLoadAccount(db, claims);
+      if (account.status === "banned") {
+        throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
+      }
+      if (account.status !== "active") {
+        throw new ApiError(403, "FORBIDDEN", "This account is suspended.");
       }
 
       const boardRes = await db.query<InviteBoardRow>(
@@ -166,6 +255,9 @@ export default async function handler(
       );
       const board = boardRes.rows[0];
       if (!board) {
+        if (body.inviteToken) {
+          return { needsInvite: true as const };
+        }
         throw new ApiError(404, "NOT_FOUND", "Board not found.");
       }
 
@@ -178,84 +270,42 @@ export default async function handler(
         );
       }
 
-      let boardId: string;
-      let uploadedBy: string | null = null;
-      let inviteId: string | null = null;
+      const memberRes = await db.query<{ role: string }>(
+        `SELECT role
+         FROM public.board_members
+         WHERE board_id = $1 AND user_id = $2`,
+        [board.id, claims.userId]
+      );
+      const role = memberRes.rows[0]?.role;
 
-      if (claims) {
-        const memberRes = await db.query<{ role: string }>(
-          `SELECT role
-           FROM public.board_members
-           WHERE board_id = $1 AND user_id = $2`,
-          [board.id, claims.userId]
-        );
-        const role = memberRes.rows[0]?.role;
-
-        if (role === "owner" || role === "editor") {
-          boardId = board.id;
-          uploadedBy = claims.userId;
-          inviteId = null;
-        } else if (body.inviteToken) {
-          enforceRateLimit(
-            `media-upload:${hashIp(clientIp)}:${body.boardSlug}`,
-            20,
-            600
-          );
-          await verifyTurnstile(body.turnstileToken, clientIp);
-          const invite = await validateActiveInvite(
-            db,
-            board.id,
-            body.inviteToken
-          );
-          boardId = board.id;
-          inviteId = invite.id;
-          uploadedBy = null;
-        } else {
-          throw new ApiError(
-            403,
-            "FORBIDDEN",
-            "You do not have permission to perform this action on this board."
-          );
+      if (role !== "owner" && role !== "editor") {
+        if (body.inviteToken) {
+          return { needsInvite: true as const };
         }
-      } else {
-        const invite = await validateActiveInvite(
-          db,
-          board.id,
-          body.inviteToken!
+        throw new ApiError(
+          403,
+          "FORBIDDEN",
+          "You do not have permission to perform this action on this board."
         );
-        boardId = board.id;
-        inviteId = invite.id;
-        uploadedBy = null;
       }
 
-      await assertMediaQuota(db, boardId, body.byteSize);
-
-      const mediaId = crypto.randomUUID();
-      const rawKey = `raw/${boardId}/${mediaId}`;
-
-      await db.query(
-        `INSERT INTO public.story_media (
-           id, board_id, raw_key, mime_type, byte_size, status, uploaded_by
-         )
-         VALUES ($1, $2, $3, $4, $5, 'pending', $6)`,
-        [mediaId, boardId, rawKey, body.mimeType, body.byteSize, uploadedBy]
-      );
-
-      const storage = getStorageAdapter();
-      const { url: uploadUrl, expiresAt } =
-        await storage.createSignedUploadUrl(rawKey, body.mimeType, body.byteSize);
-
-      const finalizeToken = signMediaFinalizeToken({
-        mediaId,
-        boardId,
-        inviteId,
-        exp: Math.floor(Date.now() / 1000) + FINALIZE_TOKEN_TTL_SECONDS,
+      const upload = await createPendingMediaUpload(db, {
+        boardId: board.id,
+        mimeType: body.mimeType,
+        byteSize: body.byteSize,
+        uploadedBy: claims.userId,
+        inviteId: null,
       });
 
-      return { mediaId, uploadUrl, expiresAt, finalizeToken };
+      return { needsInvite: false as const, upload };
     });
 
-    return json(result, 201);
+    if (memberAttempt.needsInvite) {
+      const inviteResult = await requestUploadUrlViaInvite({ body, clientIp });
+      return json(inviteResult, 201);
+    }
+
+    return json(memberAttempt.upload, 201);
   } catch (err) {
     return errorResponse(err);
   }

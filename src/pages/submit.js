@@ -426,6 +426,11 @@ async function init() {
         return;
       }
 
+      window.goatcounter?.count({
+        path: "story-submit",
+        title: "Story Submitted",
+        event: true,
+      });
       form.hidden = true;
       successPanel.hidden = false;
       successPanel.scrollIntoView({ behavior: "smooth", block: "start" });

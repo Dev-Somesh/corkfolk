@@ -354,6 +354,11 @@ async function init() {
         return;
       }
       const createdSlug = data?.board?.slug || cleanSlug;
+      window.goatcounter?.count({
+        path: "board-create",
+        title: "Board Created",
+        event: true,
+      });
       window.location.assign(`/b/${encodeURIComponent(createdSlug)}/admin`);
     } catch (err) {
       setBanner(createBanner, "error", `<div><strong>Network error:</strong> ${esc(err?.message || "Could not reach server.")}</div>`);

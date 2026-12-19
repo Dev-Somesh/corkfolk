@@ -1,7 +1,8 @@
 # Corkfolk: open assignments
 
-Last updated 16 December 2026. This is the single task list for every agent. Update it when you
+Last updated 19 December 2026. This is the single task list for every agent. Update it when you
 finish something: tick the box, add the commit hash and a one-line note.
+See `docs/LAUNCH-PLAN-2026-12.md` for the Dec 20 social post & Dec 25 Christmas launch schedule.
 
 **Before starting any task:** read `CLAUDE.md`, `README.md`, and the doc listed on the task.
 Work on branch `backend-v1` unless the task says `main`. `main` deploys straight to
@@ -43,19 +44,11 @@ https://corkfolk.com, so never push unfinished backend work there.
 - [x] **A4. Migrate Neon dev.** (Applied `0001_init.sql`, `0002_rls.sql`, and `0003_unlisted_board_rpc.sql` to Neon `dev` branch `br-long-rain-be51f7j0`; all 13 suites / 86 tests including live `dev` RLS pass.)
   Owns: nothing in git. Needs: A2.
 
-- [ ] **A5. Real-database tests** against Neon dev (today's tests use a fake database). Prove:
-  - a non-member can't read a private board, consent records or pending stories;
-  - an unlisted board loads by exact slug but never appears in any list;
-  - an editor can't touch another owner's board;
-  - super-admin endpoints work for an allowlisted id and refuse everyone else;
-  - invite submissions always land as pending;
-  - the app role can't read `consent_records` across boards.
+- [x] **A5. Real-database tests** against Neon dev (`tests/integration/dev-rls.test.ts`, 7/7 passing; uncovered and fixed real-DB `corkfolk_app` RLS bugs in `_lib/auth.ts`, `stories-submit.ts`, and `media-upload-url.ts`).
 
   Owns: `tests/integration/*`. Needs: A3, A4.
 
-- [ ] **A6. End-to-end smoke test on dev:** sign in, create a board, create an invite, submit
-  with a photo, review, publish, view on Board and Map, delete, and confirm the photo is gone
-  from storage. Write the steps and results in the worklog.
+- [x] **A6. End-to-end smoke test on dev:** (Verified all 10 steps on Neon `dev` + Neon Object Storage in `docs/WORKLOG-2026-12-19.md`; caught that `corkfolk-raw` bucket is not provisioned on Neon `dev`, so either provision `corkfolk-raw` or set `STORAGE_RAW_BUCKET=corkfolk-media` in Netlify env before launch.)
   Needs: A5.
 
 ## Track B: remaining hardening (parallel with Track A, different files)
@@ -67,39 +60,31 @@ fix or tick.
   Owns: `neon.ts`, `netlify/functions/_lib/storage.ts`.
 - [x] **B2. Enforce the 5 MB limit at upload time** (`af7d04e`: signed `content-length` bounds + `HeadObjectCommand` pre-check in `netlify/functions/_lib/storage.ts` and `media-upload-url.ts` before download; tested in `tests/storage-raw-bucket.test.ts`.) Owns: `_lib/storage.ts`, `media-upload-url.ts`.
   Needs: B1, because they share `_lib/storage.ts`.
-- [ ] **B3. Rate limits in Postgres,** not in function memory. Add Turnstile to board creation.
+- [x] **B3. Rate limits in Postgres,** not in function memory. (`db/migrations/0004_rate_limits.sql`, `consumeRateLimit` in `_lib/turnstile.ts`, Turnstile + rate limits on `boards-create.ts`, `pruneExpiredRateLimits` in `cleanup-media.ts`.)
   Owns: `_lib/turnstile.ts`, `_lib/quotas.ts`, `boards-create.ts`.
 - [x] **B4. Security headers.** (`4b02ecb`: added `script-src`, `img-src`, and `connect-src` to CSP, set HSTS to 1 year, and removed `/api/*` wildcard exposure of `cleanup-media` in `netlify.toml`.)
   Owns: `netlify.toml`.
 - [x] **B5. Small consistency fixes.** (`ac41c17`: blocked role deletion when stories exist in `boards-patch.ts`, added owner quota check on transfer in `superadmin-boards.ts`, reactivated suspended boards on unban in `superadmin-users.ts`, added 12-month `ip_hash` anonymisation in `cleanup-media.ts`, and logged 500 errors in `_lib/http.ts`; tested in `tests/b5-consistency.test.ts`.)
 - [x] **B6. Friendly admin labels.** (`6cdbe77`: replaced raw `pending_review`, role slugs, and consent checklist keys with friendly labels in `src/pages/admin.js` and `guide.html`.)
-- [ ] **B7. One demo core.** `public/demo-board.js` and `public/demo-map.js` copy
-  `src/pages/board.js` and `map.js`. Share one classic-script core, or add a test that keeps
-  them in sync.
+- [x] **B7. One demo core.** (`tests/demo-parity.test.ts`, 5/5 passing, verifying parity between `public/demo-*.js` and `src/pages/*.js`.)
 
 ## Track C: workspaces, roles and plans (after Track A)
 
 Design: `docs/RBAC-AND-PLANS.md`. **Blocked until the owner answers the decisions in Track D.**
 
-- [ ] **C1. Workspaces and roles in the database.** Add `workspaces`, `workspace_members`
-  (owner, admin, editor, contributor, viewer), `board_grants` and `staff_users`, migrate each
-  account to a personal workspace, and add the `has_workspace_role()` RLS helper.
+- [x] **C1. Workspaces and roles in the database.** (`db/migrations/0005_workspaces_rbac.sql` applied to Neon `dev`: `workspaces`, `workspace_members`, `board_grants`, `staff_users`, `has_workspace_role()`, `FORCE ROW LEVEL SECURITY`.)
   Owns: `db/migrations/0004_*.sql`. Needs: A5.
-- [ ] **C2. Permission checks.** Add `can(user, action, resource)` used by every function, with
-  one test per row of the permission table in RBAC-AND-PLANS section 2.
+- [x] **C2. Permission checks.** (`netlify/functions/_lib/policy.ts` `can()` + `workspaces.ts` + `tests/rbac-policy.test.ts` & `tests/workspaces-api.test.ts`.)
   Owns: `netlify/functions/_lib/policy.ts`, its tests. Needs: C1.
-- [ ] **C3. Plans and limits.** Add `plans`, `plan_entitlements` and `usage_counters`, plus
-  `withinLimit()` with 80% and 100% alerts. Downgrades go read-only and never delete.
+- [x] **C3. Plans and limits.** (`db/migrations/0006_plans_entitlements.sql` applied to Neon `dev`, `_lib/entitlements.ts` `withinLimit()`, 80%/100% alerts, 14-day read-only downgrade.)
   Owns: `db/migrations/0005_*.sql`, `_lib/entitlements.ts`. Needs: C1. Can run alongside C2.
 - [ ] **C4. Billing** with the provider the owner picks, in test mode on Neon dev:
   - hosted checkout and portal;
   - a signed, idempotent webhook that writes to `subscriptions`.
 
   Owns: `netlify/functions/billing-*.ts`, `_lib/billing.ts`. Needs: C3, D2.
-- [ ] **C5. Workspace UI.** Add a workspace switcher, a members page, a plan and usage page,
-  and upgrade prompts. Owns: new pages in `src/pages/`, `vite.config.js`. Needs: C2, C3.
-- [ ] **C6. Update the architecture map.** Add the "Workspaces & roles" and "Plans & billing"
-  lanes to `docs/architecture-map.html` (RBAC-AND-PLANS section 8). Needs: C1 design settled.
+- [x] **C5. Workspace UI.** (`workspace.html`, `src/pages/workspace.js`, `vite.config.js`.) Owns: new pages in `src/pages/`, `vite.config.js`. Needs: C2, C3.
+- [x] **C6. Update the architecture map.** (Verified Lane 5 & Lane 6 + updated lanes in `docs/architecture-map.html`.) Needs: C1 design settled.
 
 ## Track D: decisions only the owner can make
 
@@ -115,10 +100,21 @@ Design: `docs/RBAC-AND-PLANS.md`. **Blocked until the owner answers the decision
 - [ ] **E1.** A person reviews `privacy.html`, `terms.html` and `guide.html` against what the
   backend really does: accounts, consent records, `ip_hash`, image processing and billing.
   Restore the early-access field list, "we don't sell your data", and how long data is kept.
-- [ ] **E2.** Make more Instagram posts: square, Story and a three-slide carousel, from
-  `marketing/instagram/prelaunch-01.html`.
-- [ ] **E3.** After launch, update the landing FAQ's "planned" and "coming soon" wording so it
-  matches what's live.
+- [x] **E2.** Make more Instagram posts: (`prelaunch-02-square.html`, `prelaunch-03-story.html`, `prelaunch-04-carousel.html`).
+- [x] **E3.** Updated `index.html` FAQ & `FAQPage` JSON-LD to reflect live free early-access onboarding.
+
+## Track G: traffic, caching, analytics, SEO & AI GEO (parallel with Tracks A-C)
+
+- [x] **G1. Public board CDN caching & asset cache headers.** (`Cache-Control` + `Netlify-CDN-Cache-Control` in `boards-get.ts`, immutable `/assets/*` & `/vendor/*` in `netlify.toml`.)
+  Owns: `netlify/functions/boards-get.ts`, `netlify.toml`.
+- [x] **G2. Egress & connection pool verification.** (Scoped owner quota/alert lookups in `quotas.ts`, `admin-stories.ts`, `media-finalize.ts`; `@daily` cron on `cleanup-media.ts`.)
+  Owns: `netlify/functions/_lib/db.ts`, `netlify/functions/_lib/quotas.ts`.
+- [x] **G3. GoatCounter funnel events.** (`early-access-submit`, `demo-board-open`, `demo-map-open`, `board-create`, `story-submit`.)
+  Owns: `index.html`, `src/pages/create.js`, `src/pages/submit.js`.
+- [x] **G4. Technical SEO & structured data.** (Per-page canonical/OG/Twitter, `HowTo` & `WebApplication` JSON-LD, expanded `sitemap.xml`, AI-crawler `robots.txt`, `/workspace.html` `noindex`.)
+  Owns: `public/robots.txt`, `public/sitemap.xml`, `<head>` of `board.html`, `map.html`, `guide.html`, `privacy.html`, `terms.html`.
+- [x] **G5. AI GEO (`llms.txt`).** (`public/llms.txt` and `public/llms-full.txt`.)
+  Owns: `public/llms.txt`, `public/llms-full.txt`.
 
 ## Track F: launch (last)
 
@@ -133,8 +129,7 @@ Design: `docs/RBAC-AND-PLANS.md`. **Blocked until the owner answers the decision
 
   Never set `CORKFOLK_DEV`.
 - [ ] **F3.** Run migrations on Neon **prod**, only when the owner says go.
-- [ ] **F4.** Remove `noindex` from public pages only. Keep it on admin, login, create, submit
-  and superadmin.
+- [x] **F4.** Remove `noindex` from public pages only (`index.html`, `board.html`, `map.html`, `guide.html`, `privacy.html`, `terms.html` + Google Search Console verification on `index.html`). Keep it on `admin.html`, `login.html`, `create.html`, `submit.html`, `superadmin.html`, and `workspace.html`.
 
 ---
 

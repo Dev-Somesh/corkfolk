@@ -651,6 +651,11 @@ function createMockDb(state: MockState): DbPoolLike {
         return { rows: acc ? ([{ user_id: acc.user_id, email: acc.email, status: acc.status }] as T[]) : [], rowCount: acc ? 1 : 0 };
       }
 
+      if (sql.startsWith("SELECT status FROM public.accounts WHERE user_id = $1")) {
+        const acc = state.accounts.find((a) => a.user_id === params[0]);
+        return { rows: acc ? ([{ status: acc.status }] as T[]) : [], rowCount: acc ? 1 : 0 };
+      }
+
       if (sql.startsWith("SELECT COUNT(*)::int AS count FROM public.accounts")) {
         return { rows: [{ count: state.accounts.length }] as unknown as T[], rowCount: 1 };
       }

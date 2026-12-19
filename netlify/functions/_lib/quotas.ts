@@ -1,5 +1,5 @@
 import type { AccountPlan, AccountRow } from "./auth";
-import type { DbClient } from "./db";
+import { withServiceContext, type DbClient } from "./db";
 import { ApiError } from "./http";
 
 export interface EffectiveLimits {
@@ -149,6 +149,33 @@ export async function assertBoardCreationQuota(
   return limits;
 }
 
+async function runScopedService<T>(
+  fallbackDb: DbClient,
+  fn: (svc: DbClient) => Promise<T>
+): Promise<T> {
+  try {
+    return await withServiceContext(fn);
+  } catch (err) {
+    if (err instanceof ApiError && err.code === "SERVICE_UNAVAILABLE") {
+      return fn(fallbackDb);
+    }
+    throw err;
+  }
+}
+
+async function loadOwnerAccountForQuota(
+  fallbackDb: DbClient,
+  ownerUserId: string
+): Promise<AccountRow | null> {
+  return runScopedService(fallbackDb, async (svc) => {
+    const accRes = await svc.query<AccountRow>(
+      `SELECT * FROM public.accounts WHERE user_id = $1`,
+      [ownerUserId]
+    );
+    return accRes.rows[0] ?? null;
+  });
+}
+
 export async function assertStoryQuota(
   db: DbClient,
   boardId: string
@@ -162,11 +189,7 @@ export async function assertStoryQuota(
     throw new ApiError(404, "NOT_FOUND", "Board not found.");
   }
 
-  const accRes = await db.query<AccountRow>(
-    `SELECT * FROM public.accounts WHERE user_id = $1`,
-    [board.created_by]
-  );
-  const account = accRes.rows[0];
+  const account = await loadOwnerAccountForQuota(db, board.created_by);
   if (!account) {
     throw new ApiError(404, "NOT_FOUND", "Board owner account not found.");
   }
@@ -201,11 +224,7 @@ export async function assertMediaQuota(
     throw new ApiError(404, "NOT_FOUND", "Board not found.");
   }
 
-  const accRes = await db.query<AccountRow>(
-    `SELECT * FROM public.accounts WHERE user_id = $1`,
-    [board.created_by]
-  );
-  const account = accRes.rows[0];
+  const account = await loadOwnerAccountForQuota(db, board.created_by);
   if (!account) {
     throw new ApiError(404, "NOT_FOUND", "Board owner account not found.");
   }
@@ -269,11 +288,7 @@ export async function assertEditorQuota(
     throw new ApiError(404, "NOT_FOUND", "Board not found.");
   }
 
-  const accRes = await db.query<AccountRow>(
-    `SELECT * FROM public.accounts WHERE user_id = $1`,
-    [board.created_by]
-  );
-  const account = accRes.rows[0];
+  const account = await loadOwnerAccountForQuota(db, board.created_by);
   if (!account) {
     throw new ApiError(404, "NOT_FOUND", "Board owner account not found.");
   }
@@ -399,130 +414,132 @@ export async function checkAndRecord80PercentAlerts(
   db: DbClient,
   boardId?: string
 ): Promise<PlatformAlertRow[]> {
-  const candidates: AlertCandidate[] = [];
+  return runScopedService(db, async (svc) => {
+    const candidates: AlertCandidate[] = [];
 
-  if (boardId) {
-    const boardRes = await db.query<BoardQuotaRow>(
-      `SELECT id, slug, title, created_by, story_count, media_count, storage_bytes_used
-       FROM public.boards
-       WHERE id = $1`,
-      [boardId]
-    );
-    const board = boardRes.rows[0];
-    if (board) {
-      const accRes = await db.query<AccountRow>(
-        `SELECT * FROM public.accounts WHERE user_id = $1`,
-        [board.created_by]
+    if (boardId) {
+      const boardRes = await svc.query<BoardQuotaRow>(
+        `SELECT id, slug, title, created_by, story_count, media_count, storage_bytes_used
+         FROM public.boards
+         WHERE id = $1`,
+        [boardId]
       );
-      const account = accRes.rows[0];
-      if (account) {
-        const limits = resolveEffectiveLimits(account);
-        const edRes = await db.query<{ count: number | string }>(
-          `SELECT COUNT(*)::int AS count
-           FROM public.board_members
-           WHERE board_id = $1 AND role = 'editor'`,
-          [board.id]
+      const board = boardRes.rows[0];
+      if (board) {
+        const accRes = await svc.query<AccountRow>(
+          `SELECT * FROM public.accounts WHERE user_id = $1`,
+          [board.created_by]
         );
-        const editorCount = Number(edRes.rows[0]?.count ?? 0);
+        const account = accRes.rows[0];
+        if (account) {
+          const limits = resolveEffectiveLimits(account);
+          const edRes = await svc.query<{ count: number | string }>(
+            `SELECT COUNT(*)::int AS count
+             FROM public.board_members
+             WHERE board_id = $1 AND role = 'editor'`,
+            [board.id]
+          );
+          const editorCount = Number(edRes.rows[0]?.count ?? 0);
 
-        const storyCount = Number(board.story_count ?? 0);
-        const mediaCount = Number(board.media_count ?? 0);
-        const storageUsed = Number(board.storage_bytes_used ?? 0);
+          const storyCount = Number(board.story_count ?? 0);
+          const mediaCount = Number(board.media_count ?? 0);
+          const storageUsed = Number(board.storage_bytes_used ?? 0);
 
-        candidates.push(
-          {
-            scope: "board",
-            boardId: board.id,
-            alertKey: "board_stories_80",
-            used: storyCount,
-            limit: limits.maxStoriesPerBoard,
-            message: `Board "${board.slug}" reached ${storyCount}/${limits.maxStoriesPerBoard} stories.`,
-          },
-          {
-            scope: "board",
-            boardId: board.id,
-            alertKey: "board_media_80",
-            used: mediaCount,
-            limit: limits.maxMediaPerBoard,
-            message: `Board "${board.slug}" reached ${mediaCount}/${limits.maxMediaPerBoard} media items.`,
-          },
-          {
-            scope: "board",
-            boardId: board.id,
-            alertKey: "board_storage_80",
-            used: storageUsed,
-            limit: limits.maxStorageBytes,
-            message: `Board "${board.slug}" reached ${Math.round((storageUsed / Math.max(1, limits.maxStorageBytes)) * 100)}% of storage quota.`,
-          },
-          {
-            scope: "board",
-            boardId: board.id,
-            alertKey: "board_editors_80",
-            used: editorCount,
-            limit: limits.maxEditorsPerBoard,
-            message: `Board "${board.slug}" reached ${editorCount}/${limits.maxEditorsPerBoard} editors.`,
-          }
-        );
+          candidates.push(
+            {
+              scope: "board",
+              boardId: board.id,
+              alertKey: "board_stories_80",
+              used: storyCount,
+              limit: limits.maxStoriesPerBoard,
+              message: `Board "${board.slug}" reached ${storyCount}/${limits.maxStoriesPerBoard} stories.`,
+            },
+            {
+              scope: "board",
+              boardId: board.id,
+              alertKey: "board_media_80",
+              used: mediaCount,
+              limit: limits.maxMediaPerBoard,
+              message: `Board "${board.slug}" reached ${mediaCount}/${limits.maxMediaPerBoard} media items.`,
+            },
+            {
+              scope: "board",
+              boardId: board.id,
+              alertKey: "board_storage_80",
+              used: storageUsed,
+              limit: limits.maxStorageBytes,
+              message: `Board "${board.slug}" reached ${Math.round((storageUsed / Math.max(1, limits.maxStorageBytes)) * 100)}% of storage quota.`,
+            },
+            {
+              scope: "board",
+              boardId: board.id,
+              alertKey: "board_editors_80",
+              used: editorCount,
+              limit: limits.maxEditorsPerBoard,
+              message: `Board "${board.slug}" reached ${editorCount}/${limits.maxEditorsPerBoard} editors.`,
+            }
+          );
+        }
       }
     }
-  }
 
-  const { storageCap, egressCap, dbCap } = getPlatformCaps();
-  const totalsRes = await db.query<{
-    total_storage: number | string;
-    total_egress: number | string;
-  }>(
-    `SELECT COALESCE(SUM(storage_bytes_used), 0)::bigint AS total_storage,
-            COALESCE(SUM(egress_bytes_month), 0)::bigint AS total_egress
-     FROM public.boards`
-  );
-  const totalStorage = Number(totalsRes.rows[0]?.total_storage ?? 0);
-  const totalEgress = Number(totalsRes.rows[0]?.total_egress ?? 0);
-
-  let dbBytes = 0;
-  try {
-    const dbSizeRes = await db.query<{ db_bytes: number | string }>(
-      `SELECT pg_database_size(current_database())::bigint AS db_bytes`
+    const { storageCap, egressCap, dbCap } = getPlatformCaps();
+    const totalsRes = await svc.query<{
+      total_storage: number | string;
+      total_egress: number | string;
+    }>(
+      `SELECT COALESCE(SUM(storage_bytes_used), 0)::bigint AS total_storage,
+              COALESCE(SUM(egress_bytes_month), 0)::bigint AS total_egress
+       FROM public.boards`
     );
-    dbBytes = Number(dbSizeRes.rows[0]?.db_bytes ?? 0);
-  } catch {
-    dbBytes = 0;
-  }
+    const totalStorage = Number(totalsRes.rows[0]?.total_storage ?? 0);
+    const totalEgress = Number(totalsRes.rows[0]?.total_egress ?? 0);
 
-  candidates.push(
-    {
-      scope: "platform",
-      boardId: null,
-      alertKey: "platform_storage_80",
-      used: totalStorage,
-      limit: storageCap,
-      message: `Platform storage usage reached ${Math.round((totalStorage / Math.max(1, storageCap)) * 100)}% of cap.`,
-    },
-    {
-      scope: "platform",
-      boardId: null,
-      alertKey: "platform_egress_80",
-      used: totalEgress,
-      limit: egressCap,
-      message: `Platform monthly egress reached ${Math.round((totalEgress / Math.max(1, egressCap)) * 100)}% of cap.`,
-    },
-    {
-      scope: "platform",
-      boardId: null,
-      alertKey: "platform_db_80",
-      used: dbBytes,
-      limit: dbCap,
-      message: `Platform database size reached ${Math.round((dbBytes / Math.max(1, dbCap)) * 100)}% of cap.`,
+    let dbBytes = 0;
+    try {
+      const dbSizeRes = await svc.query<{ db_bytes: number | string }>(
+        `SELECT pg_database_size(current_database())::bigint AS db_bytes`
+      );
+      dbBytes = Number(dbSizeRes.rows[0]?.db_bytes ?? 0);
+    } catch {
+      dbBytes = 0;
     }
-  );
 
-  const inserted: PlatformAlertRow[] = [];
-  for (const candidate of candidates) {
-    const row = await insertAlertIfNeeded(db, candidate);
-    if (row) {
-      inserted.push(row);
+    candidates.push(
+      {
+        scope: "platform",
+        boardId: null,
+        alertKey: "platform_storage_80",
+        used: totalStorage,
+        limit: storageCap,
+        message: `Platform storage usage reached ${Math.round((totalStorage / Math.max(1, storageCap)) * 100)}% of cap.`,
+      },
+      {
+        scope: "platform",
+        boardId: null,
+        alertKey: "platform_egress_80",
+        used: totalEgress,
+        limit: egressCap,
+        message: `Platform monthly egress reached ${Math.round((totalEgress / Math.max(1, egressCap)) * 100)}% of cap.`,
+      },
+      {
+        scope: "platform",
+        boardId: null,
+        alertKey: "platform_db_80",
+        used: dbBytes,
+        limit: dbCap,
+        message: `Platform database size reached ${Math.round((dbBytes / Math.max(1, dbCap)) * 100)}% of cap.`,
+      }
+    );
+
+    const inserted: PlatformAlertRow[] = [];
+    for (const candidate of candidates) {
+      const row = await insertAlertIfNeeded(svc, candidate);
+      if (row) {
+        inserted.push(row);
+      }
     }
-  }
 
-  return inserted;
+    return inserted;
+  });
 }

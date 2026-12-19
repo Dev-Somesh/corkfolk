@@ -18,6 +18,7 @@ export default defineConfig({
         create: resolve(__dirname, 'create.html'),
         submit: resolve(__dirname, 'submit.html'),
         admin: resolve(__dirname, 'admin.html'),
+        workspace: resolve(__dirname, 'workspace.html'),
         superadmin: resolve(__dirname, 'superadmin.html'),
       },
     },
