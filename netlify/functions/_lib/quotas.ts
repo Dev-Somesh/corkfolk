@@ -1,5 +1,6 @@
 import type { AccountPlan, AccountRow } from "./auth";
 import { withServiceContext, type DbClient } from "./db";
+import { sendUsageAlertEmail } from "./email";
 import { ApiError } from "./http";
 
 export interface EffectiveLimits {
@@ -407,7 +408,35 @@ async function insertAlertIfNeeded(
     ]
   );
 
-  return inserted.rows[0] ?? null;
+  const createdAlert = inserted.rows[0] ?? null;
+  if (createdAlert && candidate.boardId) {
+    try {
+      const ownerRes = await db.query<{ email: string; title: string }>(
+        `SELECT a.email, b.title
+         FROM public.boards b
+         JOIN public.accounts a ON a.user_id = b.created_by
+         WHERE b.id = $1
+         LIMIT 1`,
+        [candidate.boardId]
+      );
+      const owner = ownerRes.rows[0];
+      if (owner?.email) {
+        const pct = Math.round((candidate.used / candidate.limit) * 100);
+        await sendUsageAlertEmail({
+          to: owner.email,
+          scopeLabel: owner.title || "Your Corkfolk board",
+          metric: candidate.alertKey.replace(/^board_/, ""),
+          thresholdPct: pct >= 100 ? 100 : 80,
+          currentValue: Math.round(candidate.used),
+          limitValue: Math.round(candidate.limit),
+        });
+      }
+    } catch {
+      /* best-effort email alert */
+    }
+  }
+
+  return createdAlert;
 }
 
 export async function checkAndRecord80PercentAlerts(

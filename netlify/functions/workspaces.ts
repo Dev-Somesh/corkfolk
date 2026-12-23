@@ -3,6 +3,7 @@ import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import { verifyBearerToken, withRequestAuth } from "./_lib/auth";
 import { withServiceContext, type DbClient } from "./_lib/db";
+import { getAppBaseUrl, sendWorkspaceInviteEmail } from "./_lib/email";
 import {
   assertWithinLimit,
   getWorkspaceUsageSummary,
@@ -472,6 +473,14 @@ export default async function handler(
             [ws.id, targetAccount.user_id, body.role, user.userId]
           );
           const inserted = insRes.rows[0];
+
+          await sendWorkspaceInviteEmail({
+            to: targetAccount.email,
+            inviterName: user.displayName || user.email || "A teammate",
+            workspaceName: ws.name,
+            role: inserted.role,
+            acceptUrl: `${getAppBaseUrl()}/workspace.html`,
+          }).catch(() => {});
 
           return {
             member: {

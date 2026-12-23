@@ -9,6 +9,7 @@ import {
   parseJson,
   requireMethod,
 } from "./_lib/http";
+import { getAppBaseUrl, sendStoryPublishedEmail } from "./_lib/email";
 import { getStorageAdapter } from "./_lib/storage";
 
 export const config: Config = {
@@ -150,6 +151,12 @@ export default async function handler(
 
     const body = await parseJson(req, reviewSchema);
     let replacedMediaKeys: string[] = [];
+    let notifyPublished = null as {
+      to: string;
+      byline: string;
+      boardTitle: string;
+      boardSlug: string;
+    } | null;
 
     const updated = await withRequestAuth(
       req,
@@ -359,6 +366,34 @@ export default async function handler(
           ]
         );
 
+        if (body.action === "approve" && existing.status !== "published") {
+          try {
+            const infoRes = await db.query<{
+              subject_email: string | null;
+              board_title: string;
+              board_slug: string;
+            }>(
+              `SELECT cr.subject_email, b.title AS board_title, b.slug AS board_slug
+               FROM public.boards b
+               LEFT JOIN public.consent_records cr ON cr.story_id = $1
+               WHERE b.id = $2
+               LIMIT 1`,
+              [story.id, existing.board_id]
+            );
+            const row = infoRes.rows[0];
+            if (row?.subject_email) {
+              notifyPublished = {
+                to: row.subject_email,
+                byline: story.byline,
+                boardTitle: row.board_title,
+                boardSlug: row.board_slug,
+              };
+            }
+          } catch {
+            /* best-effort email lookup; never fail story approval */
+          }
+        }
+
         return {
           id: story.id,
           boardId: story.board_id,
@@ -399,6 +434,15 @@ export default async function handler(
             err
           );
         });
+    }
+
+    if (notifyPublished) {
+      await sendStoryPublishedEmail({
+        to: notifyPublished.to,
+        byline: notifyPublished.byline,
+        boardTitle: notifyPublished.boardTitle,
+        boardUrl: `${getAppBaseUrl()}/b/${encodeURIComponent(notifyPublished.boardSlug)}`,
+      }).catch(() => {});
     }
 
     return json({ story: updated }, 200);
