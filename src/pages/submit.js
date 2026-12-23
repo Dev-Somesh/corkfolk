@@ -119,6 +119,7 @@ export function parseSubmitRoute(loc = window.location) {
   const params = new URLSearchParams(loc.search || "");
   let slug = (params.get("b") || "").trim();
   let token = (params.get("t") || params.get("token") || "").trim();
+  const editId = (params.get("edit") || "").trim();
 
   const path = loc.pathname || "";
   const withToken = path.match(/^\/b\/([^/]+)\/submit\/([^/]+)/);
@@ -131,7 +132,7 @@ export function parseSubmitRoute(loc = window.location) {
       slug = decodeURIComponent(withoutToken[1]).trim();
     }
   }
-  return { slug, token };
+  return { slug, token, editId };
 }
 
 function initAccessibleValidation(root = document) {
@@ -209,17 +210,31 @@ function mountTurnstile(tokenInput) {
     (typeof import.meta !== "undefined" && import.meta.env?.VITE_TURNSTILE_SITE_KEY) ||
     "";
   const widgetEl = document.getElementById("turnstileWidget");
+  const statusEl = document.getElementById("turnstileStatus");
   if (!siteKey || !widgetEl) return;
+
+  const setStatus = (msg) => {
+    if (statusEl) statusEl.textContent = msg || "";
+  };
+
+  setStatus("Checking that you are human...");
 
   const render = () => {
     if (window.turnstile && typeof window.turnstile.render === "function") {
+      setStatus("");
       window.turnstile.render(widgetEl, {
         sitekey: siteKey,
         callback: (t) => {
           tokenInput.value = t || "";
+          setStatus("");
         },
         "expired-callback": () => {
           tokenInput.value = "";
+          setStatus("Verification expired. Please check the box again.");
+        },
+        "error-callback": () => {
+          tokenInput.value = "";
+          setStatus("Bot check failed. Please try again.");
         },
       });
     }
@@ -233,6 +248,9 @@ function mountTurnstile(tokenInput) {
     script.async = true;
     script.defer = true;
     script.onload = render;
+    script.onerror = () => {
+      setStatus("Bot verification service is unavailable right now. Please try again shortly.");
+    };
     document.head.append(script);
   }
 }
@@ -243,8 +261,9 @@ async function init() {
     await refreshSession();
   }
 
-  const { slug, token: inviteToken } = parseSubmitRoute();
+  const { slug, token: inviteToken, editId } = parseSubmitRoute();
   const accessToken = getAccessToken();
+  let isEditMode = false;
 
   const submitBanner = document.getElementById("submitBanner");
   const pageTitle = document.getElementById("pageTitle");
@@ -270,6 +289,21 @@ async function init() {
   const isMinorCheck = document.getElementById("isMinor");
   const guardianRow = document.getElementById("guardianRow");
   const guardianCheck = document.getElementById("guardianConfirmed");
+  const guardianName = document.getElementById("guardianName");
+  const guardianRelationship = document.getElementById("guardianRelationship");
+  const personConsentStatus = document.getElementById("personConsentStatus");
+  const personConsentWarning = document.getElementById("personConsentWarning");
+  const photoProgressWrap = document.getElementById("photoProgressWrap");
+  const photoProgressBar = document.getElementById("photoProgressBar");
+  const photoProgressPct = document.getElementById("photoProgressPct");
+  const cancelUploadBtn = document.getElementById("cancelUploadBtn");
+  const photoUploadErrorBox = document.getElementById("photoUploadErrorBox");
+  const photoUploadErrorText = document.getElementById("photoUploadErrorText");
+  const retryUploadBtn = document.getElementById("retryUploadBtn");
+  const inviteDeadPanel = document.getElementById("inviteDeadPanel");
+  const boardFullPanel = document.getElementById("boardFullPanel");
+  const saveDraftBtn = document.getElementById("saveDraftBtn");
+  const editDeniedPanel = document.getElementById("editDeniedPanel");
   const turnstileTokenInput = document.getElementById("turnstileToken");
   const submitBtn = document.getElementById("submitStoryBtn");
 
@@ -278,6 +312,8 @@ async function init() {
 
   let uploadedMedia = null;
   let localObjectUrl = null;
+  let uploadAbortController = null;
+  let lastSelectedFile = null;
 
   if (slug) {
     const boardHref = `/b/${encodeURIComponent(slug)}`;
@@ -299,11 +335,20 @@ async function init() {
       renderRoles(roleSelect, board.roles);
     } catch (err) {
       renderRoles(roleSelect, getTemplates().community.roles);
-      setBanner(
-        submitBanner,
-        "error",
-        `<div><strong>Could not load board settings:</strong> ${esc(err?.message || "Unknown error.")}</div>`
-      );
+      if (err && (err.status === 403 || err.status === 404)) {
+        form.hidden = true;
+        if (inviteDeadPanel) {
+          inviteDeadPanel.hidden = false;
+          const deadLink = document.getElementById("inviteDeadBoardLink");
+          if (deadLink && slug) deadLink.href = `/b/${encodeURIComponent(slug)}`;
+        }
+      } else {
+        setBanner(
+          submitBanner,
+          "error",
+          `<div><strong>Could not load board settings:</strong> ${esc(err?.message || "Unknown error.")}</div>`
+        );
+      }
     }
   } else {
     renderRoles(roleSelect, getTemplates().community.roles);
@@ -322,12 +367,14 @@ async function init() {
     );
   }
 
-  if (restoreStoryDraft(slug, form)) {
+  // Drafts (agent4 helpers) never store consent ticks, guardian fields or contact email.
+  // Edit mode works on a saved story, so it neither restores nor writes a new-story draft.
+  if (!editId && restoreStoryDraft(slug, form)) {
     quoteCount.textContent = String(quoteInput.value.length);
-    showToast({ type: "info", message: "Draft restored from your last session." });
+    showToast({ type: "info", message: "Draft restored. Please complete the consent section again before submitting." });
   }
 
-  const persistDraft = () => saveStoryDraft(slug, form);
+  const persistDraft = () => (editId ? false : saveStoryDraft(slug, form));
   form.addEventListener("input", persistDraft);
   form.addEventListener("change", persistDraft);
   window.addEventListener("corkfolk:session-expired", persistDraft);
@@ -340,8 +387,21 @@ async function init() {
     const checked = isMinorCheck.checked;
     guardianRow.hidden = !checked;
     guardianCheck.required = checked;
-    if (!checked) guardianCheck.checked = false;
+    if (guardianName) guardianName.required = checked;
+    if (guardianRelationship) guardianRelationship.required = checked;
+    if (!checked) {
+      guardianCheck.checked = false;
+      if (guardianName) guardianName.value = "";
+      if (guardianRelationship) guardianRelationship.value = "";
+    }
   });
+
+  if (personConsentStatus) {
+    personConsentStatus.addEventListener("change", () => {
+      const ok = personConsentStatus.value === "yes";
+      if (personConsentWarning) personConsentWarning.hidden = ok;
+    });
+  }
 
   youtubeInput.addEventListener("input", () => {
     const raw = youtubeInput.value.trim();
@@ -357,6 +417,11 @@ async function init() {
   });
 
   function clearPhoto() {
+    if (uploadAbortController) {
+      uploadAbortController.abort();
+      uploadAbortController = null;
+    }
+    lastSelectedFile = null;
     uploadedMedia = null;
     if (localObjectUrl) {
       URL.revokeObjectURL(localObjectUrl);
@@ -366,23 +431,37 @@ async function init() {
     photoPreviewWrap.hidden = true;
     photoPreviewImg.removeAttribute("src");
     photoUploadStatus.textContent = "";
+    if (photoProgressWrap) photoProgressWrap.hidden = true;
+    if (photoUploadErrorBox) photoUploadErrorBox.hidden = true;
   }
 
   removePhotoBtn.addEventListener("click", clearPhoto);
 
-  photoFileInput.addEventListener("change", async () => {
-    const file = photoFileInput.files?.[0];
-    if (!file) {
-      clearPhoto();
-      return;
-    }
+  if (cancelUploadBtn) {
+    cancelUploadBtn.addEventListener("click", () => {
+      if (uploadAbortController) {
+        uploadAbortController.abort();
+        uploadAbortController = null;
+      }
+      if (photoProgressWrap) photoProgressWrap.hidden = true;
+      photoUploadStatus.textContent = "Photo upload cancelled.";
+      submitBtn.disabled = false;
+    });
+  }
+
+  async function startPhotoUpload(file) {
+    if (!file) return;
+    lastSelectedFile = file;
+    if (photoUploadErrorBox) photoUploadErrorBox.hidden = true;
 
     const check = validateImageFile(file);
     if (!check.ok) {
       photoFileInput.setCustomValidity(check.error);
       photoFileInput.classList.add("user-invalid-fallback");
       photoFileInput.setAttribute("aria-invalid", "true");
-      photoUploadStatus.textContent = check.error;
+      photoUploadStatus.textContent = "";
+      if (photoUploadErrorText) photoUploadErrorText.textContent = check.error;
+      if (photoUploadErrorBox) photoUploadErrorBox.hidden = false;
       uploadedMedia = null;
       return;
     }
@@ -399,14 +478,26 @@ async function init() {
       return;
     }
 
+    if (uploadAbortController) uploadAbortController.abort();
+    uploadAbortController = new AbortController();
+
+    if (photoProgressWrap) photoProgressWrap.hidden = false;
+    if (photoProgressBar) photoProgressBar.value = 5;
+    if (photoProgressPct) photoProgressPct.textContent = "5%";
     photoUploadStatus.textContent = "Uploading and stripping EXIF metadata...";
     submitBtn.disabled = true;
+
     try {
       const result = await uploadStoryImage(file, {
         boardSlug: slug,
         inviteToken: inviteToken || undefined,
         turnstileToken: turnstileTokenInput.value || undefined,
         accessToken: accessToken || undefined,
+        signal: uploadAbortController.signal,
+        onProgress: (pct) => {
+          if (photoProgressBar) photoProgressBar.value = pct;
+          if (photoProgressPct) photoProgressPct.textContent = `${pct}%`;
+        },
       });
       uploadedMedia = result;
       const safeThumb = safeImgUrl(result.thumbUrl || result.displayUrl);
@@ -419,12 +510,34 @@ async function init() {
       photoUploadStatus.textContent = "Photo uploaded and ready.";
     } catch (err) {
       uploadedMedia = null;
-      photoUploadStatus.textContent = err?.message || "Photo upload failed.";
-      setBanner(submitBanner, "error", `<div><strong>Photo upload failed:</strong> ${esc(err?.message || "Unknown error.")}</div>`);
+      if (err && err.name === "AbortError") {
+        photoUploadStatus.textContent = "Photo upload cancelled.";
+      } else {
+        photoUploadStatus.textContent = "";
+        if (photoUploadErrorText) photoUploadErrorText.textContent = err?.message || "Photo upload failed. Please retry.";
+        if (photoUploadErrorBox) photoUploadErrorBox.hidden = false;
+      }
     } finally {
+      uploadAbortController = null;
+      if (photoProgressWrap) photoProgressWrap.hidden = true;
       submitBtn.disabled = false;
     }
+  }
+
+  photoFileInput.addEventListener("change", () => {
+    const file = photoFileInput.files?.[0];
+    if (!file) {
+      clearPhoto();
+      return;
+    }
+    startPhotoUpload(file);
   });
+
+  if (retryUploadBtn) {
+    retryUploadBtn.addEventListener("click", () => {
+      if (lastSelectedFile) startPhotoUpload(lastSelectedFile);
+    });
+  }
 
   submitAnotherBtn.addEventListener("click", () => {
     clearStoryDraft(slug);
@@ -455,6 +568,13 @@ async function init() {
       youtubeInput.setCustomValidity("");
     }
 
+    if (personConsentStatus && personConsentStatus.value !== "yes") {
+      if (personConsentWarning) personConsentWarning.hidden = false;
+      personConsentStatus.focus();
+      setBanner(submitBanner, "error", "<div>Everyone named or pictured must agree before sending this story for review.</div>");
+      return;
+    }
+
     if (!form.checkValidity()) {
       form.querySelectorAll("input, select, textarea").forEach((el) => {
         if (!el.checkValidity()) {
@@ -471,6 +591,58 @@ async function init() {
     const shapeSelected = form.querySelector('input[name="cardShape"]:checked')?.value || "shape-notebook";
     const latVal = document.getElementById("lat").value.trim();
     const lngVal = document.getElementById("lng").value.trim();
+
+    const headers = { "Content-Type": "application/json" };
+    if (accessToken) {
+      headers.Authorization = `Bearer ${accessToken}`;
+    }
+
+    if (isEditMode && editId) {
+      const patchPayload = {
+        quote: quoteInput.value.trim(),
+        fullStory: document.getElementById("fullStory").value.trim() || null,
+        byline: document.getElementById("byline").value.trim(),
+        placeName: document.getElementById("placeName").value.trim(),
+        countryName: document.getElementById("countryName").value.trim() || null,
+        countryIso: document.getElementById("countryIso").value.trim().toUpperCase() || null,
+        region: document.getElementById("region").value,
+        photoCaption: document.getElementById("photoCaption").value.trim() || null,
+        cardShape: safeShape(shapeSelected),
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Saving changes...";
+      try {
+        const res = await fetch(`/api/stories/${encodeURIComponent(editId)}`, {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify(patchPayload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const errCode = data?.error?.code || "";
+          const errMsg = data?.error?.message || `Error (${res.status})`;
+          if (errCode === "NOT_STORY_OWNER") {
+            form.hidden = true;
+            if (editDeniedPanel) editDeniedPanel.hidden = false;
+            return;
+          }
+          setBanner(submitBanner, "error", `<div><strong>Could not save changes:</strong> ${esc(errMsg)}</div>`);
+          return;
+        }
+        form.hidden = true;
+        document.getElementById("successHeading").textContent = "Changes saved";
+        document.getElementById("successDetail").textContent = "Your updated story has been saved.";
+        successPanel.hidden = false;
+        successPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (err) {
+        setBanner(submitBanner, "error", `<div><strong>Network error:</strong> ${esc(err?.message || "Unable to save changes.")}</div>`);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Save changes";
+      }
+      return;
+    }
 
     const payload = {
       roleSlug: roleSelect.value,
@@ -497,15 +669,20 @@ async function init() {
         noPrivateDetails: document.getElementById("noPrivateDetails").checked,
         isMinor: isMinorCheck.checked,
         guardianConfirmed: isMinorCheck.checked ? guardianCheck.checked : false,
+        ...(isMinorCheck.checked
+          ? {
+              guardianName: guardianName?.value.trim() || undefined,
+              guardianRelationship: guardianRelationship?.value.trim() || undefined,
+              guardianMethod: document.getElementById("guardianMethod")?.value || undefined,
+            }
+          : {}),
+        peopleNamed: document.getElementById("peopleNamed")?.value.trim() || undefined,
+        personConsentStatus: personConsentStatus ? personConsentStatus.value : "",
+        consentMethod: document.getElementById("consentMethod")?.value || undefined,
         subjectName: document.getElementById("subjectName").value.trim() || undefined,
         contactEmail: document.getElementById("contactEmail").value.trim() || undefined,
       },
     };
-
-    const headers = { "Content-Type": "application/json" };
-    if (accessToken) {
-      headers.Authorization = `Bearer ${accessToken}`;
-    }
 
     submitBtn.disabled = true;
     submitBtn.textContent = "Submitting...";
@@ -537,6 +714,23 @@ async function init() {
         );
         return;
       }
+      const errCode = err?.code || "";
+      if (errCode === "INVITE_INVALID" || errCode === "INVITE_EXPIRED" || errCode === "INVITE_LIMIT_REACHED") {
+        form.hidden = true;
+        if (inviteDeadPanel) {
+          inviteDeadPanel.hidden = false;
+          document.getElementById("inviteDeadDetail").textContent = err?.message || "";
+        }
+        return;
+      }
+      if (errCode === "QUOTA_EXCEEDED" || errCode === "BOARD_FULL") {
+        form.hidden = true;
+        if (boardFullPanel) {
+          boardFullPanel.hidden = false;
+          document.getElementById("boardFullDetail").textContent = err?.message || "";
+        }
+        return;
+      }
       const reqNote = err?.requestId ? ` (Error ID: ${esc(err.requestId)})` : "";
       setBanner(
         submitBanner,
@@ -546,9 +740,78 @@ async function init() {
       notifyFailed(err?.message || "Could not submit story.", err?.requestId || "");
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = "Submit story for review";
+      submitBtn.textContent = isEditMode ? "Save changes" : "Submit story for review";
     }
   });
+
+  if (saveDraftBtn) {
+    saveDraftBtn.addEventListener("click", () => {
+      try {
+        // Shared helper: never stores consent ticks, guardian fields or contact email.
+        saveStoryDraft(slug, form);
+        saveDraftBtn.textContent = "Draft saved on this device";
+        saveDraftBtn.disabled = true;
+      } catch {
+        /* ignore storage errors */
+      }
+    });
+  }
+
+  // Load existing story in edit mode, or restore saved draft
+  if (editId) {
+    if (!accessToken) {
+      const next = encodeURIComponent(window.location.pathname + window.location.search);
+      window.location.replace(`/login.html?next=${next}`);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/stories/${encodeURIComponent(editId)}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const errCode = data?.error?.code || "";
+        if (errCode === "NOT_STORY_OWNER") {
+          form.hidden = true;
+          if (editDeniedPanel) {
+            const preview = data?.error?.details?.story;
+            const previewEl = document.getElementById("editDeniedPreview");
+            if (preview && previewEl) {
+              previewEl.innerHTML = `<p style="margin:0 0 6px;"><strong>${esc(preview.byline || "")}</strong> · ${esc(preview.placeName || "")}</p><blockquote style="margin:0;font-style:italic;">“${esc(preview.quote || "")}”</blockquote>`;
+            }
+            const backLink = document.getElementById("editDeniedBoardLink");
+            if (backLink && slug) backLink.href = `/b/${encodeURIComponent(slug)}`;
+            editDeniedPanel.hidden = false;
+          }
+          return;
+        }
+        setBanner(submitBanner, "error", `<div><strong>Could not load story:</strong> ${esc(data?.error?.message || `Error (${res.status})`)}</div>`);
+        return;
+      }
+      const st = data.story;
+      if (st) {
+        isEditMode = true;
+        pageTitle.textContent = "Edit your story";
+        submitBtn.textContent = "Save changes";
+        if (st.roleSlug) roleSelect.value = st.roleSlug;
+        quoteInput.value = st.quote || "";
+        quoteCount.textContent = String(quoteInput.value.length);
+        document.getElementById("fullStory").value = st.fullStory || "";
+        document.getElementById("byline").value = st.byline || "";
+        document.getElementById("placeName").value = st.placeName || "";
+        document.getElementById("countryName").value = st.countryName || "";
+        document.getElementById("countryIso").value = st.countryIso || "";
+        if (st.region) document.getElementById("region").value = st.region;
+        document.getElementById("photoCaption").value = st.photoCaption || "";
+        if (st.cardShape) {
+          const radio = form.querySelector(`input[name="cardShape"][value="${CSS.escape(st.cardShape)}"]`);
+          if (radio) radio.checked = true;
+        }
+      }
+    } catch (err) {
+      setBanner(submitBanner, "error", `<div><strong>Network error:</strong> ${esc(err?.message || "Unable to load story.")}</div>`);
+    }
+  }
 }
 
 if (typeof document !== "undefined") {

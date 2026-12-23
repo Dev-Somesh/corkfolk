@@ -941,7 +941,7 @@ describe("Media upload URL & finalize security + Sharp pipeline", () => {
               shareName: true,
               shareMedia: true,
               reviewedWording: true,
-              noPrivateDetails: true,
+              noPrivateDetails: true, personConsentStatus: "yes",
             },
           }),
         }),

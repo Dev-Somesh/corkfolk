@@ -141,6 +141,12 @@ const consentSchema = z
     noPrivateDetails: z.literal(true),
     isMinor: z.boolean().optional().default(false),
     guardianConfirmed: z.boolean().optional().default(false),
+    guardianName: optionalNullableTrimmed(120),
+    guardianRelationship: optionalNullableTrimmed(60),
+    guardianMethod: optionalNullableTrimmed(32),
+    peopleNamed: optionalNullableTrimmed(200),
+    personConsentStatus: z.enum(["yes", "no", "not_sure"]),
+    consentMethod: optionalNullableTrimmed(32),
     subjectName: optionalNullableTrimmed(120),
     contactEmail: z
       .union([z.string().trim().email().max(254), z.literal("")])
@@ -152,13 +158,47 @@ const consentSchema = z
     consentVersion: z.string().trim().min(1).max(32).optional().default("v1"),
   })
   .superRefine((c, ctx) => {
-    if (c.isMinor && !c.guardianConfirmed) {
+    if (c.personConsentStatus !== "yes") {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["guardianConfirmed"],
+        path: ["personConsentStatus"],
         message:
-          "Guardian confirmation is required when the story subject is a minor.",
+          "Everyone named or pictured must agree before this story can be sent for review.",
       });
+    }
+    if (c.isMinor) {
+      if (!c.guardianConfirmed) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["guardianConfirmed"],
+          message:
+            "Guardian confirmation is required when the story subject is a minor.",
+        });
+      }
+      if (!c.guardianName) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["guardianName"],
+          message:
+            "Parent or guardian name is required when the story subject is a minor.",
+        });
+      }
+      if (!c.guardianRelationship) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["guardianRelationship"],
+          message:
+            "Parent or guardian relationship is required when the story subject is a minor.",
+        });
+      }
+      if (!c.guardianMethod) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["guardianMethod"],
+          message:
+            "How the guardian agreed is required when the story subject is a minor.",
+        });
+      }
     }
   });
 
@@ -427,9 +467,11 @@ async function insertStoryWithConsent(
   await db.query(
     `INSERT INTO public.consent_records (
        story_id, board_id, subject_name, contact_email, is_minor,
-       guardian_confirmed, checklist, consent_version, ip_hash, recorded_by
+       guardian_confirmed, guardian_name, guardian_relationship, guardian_method,
+       people_named, person_consent_status, consent_method,
+       checklist, consent_version, ip_hash, recorded_by
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10)`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14, $15, $16)`,
     [
       story.id,
       boardId,
@@ -437,6 +479,12 @@ async function insertStoryWithConsent(
       body.consent.contactEmail,
       body.consent.isMinor,
       body.consent.guardianConfirmed,
+      body.consent.isMinor ? body.consent.guardianName : null,
+      body.consent.isMinor ? body.consent.guardianRelationship : null,
+      body.consent.isMinor ? body.consent.guardianMethod : null,
+      body.consent.peopleNamed,
+      body.consent.personConsentStatus,
+      body.consent.consentMethod,
       JSON.stringify(checklistPayload),
       body.consent.consentVersion,
       ipHash,
@@ -558,7 +606,7 @@ async function submitViaInvite(args: {
     if (!invite) {
       throw new ApiError(
         403,
-        "FORBIDDEN",
+        "INVITE_INVALID",
         "Invite link is invalid, expired, or has reached its submission limit."
       );
     }

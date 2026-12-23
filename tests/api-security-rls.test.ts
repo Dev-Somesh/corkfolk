@@ -1557,7 +1557,7 @@ describe("Invite tokens, Turnstile, admin-stories redaction & mediaId reuse", ()
     shareName: true,
     shareMedia: true,
     reviewedWording: true,
-    noPrivateDetails: true,
+    noPrivateDetails: true, personConsentStatus: "yes",
     isMinor: false,
     guardianConfirmed: false,
     subjectName: "Private Contributor",

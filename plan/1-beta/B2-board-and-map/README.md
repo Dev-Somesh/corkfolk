@@ -1,6 +1,6 @@
 # B2: Board and map
 
-**Status:** Not started
+**Status:** In review
 **Depends on:** B0
 
 ## Why it's needed on day 1
@@ -19,13 +19,13 @@ Build desktop and phone from the same page with responsive CSS. Look up each scr
 
 ## Tasks
 
-- [ ] Restyle the board to the design: title bar (board name, people count), role and place filters, Board/Map switch, Share, "Add a story" (only for roles that may add). Keep the card shapes shared with the map (`shape-*`).
-- [ ] Opened story: side panel on desktop, full screen on phone, with Previous / Next, close, place, date, photos, story text, the consent note and "Report or request removal" (links to the takedown form with the story prefilled).
-- [ ] Empty board: the three first-step notes, no demo content. Hide filters when there are no stories.
-- [ ] Map: indigo palette from the design, countries with stories in green, the selected one lighter, count badges, the list panel for the selected country. Country level only (privacy).
-- [ ] Phone map: open zoomed to the region of the selected story, edge chips for off-screen countries, a "Whole world" button, a bottom sheet for the list (see DESIGN-DECISIONS, Mobile).
-- [ ] Map with no places yet: neutral map with the explanation.
-- [ ] Make sure demo content only appears on the public demo board.
+- [x] Restyle the board to the design: title bar (board name, people count), role and place filters, Board/Map switch, Share, "Add a story" (only for roles that may add). Keep the card shapes shared with the map (`shape-*`).
+- [x] Opened story: side panel on desktop, full screen on phone, with Previous / Next, close, place, date, photos, story text, the consent note and "Report or request removal" (links to the takedown form with the story prefilled).
+- [x] Empty board: the three first-step notes, no demo content. Hide filters when there are no stories.
+- [x] Map: indigo palette from the design, countries with stories in green, the selected one lighter, count badges, the list panel for the selected country. Country level only (privacy).
+- [x] Phone map: open zoomed to the region of the selected story, edge chips for off-screen countries, a "Whole world" button, a bottom sheet for the list (see DESIGN-DECISIONS, Mobile).
+- [x] Map with no places yet: neutral map with the explanation.
+- [x] Make sure demo content only appears on the public demo board.
 
 ## Done when
 
@@ -45,4 +45,5 @@ Anything marked `[After beta]` or `[Later]` in Pen, even if it's on the same pag
 
 ## Log
 
-(add a dated line each session)
+- 2026-12-23: Restyled `board.html` and `map.html` (`src/pages/board.js`, `src/pages/map.js`), added side-panel/mobile-fullscreen story viewer with Prev/Next and keyboard navigation, empty board step cards, country-level map count badges with collision avoidance, phone map edge chips + Whole world button + bottom sheet, and added `tests/b2-board-and-map.test.ts`.
+- 2026-12-23 (Round 2): Removed exact lat/lng fallback in `src/pages/map.js` so places without a country match do not place a pin on the map (country level only); added regression test in `tests/b2-board-and-map.test.ts`.

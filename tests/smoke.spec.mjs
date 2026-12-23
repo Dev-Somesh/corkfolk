@@ -453,6 +453,7 @@ async function runSmoke() {
       await page.locator("#shareMedia").check();
       await page.locator("#reviewedWording").check();
       await page.locator("#noPrivateDetails").check();
+      await page.locator("#personConsentStatus").selectOption("yes");
 
       await page.locator("#submitStoryBtn").click();
       await page.waitForSelector("#successPanel:not([hidden])");

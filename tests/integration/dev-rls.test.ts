@@ -252,13 +252,13 @@ describeDev("A5: Real-database integration tests on Neon dev", () => {
 
       await client.query(
         `INSERT INTO public.consent_records (
-           id, story_id, board_id, subject_name, contact_email, checklist, ip_hash, recorded_by
+           id, story_id, board_id, subject_name, contact_email, checklist, ip_hash, recorded_by, person_consent_status
          )
          VALUES
-           ($1::uuid, $5::uuid, $9::uuid, 'Subject A', 'sub-a@test.local', $13::jsonb, 'hash-a', $14),
-           ($2::uuid, $6::uuid, $10::uuid, 'Subject B', 'sub-b@test.local', $13::jsonb, 'hash-b', $15),
-           ($3::uuid, $7::uuid, $11::uuid, 'Subject Priv', 'sub-priv@test.local', $13::jsonb, 'hash-priv', $14),
-           ($4::uuid, $8::uuid, $12::uuid, 'Subject Unlist', 'sub-unlist@test.local', $13::jsonb, 'hash-unlist', $14)`,
+           ($1::uuid, $5::uuid, $9::uuid, 'Subject A', 'sub-a@test.local', $13::jsonb, 'hash-a', $14, 'yes'),
+           ($2::uuid, $6::uuid, $10::uuid, 'Subject B', 'sub-b@test.local', $13::jsonb, 'hash-b', $15, 'yes'),
+           ($3::uuid, $7::uuid, $11::uuid, 'Subject Priv', 'sub-priv@test.local', $13::jsonb, 'hash-priv', $14, 'yes'),
+           ($4::uuid, $8::uuid, $12::uuid, 'Subject Unlist', 'sub-unlist@test.local', $13::jsonb, 'hash-unlist', $14, 'yes')`,
         [
           consentAId, consentBId, consentPrivId, consentUnlistId,
           storyAPubId, storyBPubId, storyPrivPendingId, storyUnlistPubId,
@@ -627,7 +627,7 @@ describeDev("A5: Real-database integration tests on Neon dev", () => {
             shareName: true,
             shareMedia: true,
             reviewedWording: true,
-            noPrivateDetails: true,
+            noPrivateDetails: true, personConsentStatus: "yes",
             isMinor: false,
             guardianConfirmed: false,
             subjectName: "Guest Subject",
@@ -672,7 +672,7 @@ describeDev("A5: Real-database integration tests on Neon dev", () => {
             shareName: true,
             shareMedia: true,
             reviewedWording: true,
-            noPrivateDetails: true,
+            noPrivateDetails: true, personConsentStatus: "yes",
           },
         }),
       }),

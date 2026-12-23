@@ -18,9 +18,9 @@ import { confirmDialog, openDialog, typedConfirmDialog } from "/src/lib/ui.js";
 const ROLE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
 const STORY_STATUS_LABELS = {
-  pending_review: "Waiting for review",
-  published: "Published",
-  rejected: "Rejected",
+  pending_review: "Waiting",
+  published: "Approved",
+  rejected: "Declined",
   archived: "Archived",
   draft: "Draft",
   all: "All",
@@ -32,8 +32,8 @@ const MEMBER_ROLE_LABELS = {
 };
 
 const REVIEW_ACTION_MESSAGES = {
-  approve: "Story approved and published.",
-  reject: "Story marked as rejected.",
+  approve: "Story approved and pinned to the board.",
+  reject: "Story declined.",
   archive: "Story archived.",
 };
 
@@ -447,12 +447,12 @@ async function init() {
             </div>
           </details>
           <div class="cf-actions-row">
-            ${story.status !== "published" ? `<button type="button" class="btn-success btn-sm" data-action="approve" data-story-id="${esc(story.id)}">Approve</button>` : ""}
+            ${story.status !== "published" ? `<button type="button" class="btn-success btn-sm" data-action="approve" data-story-id="${esc(story.id)}">Approve and pin</button>` : ""}
             <button type="button" class="btn-ghost btn-sm" data-action="edit" data-story-id="${esc(story.id)}">Edit</button>
-            <button type="button" class="btn-ghost btn-sm" data-action="consent" data-story-id="${esc(story.id)}">Consent details</button>
-            ${story.status !== "rejected" ? `<button type="button" class="btn-ghost btn-sm" data-action="reject" data-story-id="${esc(story.id)}">Reject</button>` : ""}
+            <button type="button" class="btn-ghost btn-sm" data-action="consent" data-story-id="${esc(story.id)}">Private consent record</button>
+            ${story.status !== "rejected" ? `<button type="button" class="btn-ghost btn-sm" data-action="reject" data-story-id="${esc(story.id)}">Decline</button>` : ""}
             ${story.status !== "archived" ? `<button type="button" class="btn-ghost btn-sm" data-action="archive" data-story-id="${esc(story.id)}">Archive</button>` : ""}
-            <button type="button" class="btn-danger btn-sm" data-action="delete" data-story-id="${esc(story.id)}">Hard-delete</button>
+            <button type="button" class="btn-danger btn-sm" data-action="delete" data-story-id="${esc(story.id)}">Delete</button>
           </div>
         </div>
       `;
@@ -905,10 +905,13 @@ async function init() {
       const c = story.consent || {};
       const checks = Object.entries(c.checklist || {});
       document.getElementById("consentDialogBody").innerHTML = `
+        <p class="hint" style="margin-top:0;">Visible only to Owners and Admins, never public.</p>
         <p><strong>Story byline:</strong> ${esc(story.byline)}</p>
         <p><strong>Subject name:</strong> ${esc(c.subjectName ?? c.subject_name ?? "Not provided")}</p>
         <p><strong>Contact email:</strong> ${esc(c.contactEmail ?? c.contact_email ?? "Not provided")}</p>
+        <p><strong>People named:</strong> ${esc(c.peopleNamed ?? c.people_named ?? "Not specified")} (${esc(c.personConsentStatus ?? c.person_consent_status ?? "not recorded")}${c.consentMethod ?? c.consent_method ? `, ${esc(c.consentMethod ?? c.consent_method)}` : ""})</p>
         <p><strong>Minor involved:</strong> ${(c.isMinor ?? c.is_minor) ? "Yes" : "No"} | <strong>Guardian confirmed:</strong> ${(c.guardianConfirmed ?? c.guardian_confirmed) ? "Yes" : "No"}</p>
+        ${(c.isMinor ?? c.is_minor) ? `<p><strong>Guardian:</strong> ${esc(c.guardianName ?? c.guardian_name ?? "Not provided")} (${esc(c.guardianRelationship ?? c.guardian_relationship ?? "Not specified")}${c.guardianMethod ?? c.guardian_method ? `, ${esc(c.guardianMethod ?? c.guardian_method)}` : ""})</p>` : ""}
         <p><strong>Consent version:</strong> ${esc(c.consentVersion ?? c.consent_version ?? "v1")}</p>
         <p><strong>Recorded at:</strong> ${esc(c.recordedAt ?? c.recorded_at ?? "Unknown")}</p>
         <h3>Checklist confirmations</h3>
@@ -949,7 +952,11 @@ async function init() {
     if (action === "delete") {
       state.pendingDeleteStoryId = story.id;
       document.getElementById("deleteStoryPrompt").textContent =
-        `Permanently delete the story by "${story.byline}" in ${story.placeName}? This deletes the story, its consent record, and any uploaded media.`;
+        `The story by "${story.byline}" in ${story.placeName}, its consent record, and any uploaded photo will be deleted. This cannot be undone.`;
+      const confirmInput = document.getElementById("deleteConfirmInput");
+      const confirmBtn = document.getElementById("confirmDeleteStoryBtn");
+      if (confirmInput) confirmInput.value = "";
+      if (confirmBtn) confirmBtn.disabled = true;
       deleteDialog.showModal();
     }
   });
@@ -1430,6 +1437,13 @@ async function init() {
 }
 
 if (typeof document !== "undefined") {
+  const deleteConfirmInput = document.getElementById("deleteConfirmInput");
+  const confirmDeleteStoryBtn = document.getElementById("confirmDeleteStoryBtn");
+  if (deleteConfirmInput && confirmDeleteStoryBtn) {
+    deleteConfirmInput.addEventListener("input", () => {
+      confirmDeleteStoryBtn.disabled = deleteConfirmInput.value.trim().toUpperCase() !== "DELETE";
+    });
+  }
   initChrome({ mode: "auto", currentPage: "admin.html" });
   init();
 }

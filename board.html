@@ -49,75 +49,47 @@
 <link rel="stylesheet" href="./src/styles/cards.css" />
 <style>
   html body.board-page { overflow: hidden; }
-  #app { display: grid; grid-template-rows: auto auto 1fr; height: 100vh; }
+  #app { display: grid; grid-template-rows: auto auto 1fr; height: 100vh; height: 100dvh; }
 
-  .proto-banner {
-    padding: 6px 20px;
-    background: var(--deep);
-    color: rgba(255, 255, 255, 0.88);
-    font-size: 12px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-  .proto-banner strong { color: #fff; }
-  .proto-banner a { color: #fff; font-weight: 600; text-decoration: none; opacity: 0.92; display: inline-flex; align-items: center; min-height: 28px; padding: 4px 6px; }
-  .proto-banner a:hover { text-decoration: underline; opacity: 1; }
-
-  header {
+  header.board-titlebar {
     position: relative;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
-    padding: 12px 20px;
-    background: rgba(255, 255, 255, 0.92);
+    padding: 14px 24px;
+    background: var(--paper);
     border-bottom: 1px solid var(--line);
-    backdrop-filter: blur(8px);
     z-index: 20;
   }
-  header h1 {
+  .board-title-group {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .board-kicker {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ocean);
+    line-height: 1.3;
+  }
+  header.board-titlebar h1 {
     margin: 0;
-    font-family: Newsreader, Georgia, serif;
-    font-size: 19px;
+    font-family: var(--font-serif);
+    font-size: clamp(20px, 2.2vw, 26px);
     font-weight: 500;
-    white-space: nowrap;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .board-meta-line {
+    font-size: 12.5px;
+    color: var(--muted);
     display: flex;
     align-items: center;
     gap: 8px;
-  }
-  header h1 .board-logo { display: inline-flex; align-items: center; text-decoration: none; }
-  header h1 .board-logo img { display: block; height: 28px; width: auto; }
-  header h1 .board-word { color: var(--ocean); position: relative; }
-  header h1 .board-word::after {
-    content: "";
-    position: absolute;
-    left: -2px;
-    right: -2px;
-    bottom: 1px;
-    height: 6px;
-    background: linear-gradient(90deg, var(--marker-mint), var(--marker-sky));
-    opacity: 0.55;
-    border-radius: 2px;
-    z-index: -1;
-    transform: rotate(-1deg);
-  }
-  .diy-sub {
-    display: block;
-    font-family: Caveat, cursive;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--ocean);
-    letter-spacing: 0.2px;
-    margin-top: 2px;
-    line-height: 1;
-  }
-  .count {
-    color: var(--muted);
-    font-family: Caveat, cursive;
-    font-size: 15px;
-    font-weight: 600;
+    flex-wrap: wrap;
   }
   .controls {
     display: flex;
@@ -126,23 +98,109 @@
     flex-wrap: wrap;
     margin-left: auto;
   }
-  .btn {
-    border: 1px solid var(--line);
-    background: #fff;
+  .filter-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .filter-controls[hidden] { display: none; }
+  .cf-filter-select {
+    appearance: auto;
+    border: 1px solid var(--line-strong);
+    background: var(--white);
     color: var(--ink);
-    padding: 6px 12px;
-    border-radius: 8px;
-    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    font-size: 13px;
     font-weight: 600;
-    font-family: Inter, sans-serif;
+    font-family: var(--font-sans);
+    min-height: 44px;
     cursor: pointer;
+  }
+  .cf-filter-select:focus-visible {
+    outline: 3px solid var(--ocean);
+    outline-offset: 2px;
+  }
+  .view-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    background: var(--cork);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line);
+  }
+  .view-switch-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-height: 36px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .view-switch-btn.active {
+    background: var(--white);
+    color: var(--deep);
+    box-shadow: 0 1px 3px rgba(11, 74, 94, 0.1);
+  }
+  .btn {
+    border: 1px solid var(--line-strong);
+    background: var(--white);
+    color: var(--ink);
+    padding: 8px 14px;
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
   }
   .btn:hover { background: #f4f8fa; }
   .btn.active { background: var(--deep); color: #fff; border-color: var(--deep); }
   .btn-group { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-  .btn-group .btn { border: none; border-radius: 0; border-right: 1px solid var(--line); }
+  .btn-group .btn { border: none; border-radius: 0; border-right: 1px solid var(--line); min-height: 36px; padding: 6px 10px; font-size: 12px; }
   .btn-group .btn:last-child { border-right: none; }
+
+  .board-dock {
+    position: absolute;
+    right: 16px;
+    bottom: 14px;
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    box-shadow: var(--shadow-sm);
+    backdrop-filter: blur(6px);
+  }
+  .board-dock .btn {
+    min-height: 34px;
+    padding: 5px 10px;
+    font-size: 12px;
+    border-radius: 999px;
+  }
+  #viewport.grid-mode .view-extra { display: none; }
+  @media (max-width: 820px) {
+    header.board-titlebar { padding: 12px 16px; gap: 10px; }
+    .controls { width: 100%; justify-content: flex-start; margin-left: 0; }
+    .view-switch { display: none; }
+    .board-dock { display: none; }
+  }
 
   .tb-group {
     display: flex;
@@ -366,60 +424,145 @@
   dialog#modal {
     position: fixed;
     z-index: 60;
-    margin: auto;
+    margin: 0 0 0 auto;
     padding: 0;
     border: none;
-    width: min(520px, 94vw);
-    max-height: 88vh;
-    background: #fff;
-    border-radius: 16px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
+    border-left: 1px solid var(--line);
+    width: min(560px, 100vw);
+    height: 100dvh;
+    max-width: 100vw;
+    max-height: 100dvh;
+    background: var(--paper);
+    border-radius: 0;
+    box-shadow: -12px 0 40px rgba(11, 74, 94, 0.18);
     overflow: hidden;
     color: var(--ink);
   }
   dialog#modal[open] { display: flex; flex-direction: column; }
   dialog#modal:modal, dialog#pinModal:modal { overscroll-behavior: contain; }
   dialog#modal::backdrop, dialog#pinModal::backdrop {
-    background: rgba(11, 74, 94, 0.38);
+    background: rgba(30, 42, 48, 0.42);
     overflow: hidden;
     overscroll-behavior: contain;
   }
-  #modal .mclose {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    z-index: 2;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    border: none;
-    background: rgba(0, 0, 0, 0.45);
-    color: #fff;
-    font-size: 18px;
-    cursor: pointer;
+  #modal .mpanel-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+    flex-shrink: 0;
   }
-  #modal .mmedia-wrap { position: relative; background: #e8eef1; }
-  #modal .mmedia { width: 100%; height: 200px; object-fit: cover; display: block; }
+  #modal .mcounter {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ocean);
+  }
+  #modal .mnav-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #modal .mnav-btn, #modal .mclose {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-strong);
+    background: var(--white);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #modal .mclose { width: 44px; padding: 0; font-size: 20px; border-radius: 50%; }
+  #modal .mnav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  #modal .mscroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px 28px;
+  }
+  #modal .mq {
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--ink);
+    margin: 0 0 12px;
+    line-height: 1.3;
+  }
+  #modal .mmeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  #modal .mrole-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(42, 167, 176, 0.14);
+    color: var(--deep);
+  }
+  #modal .mmedia-wrap { position: relative; background: #e8eef1; border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 16px; }
+  #modal .mmedia { width: 100%; max-height: 260px; object-fit: cover; display: block; }
   #modal .mvideo { width: 100%; aspect-ratio: 16 / 9; border: 0; display: none; }
   #modal .mmedia-wrap.has-video .mmedia { display: none; }
   #modal .mmedia-wrap.has-video .mvideo { display: block; }
-  #modal .mbody { padding: 18px 22px 22px; overflow-y: auto; }
-  #modal .mrole { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ocean); }
-  #modal .mplace { font-size: 12px; color: var(--muted); margin: 4px 0 12px; }
-  #modal .mq { font-family: Newsreader, Georgia, serif; font-style: italic; font-size: 18px; color: var(--deep); margin: 0 0 14px; line-height: 1.4; }
-  #modal .mtext { font-size: 14px; line-height: 1.75; color: #444; }
-  #modal .mby { margin-top: 14px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  #modal .mcap { font-size: 12px; color: var(--muted); padding: 8px 12px; background: rgba(255, 255, 255, 0.72); }
+  #modal .mtext { font-size: 15px; line-height: 1.7; color: var(--ink); white-space: pre-line; }
+  #modal .mdivider { height: 1px; background: var(--line); margin: 20px 0 16px; }
+  #modal .mconsent {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background: rgba(78, 159, 126, 0.1);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  #modal .mconsent-icon { color: var(--green); font-weight: 700; flex-shrink: 0; }
+  #modal .mfooter {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  #modal .mfooter-links { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  #modal .msee-map { color: var(--ocean); font-weight: 600; text-decoration: none; }
+  #modal .msee-map:hover { text-decoration: underline; }
+  #modal .mtakedown { color: var(--pin); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+  #modal .mtakedown:hover { text-decoration: underline; }
   #modal .mlisten {
     margin-top: 16px;
     display: inline-flex;
     align-items: center;
     gap: 7px;
     padding: 8px 16px;
+    min-height: 44px;
     border: 1.5px solid var(--line);
     border-radius: 999px;
     background: #fff;
     color: var(--deep);
-    font-family: Inter, sans-serif;
+    font-family: var(--font-sans);
     font-weight: 700;
     font-size: 12.5px;
     cursor: pointer;
@@ -427,16 +570,17 @@
   }
   #modal .mlisten:hover { border-color: var(--ocean); background: rgba(42, 167, 176, 0.06); }
   #modal .mlisten.playing { background: var(--ocean); color: #fff; border-color: var(--ocean); }
-  #modal .m-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  #modal .m-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
   #modal .m-edit, #modal .m-delete {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 8px 14px;
+    min-height: 44px;
     border: 1.5px solid var(--line);
     border-radius: 999px;
     background: #fff;
-    font-family: Inter, sans-serif;
+    font-family: var(--font-sans);
     font-weight: 700;
     font-size: 12px;
     cursor: pointer;
@@ -447,6 +591,96 @@
   #modal .m-delete:hover { border-color: #E2553F; background: #fde8e8; }
   #modal .m-delete.confirming { background: #E2553F; border-color: #E2553F; color: #fff; }
   #modal .m-actions [hidden] { display: none; }
+  #modal .maction-bar {
+    display: none;
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--white);
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  @media (max-width: 820px) {
+    dialog#modal { width: 100vw; border-left: none; }
+    #modal .mnav-group .mnav-btn { display: none; }
+    #modal .maction-bar { display: flex; }
+    #modal .maction-bar .mnav-btn { flex: 1; min-height: 48px; }
+    #modal .maction-bar-mid { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  }
+
+  .empty-board-wrap {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 20px;
+    text-align: center;
+    z-index: 10;
+  }
+  .empty-board-wrap.show { display: flex; }
+  .empty-board-head { max-width: 580px; margin-bottom: 24px; }
+  .empty-board-head h2 {
+    margin: 0 0 8px;
+    font-family: var(--font-serif);
+    font-size: clamp(22px, 3vw, 28px);
+    font-weight: 500;
+    color: var(--deep);
+  }
+  .empty-board-head p { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.5; }
+  .empty-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 290px));
+    gap: 18px;
+    width: 100%;
+    max-width: 920px;
+    margin-bottom: 20px;
+    text-align: left;
+  }
+  .empty-step-card {
+    position: relative;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    box-shadow: var(--shadow-md);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .empty-step-card.is-note { background: #FFF6C9; }
+  .empty-step-head { display: flex; align-items: center; justify-content: space-between; }
+  .empty-step-kicker { font-size: 12px; font-weight: 700; color: var(--ocean); text-transform: uppercase; letter-spacing: 0.4px; }
+  .empty-step-pin { width: 12px; height: 12px; border-radius: 50%; background: var(--pin); }
+  .empty-step-card h3 { margin: 0; font-family: var(--font-serif); font-size: 18px; font-weight: 500; color: var(--deep); }
+  .empty-step-card p { margin: 0 0 8px; font-size: 13.5px; color: var(--muted); line-height: 1.5; flex: 1; }
+  .empty-step-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: var(--radius-md);
+    background: var(--deep);
+    color: var(--white);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    align-self: flex-start;
+  }
+  .empty-step-card:not(:first-child) .empty-step-btn {
+    background: var(--white);
+    color: var(--deep);
+    border: 1px solid var(--line-strong);
+  }
+  .empty-board-foot { font-size: 13px; color: var(--muted); max-width: 560px; margin: 0; }
+  @media (max-width: 820px) {
+    .empty-board-wrap { justify-content: flex-start; }
+    .empty-steps { grid-template-columns: 1fr; }
+  }
 
   .zoom-hint {
     position: absolute;
@@ -718,33 +952,38 @@
 <a href="#main-content" class="skip-link">Skip to board</a>
 <div id="app">
   <header id="cf-chrome-header" class="cf-header"></header>
-  <header>
-    <div>
-      <h1><a href="./" class="board-logo" id="boardLogoLink"><img src="./brand/corkfolk-wordmark.svg" alt="Corkfolk" width="110" height="28" /></a><span class="board-word" id="boardTitleText">Board</span></h1>
-      <span class="diy-sub" id="boardTagline">stories pinned where they happened</span>
-    </div>
-    <span class="count" id="countLabel" aria-live="polite">0 stories</span>
-    <div class="controls">
-      <button type="button" class="btn btn-pin" id="btnPin">✦ Pin a story</button>
-
-      <button type="button" class="btn btn-filters" id="btnFilters" aria-expanded="false" aria-controls="filterPanel">
-        Filters <span class="filter-dot" id="filterDot" hidden></span><span class="chev" aria-hidden="true">▾</span>
-      </button>
-
-      <div class="tb-group" aria-label="Board view controls">
-        <span class="tb-group-label">View</span>
-        <div class="btn-group" role="group" aria-label="View mode">
-          <button type="button" class="btn active" id="btnBoard" aria-pressed="true">Board</button>
-          <button type="button" class="btn" id="btnGrid" aria-pressed="false">Grid</button>
-        </div>
-        <span class="tb-divider view-extra" aria-hidden="true"></span>
-        <button type="button" class="btn view-extra" id="btnFit" title="Fit all frames">Fit board</button>
-        <button type="button" class="btn view-extra" id="btnReset" title="Default readable zoom">Reset</button>
-        <button type="button" class="btn view-extra" id="btnPauseSway">Pause sway</button>
-        <span class="tb-divider view-extra" aria-hidden="true"></span>
-        <button type="button" class="btn view-extra" id="btnZoomIn" aria-label="Zoom in">+</button>
-        <button type="button" class="btn view-extra" id="btnZoomOut" aria-label="Zoom out">−</button>
+  <header class="board-titlebar">
+    <div class="board-title-group">
+      <span class="board-kicker" id="boardKicker">Demo board</span>
+      <h1 id="boardTitleText">Corkfolk Board</h1>
+      <div class="board-meta-line">
+        <span id="boardTagline">stories pinned where they happened</span>
+        <span aria-hidden="true">·</span>
+        <span class="count" id="countLabel" aria-live="polite">0 stories</span>
       </div>
+    </div>
+    <div class="controls">
+      <div class="filter-controls" id="boardFilterControls">
+        <label class="visually-hidden" for="roleFilterSelect">Filter by role</label>
+        <select id="roleFilterSelect" class="cf-filter-select" aria-label="Filter by role">
+          <option value="all">Role: Everyone</option>
+        </select>
+        <label class="visually-hidden" for="placeFilterSelect">Filter by place</label>
+        <select id="placeFilterSelect" class="cf-filter-select" aria-label="Filter by place">
+          <option value="All">Place: All places</option>
+        </select>
+        <button type="button" class="btn btn-filters" id="btnFilters" aria-expanded="false" aria-controls="filterPanel">
+          More filters <span class="filter-dot" id="filterDot" hidden></span><span class="chev" aria-hidden="true">▾</span>
+        </button>
+      </div>
+
+      <div class="view-switch" role="group" aria-label="Board or Map view">
+        <button type="button" class="view-switch-btn active" id="btnSwitchBoard" aria-current="page">Board</button>
+        <a class="view-switch-btn" id="navMap" href="/map.html">Map</a>
+      </div>
+
+      <button type="button" class="btn" id="btnShare">Share</button>
+      <button type="button" class="btn btn-pin" id="btnPin">+ Add a story</button>
     </div>
 
     <div class="filter-panel" id="filterPanel" aria-label="Filter stories">
@@ -768,24 +1007,82 @@
       <div id="boardLayer">
         <div id="boardSurface"></div>
       </div>
+      <div class="board-dock" aria-label="Board view controls">
+        <div class="btn-group" role="group" aria-label="Layout mode">
+          <button type="button" class="btn active" id="btnBoard" aria-pressed="true">Board</button>
+          <button type="button" class="btn" id="btnGrid" aria-pressed="false">Grid</button>
+        </div>
+        <button type="button" class="btn view-extra" id="btnFit" title="Fit all frames">Fit</button>
+        <button type="button" class="btn view-extra" id="btnReset" title="Default readable zoom">Reset</button>
+        <button type="button" class="btn view-extra" id="btnPauseSway">Pause sway</button>
+        <button type="button" class="btn view-extra" id="btnZoomIn" aria-label="Zoom in">+</button>
+        <button type="button" class="btn view-extra" id="btnZoomOut" aria-label="Zoom out">−</button>
+      </div>
       <div class="zoom-hint">drag to explore · scroll to zoom · tap a story ♥</div>
       <div id="emptyState"><p id="emptyStateText">No stories match yet. Try a different region, role, or search term.</p></div>
+      <section class="empty-board-wrap" id="emptyBoardSteps" aria-label="Getting started on this board">
+        <div class="empty-board-head">
+          <h2>A clean board, ready for its first pin</h2>
+          <p id="emptyBoardSub">Three small steps get it going. Nothing is public until you choose to share it.</p>
+        </div>
+        <div class="empty-steps" id="emptyStepsGrid">
+          <article class="empty-step-card">
+            <div class="empty-step-head">
+              <span class="empty-step-kicker">Step 1</span>
+              <span class="empty-step-pin" aria-hidden="true"></span>
+            </div>
+            <h3>Pin your first story</h3>
+            <p>Write one yourself. A short one is fine, you can add photos later.</p>
+            <a class="empty-step-btn" id="emptyAddStoryLink" href="/submit.html">Add a story</a>
+          </article>
+          <article class="empty-step-card is-note">
+            <div class="empty-step-head">
+              <span class="empty-step-kicker">Step 2</span>
+              <span class="empty-step-pin" aria-hidden="true"></span>
+            </div>
+            <h3>Invite people to share</h3>
+            <p>Make a link for family or friends. Every story waits for your review.</p>
+            <a class="empty-step-btn" id="emptyInviteLink" href="/admin.html#people">Make an invite link</a>
+          </article>
+          <article class="empty-step-card">
+            <div class="empty-step-head">
+              <span class="empty-step-kicker">Step 3</span>
+              <span class="empty-step-pin" aria-hidden="true"></span>
+            </div>
+            <h3>Set up the board</h3>
+            <p>Pick who can see it, the roles people get, and whether the map shows.</p>
+            <a class="empty-step-btn" id="emptySettingsLink" href="/admin.html#settings">Board settings</a>
+          </article>
+        </div>
+        <p class="empty-board-foot">Stories you add appear here as pinned cards, and on the map if they have a place.</p>
+      </section>
     </div>
   </main>
 </div>
 
-<dialog id="modal" aria-labelledby="mBy" closedby="any">
-  <button type="button" class="mclose" id="mClose" aria-label="Close">×</button>
-  <div class="mmedia-wrap" id="mMediaWrap">
-    <img class="mmedia" id="mImg" alt="" />
-    <iframe class="mvideo" id="mVideo" title="Story video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+<dialog id="modal" aria-labelledby="mQ" closedby="any">
+  <div class="mpanel-top">
+    <span class="mcounter" id="mCounter">Story 1 of 1</span>
+    <div class="mnav-group">
+      <button type="button" class="mnav-btn" id="mPrev" aria-label="Previous story">← Previous</button>
+      <button type="button" class="mnav-btn" id="mNext" aria-label="Next story">Next →</button>
+      <button type="button" class="mclose" id="mClose" aria-label="Close">×</button>
+    </div>
   </div>
-  <div class="mbody">
-    <div class="mrole" id="mRole"></div>
-    <div class="mplace" id="mPlace"></div>
-    <div class="mq" id="mQ"></div>
+  <div class="mscroll">
+    <h2 class="mq" id="mQ"></h2>
+    <div class="mmeta">
+      <span id="mPlace"></span>
+      <span id="mDate" hidden></span>
+      <span id="mBy"></span>
+      <span class="mrole-tag" id="mRole"></span>
+    </div>
+    <div class="mmedia-wrap" id="mMediaWrap">
+      <img class="mmedia" id="mImg" alt="" />
+      <iframe class="mvideo" id="mVideo" title="Story video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      <div class="mcap" id="mCap" hidden></div>
+    </div>
     <div class="mtext" id="mText"></div>
-    <div class="mby" id="mBy"></div>
     <button type="button" class="mlisten" id="mListen" aria-pressed="false">
       <span id="mListenIcon" aria-hidden="true">🔊</span> <span id="mListenLabel">Listen to story</span>
     </button>
@@ -793,7 +1090,23 @@
       <button type="button" class="m-edit" id="mEdit">✎ Edit story</button>
       <button type="button" class="m-delete" id="mDelete">🗑 Delete</button>
     </div>
-    <p style="margin-top:10px;font-size:13px;"><a id="mTakedown" href="/takedown.html">Request edit or removal</a></p>
+    <div class="mdivider" aria-hidden="true"></div>
+    <div class="mconsent">
+      <span class="mconsent-icon" aria-hidden="true">✓</span>
+      <span id="mConsentText">Shared with consent. Everyone pictured agreed to this story being pinned to this board.</span>
+    </div>
+    <div class="mfooter">
+      <span id="mPostedBy"></span>
+      <div class="mfooter-links">
+        <a class="msee-map" id="mSeeOnMap" href="/map.html">See on map</a>
+        <a class="mtakedown" id="mTakedown" href="/takedown.html">Report or request removal</a>
+      </div>
+    </div>
+  </div>
+  <div class="maction-bar">
+    <button type="button" class="mnav-btn" id="mPrevMobile">← Previous</button>
+    <span class="maction-bar-mid" id="mCounterMobile">1 of 1</span>
+    <button type="button" class="mnav-btn" id="mNextMobile">Next →</button>
   </div>
 </dialog>
 

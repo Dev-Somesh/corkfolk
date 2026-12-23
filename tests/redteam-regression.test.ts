@@ -969,7 +969,7 @@ describe("Red-Team Security Probes: Cross-Board IDOR, Super Admin, & Media", () 
             shareName: true,
             shareMedia: true,
             reviewedWording: true,
-            noPrivateDetails: true,
+            noPrivateDetails: true, personConsentStatus: "yes",
           },
         }),
       }),
@@ -997,7 +997,7 @@ describe("Red-Team Security Probes: Cross-Board IDOR, Super Admin, & Media", () 
             shareName: true,
             shareMedia: true,
             reviewedWording: true,
-            noPrivateDetails: true,
+            noPrivateDetails: true, personConsentStatus: "yes",
           },
         }),
       }),
@@ -1213,7 +1213,7 @@ describe("Regression tests for discovered security & boundary bugs", () => {
         shareName: true,
         shareMedia: true,
         reviewedWording: true,
-        noPrivateDetails: true,
+        noPrivateDetails: true, personConsentStatus: "yes",
       },
     };
 

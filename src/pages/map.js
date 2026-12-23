@@ -46,13 +46,31 @@ const pinPicker = document.getElementById("pinPicker");
 const btnHowTo = document.getElementById("btnHowTo");
 const fWrap = document.getElementById("filters");
 const roleWrap = document.getElementById("roleFilters");
+const filterDivider = document.getElementById("filterDivider");
+const countryBadgesEl = document.getElementById("countryBadges");
+const edgeChipWest = document.getElementById("edgeChipWest");
+const edgeChipEast = document.getElementById("edgeChipEast");
+const btnWholeWorld = document.getElementById("btnWholeWorld");
+const mapEmptyOverlay = document.getElementById("mapEmptyOverlay");
+const mapKicker = document.getElementById("mapKicker");
+const btnAddStoryMap = document.getElementById("btnAddStoryMap");
+const btnEmptyAddStory = document.getElementById("btnEmptyAddStory");
+const panelKicker = document.getElementById("panelKicker");
+const panelCountryName = document.getElementById("panelCountryName");
+const panelCountChip = document.getElementById("panelCountChip");
+const countryStoryList = document.getElementById("countryStoryList");
+const countryPanelEmpty = document.getElementById("countryPanelEmpty");
 const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
+const mobileMapQuery = window.matchMedia("(max-width: 820px)");
 
 let mode = "demo";
 let board = { roles: [] };
 let program = {};
 let helpers = null;
 let accessToken = null;
+let canAdd = true;
+let selectedCountryKey = null;
+let countryBadgeData = []; // { key, svgX, svgY, count, el }
 
 let activeRegion = "All";
 let activeRole = "all";
@@ -339,21 +357,238 @@ function createStack(k, svgX, svgY) {
   stackData.push({ el, svgX, svgY, key: k });
 }
 
-function rebuildVisiblePins() {
-  clearPlacedPins();
-  pinPoints.forEach((pt) => {
-    if (getFilteredStories(pt.key).length > 0) {
-      createStack(pt.key, pt.svgX, pt.svgY);
+function svgToMapLocal(sx, sy) {
+  const mr = mapWrap.getBoundingClientRect();
+  const base = Math.min(mr.width / W, mr.height / H);
+  const t = window.d3.zoomTransform(mapWrap);
+  const vx = sx * t.k + t.x;
+  const vy = sy * t.k + t.y;
+  return [
+    (mr.width - W * base) / 2 + vx * base,
+    (mr.height - H * base) / 2 + vy * base,
+  ];
+}
+
+function repositionCountryBadges() {
+  if (!countryBadgesEl || !countryBadgeData.length) {
+    if (edgeChipWest) edgeChipWest.hidden = true;
+    if (edgeChipEast) edgeChipEast.hidden = true;
+    return;
+  }
+  const mr = mapWrap.getBoundingClientRect();
+  const placed = [];
+  const offLeft = [];
+  const offRight = [];
+  const MIN_SEP = 34;
+
+  countryBadgeData.forEach((b) => {
+    const [lx, ly] = svgToMapLocal(b.svgX, b.svgY);
+    if (lx < 16) {
+      offLeft.push(b);
+      b.el.style.display = "none";
+      return;
     }
+    if (lx > mr.width - 16) {
+      offRight.push(b);
+      b.el.style.display = "none";
+      return;
+    }
+    if (ly < 16 || ly > mr.height - 16) {
+      b.el.style.display = "none";
+      return;
+    }
+
+    let x = lx;
+    let y = ly;
+    for (let iter = 0; iter < 8; iter++) {
+      let nudged = false;
+      for (const p of placed) {
+        const dx = x - p.x;
+        const dy = y - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < MIN_SEP) {
+          const angle = dist > 0.1 ? Math.atan2(dy, dx) : (placed.length * 1.1);
+          const push = (MIN_SEP - dist) * 0.65;
+          x += Math.cos(angle) * push;
+          y += Math.sin(angle) * push;
+          nudged = true;
+        }
+      }
+      if (!nudged) break;
+    }
+    x = Math.max(18, Math.min(mr.width - 18, x));
+    y = Math.max(18, Math.min(mr.height - 18, y));
+    placed.push({ x, y });
+    b.el.style.display = "inline-flex";
+    b.el.style.left = `${x}px`;
+    b.el.style.top = `${y}px`;
   });
-  if (mapG) {
-    mapG.selectAll("path.country").classed("dim", (f) => Boolean(f.__key) && !isPlaceVisible(f.__key));
-    mapG.selectAll("circle.city-dot").classed("dim", function () {
-      return !isPlaceVisible(this.dataset.key);
+
+  if (edgeChipWest) {
+    if (offLeft.length > 0 && mobileMapQuery.matches) {
+      const first = offLeft[0];
+      const total = offLeft.reduce((acc, item) => acc + item.count, 0);
+      edgeChipWest.textContent = offLeft.length === 1 ? `‹ ${nameOf(first.key)} ${first.count}` : `‹ ${offLeft.length} west (${total})`;
+      edgeChipWest.dataset.targetKey = first.key;
+      edgeChipWest.hidden = false;
+    } else {
+      edgeChipWest.hidden = true;
+    }
+  }
+  if (edgeChipEast) {
+    if (offRight.length > 0 && mobileMapQuery.matches) {
+      const first = offRight[0];
+      const total = offRight.reduce((acc, item) => acc + item.count, 0);
+      edgeChipEast.textContent = offRight.length === 1 ? `${nameOf(first.key)} ${first.count} ›` : `${offRight.length} east (${total}) ›`;
+      edgeChipEast.dataset.targetKey = first.key;
+      edgeChipEast.hidden = false;
+    } else {
+      edgeChipEast.hidden = true;
+    }
+  }
+}
+
+function zoomToCountry(k, instant = false) {
+  if (!zoomBehavior || !window.d3) return;
+  const pt = pinPoints.find((p) => p.key === k);
+  if (!pt) return;
+  const d3 = window.d3;
+  const mr = mapWrap.getBoundingClientRect();
+  if (!mr.width || !mr.height) return;
+  const scale = mobileMapQuery.matches ? 2.8 : 2.2;
+  const tx = W / 2 - pt.svgX * scale;
+  const ty = H / 2 - pt.svgY * scale;
+  const ms = instant || matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 400;
+  const sel = d3.select("#mapWrap");
+  const transform = d3.zoomIdentity.translate(tx, ty).scale(scale);
+  if (ms === 0) {
+    sel.call(zoomBehavior.transform, transform);
+  } else {
+    sel.transition().duration(ms).call(zoomBehavior.transform, transform);
+  }
+}
+
+function renderCountryPanel() {
+  const visibleKeys = pinPoints.map((p) => p.key).filter((k) => isPlaceVisible(k));
+  const totalStories = visibleKeys.reduce((sum, k) => sum + getFilteredStories(k).length, 0);
+
+  if (mapKicker) {
+    if (visibleKeys.length === 0) {
+      mapKicker.textContent = "No places pinned yet";
+    } else {
+      mapKicker.textContent = `${totalStories} ${totalStories === 1 ? "story" : "stories"} across ${visibleKeys.length} ${visibleKeys.length === 1 ? "country" : "countries"}`;
+    }
+  }
+
+  if (mapEmptyOverlay) {
+    mapEmptyOverlay.classList.toggle("show", visibleKeys.length === 0);
+  }
+
+  if (visibleKeys.length === 0) {
+    selectedCountryKey = null;
+    if (panelKicker) panelKicker.textContent = "Places";
+    if (panelCountryName) panelCountryName.textContent = "Nothing here yet";
+    if (panelCountChip) panelCountChip.textContent = "0 countries";
+    if (countryStoryList) {
+      countryStoryList.innerHTML = "";
+      countryStoryList.hidden = true;
+    }
+    if (countryPanelEmpty) countryPanelEmpty.hidden = false;
+    return;
+  }
+
+  if (!selectedCountryKey || !visibleKeys.includes(selectedCountryKey)) {
+    selectedCountryKey = visibleKeys[0];
+  }
+
+  if (countryPanelEmpty) countryPanelEmpty.hidden = true;
+  if (countryStoryList) countryStoryList.hidden = false;
+
+  const entries = getFilteredStories(selectedCountryKey);
+  if (panelKicker) panelKicker.textContent = "Selected country";
+  if (panelCountryName) panelCountryName.textContent = nameOf(selectedCountryKey);
+  if (panelCountChip) {
+    panelCountChip.textContent = `${entries.length} ${entries.length === 1 ? "story" : "stories"}`;
+  }
+
+  if (countryStoryList) {
+    countryStoryList.innerHTML = entries
+      .map(({ s, idx }) => {
+        const img = safeImgUrl(s.thumb || s.img) || placeholderMiniImg(s.role);
+        const rObj = roleOf(s.role);
+        const metaParts = [s.place || nameOf(selectedCountryKey), s.date || "", (s.by || "").split(",")[0].trim()].filter(Boolean);
+        return `
+          <button type="button" class="country-story-row" data-story-idx="${idx}">
+            <img class="country-story-thumb" src="${esc(img)}" alt="" loading="lazy" />
+            <div class="country-story-info">
+              <p class="country-story-quote">${esc(s.q || "")}</p>
+              <div class="country-story-meta">${esc(metaParts.join(" · "))} · <span class="badge ${roleTone(s.role)}">${esc(rObj.label)}</span></div>
+            </div>
+          </button>`;
+      })
+      .join("");
+
+    countryStoryList.querySelectorAll(".country-story-row").forEach((row) => {
+      row.addEventListener("click", () => {
+        const idx = Number(row.dataset.storyIdx);
+        openModal(selectedCountryKey, idx);
+      });
     });
   }
-  repositionStacks();
-  repositionBalloons();
+}
+
+function selectCountry(k) {
+  if (!k || !isPlaceVisible(k)) return;
+  selectedCountryKey = k;
+  if (mapG) {
+    mapG.selectAll("path.country").classed("selected", (f) => f.__key === selectedCountryKey);
+  }
+  countryBadgeData.forEach((b) => {
+    b.el.classList.toggle("selected", b.key === selectedCountryKey);
+  });
+  renderCountryPanel();
+}
+
+function rebuildVisiblePins() {
+  clearPlacedPins();
+  if (countryBadgesEl) countryBadgesEl.innerHTML = "";
+  countryBadgeData = [];
+
+  const visibleKeys = pinPoints.map((p) => p.key).filter((k) => isPlaceVisible(k));
+  if (!selectedCountryKey || !visibleKeys.includes(selectedCountryKey)) {
+    selectedCountryKey = visibleKeys[0] || null;
+  }
+
+  pinPoints.forEach((pt) => {
+    const entries = getFilteredStories(pt.key);
+    if (!entries.length || !isPlaceVisible(pt.key)) return;
+    const badge = document.createElement("button");
+    badge.type = "button";
+    badge.className = "country-badge" + (pt.key === selectedCountryKey ? " selected" : "");
+    badge.textContent = String(entries.length);
+    badge.setAttribute("aria-label", `${nameOf(pt.key)}: ${entries.length} ${entries.length === 1 ? "story" : "stories"}`);
+    badge.addEventListener("click", (e) => {
+      e.stopPropagation();
+      selectCountry(pt.key);
+    });
+    if (countryBadgesEl) countryBadgesEl.appendChild(badge);
+    countryBadgeData.push({
+      key: pt.key,
+      svgX: pt.svgX,
+      svgY: pt.svgY,
+      count: entries.length,
+      el: badge,
+    });
+  });
+
+  if (mapG) {
+    mapG.selectAll("path.country")
+      .classed("dim", (f) => Boolean(f.__key) && !isPlaceVisible(f.__key))
+      .classed("selected", (f) => Boolean(f.__key) && f.__key === selectedCountryKey);
+  }
+
+  renderCountryPanel();
+  repositionCountryBadges();
 }
 
 function quickTip(k, e) {
@@ -399,11 +634,18 @@ function openModal(k, storyIdx, pinColors) {
     mediaHtml = `<div class="media"><img src="${esc(img)}" alt="${esc(s.cap || name)}" /></div>`;
   }
 
+  const curSlug = mode === "live" && board.slug ? board.slug : "";
+  const takedownQs = new URLSearchParams();
+  if (curSlug) takedownQs.set("board", curSlug);
+  if (s.id) takedownQs.set("story", String(s.id));
+  const takedownHref = `/takedown.html${takedownQs.toString() ? `?${takedownQs.toString()}` : ""}`;
+  const consentNote = `Shared with consent. ${esc(name)} and everyone pictured agreed to this story being pinned to this board.`;
+
   const pagerHtml =
     pool.length > 1
       ? `<div class="pop-pager">` +
-        `<button type="button" id="popPrev" aria-label="Previous story">← Prev</button>` +
-        `<span>${currentPos + 1} / ${pool.length}</span>` +
+        `<button type="button" id="popPrev" aria-label="Previous story">← Previous</button>` +
+        `<span>${currentPos + 1} of ${pool.length}</span>` +
         `<button type="button" id="popNext" aria-label="Next story">Next →</button>` +
         `</div>`
       : "";
@@ -420,13 +662,15 @@ function openModal(k, storyIdx, pinColors) {
     `    <button type="button" class="pop-close" id="popClose" aria-label="Close">×</button>` +
     mediaHtml +
     `    <div class="mbody">` +
-    `      <div class="loc">${esc(nameOf(k))}</div>` +
+    `      <div class="loc">${esc(s.place || nameOf(k))}</div>` +
     `      <span class="badge ${roleTone(s.role)}">${esc(roleOf(s.role).label)}</span>` +
     `      <p class="quote">"${esc(s.q)}"</p>` +
     (s.full && s.full !== s.q ? `<p class="full-copy">${esc(s.full)}</p>` : "") +
     `      <div class="divider"></div>` +
     `      <div class="byname">${esc(name)}</div>` +
     (detail ? `<p class="bydetail">${esc(detail)}</p>` : "") +
+    `      <p style="margin:10px 0 6px;padding:8px 10px;border-radius:8px;background:rgba(78,159,126,0.1);font-size:12px;line-height:1.45;color:#1E2A30;">✓ ${consentNote}</p>` +
+    `      <p style="margin:6px 0 0;font-size:12px;"><a href="${esc(takedownHref)}" style="color:#E2553F;font-weight:600;text-decoration:none;">Report or request removal</a></p>` +
     pagerHtml +
     `    </div>` +
     `  </article>` +
@@ -496,41 +740,6 @@ function showPicker(entries) {
   if (!pinPicker.open) pinPicker.showModal();
 }
 
-function isFiniteCoordValue(v) {
-  return v != null && v !== "" && Number.isFinite(Number(v));
-}
-
-function resolveCoordsForProgramKey(k) {
-  const entry = hasProgramKey(k) ? program[k] : null;
-  if (!entry) return null;
-  if (
-    Array.isArray(entry.coords) &&
-    entry.coords.length === 2 &&
-    isFiniteCoordValue(entry.coords[0]) &&
-    isFiniteCoordValue(entry.coords[1])
-  ) {
-    return [Number(entry.coords[0]), Number(entry.coords[1])];
-  }
-  if (entry.lng != null && entry.lat != null && isFiniteCoordValue(entry.lng) && isFiniteCoordValue(entry.lat)) {
-    return [Number(entry.lng), Number(entry.lat)];
-  }
-  const stories = entry.stories || [];
-  for (const s of stories) {
-    if (
-      Array.isArray(s.coords) &&
-      s.coords.length === 2 &&
-      isFiniteCoordValue(s.coords[0]) &&
-      isFiniteCoordValue(s.coords[1])
-    ) {
-      return [Number(s.coords[0]), Number(s.coords[1])];
-    }
-    if (s.lng != null && s.lat != null && isFiniteCoordValue(s.lng) && isFiniteCoordValue(s.lat)) {
-      return [Number(s.lng), Number(s.lat)];
-    }
-  }
-  return null;
-}
-
 function buildIsoLookup() {
   const isoLookup = Object.create(null);
   Object.keys(program || {}).forEach((k) => {
@@ -575,6 +784,11 @@ function drawMap(world) {
     .on("mousemove", (e, f) => {
       if (f.__key && isPlaceVisible(f.__key)) quickTip(f.__key, e);
     })
+    .on("click", (e, f) => {
+      if (f.__key && isPlaceVisible(f.__key)) {
+        selectCountry(f.__key);
+      }
+    })
     .on("mouseleave", hideTip);
 
   const OVERRIDES = {
@@ -585,45 +799,7 @@ function drawMap(world) {
   pinPoints.length = 0;
   const placedKeys = new Set();
 
-  // 1. Place explicit city pins from global CITIES (demo mode) and program entries with coordinates
-  const cityCoordsByKey = new Map();
-  const citiesList = (typeof window !== "undefined" && window.CITIES) || (typeof CITIES !== "undefined" ? CITIES : null);
-  if (Array.isArray(citiesList)) {
-    citiesList.forEach((c) => {
-      if (c && c.key && Array.isArray(c.coords) && c.coords.length === 2) {
-        cityCoordsByKey.set(c.key, [Number(c.coords[0]), Number(c.coords[1])]);
-      }
-    });
-  }
-  Object.keys(program || {}).forEach((k) => {
-    if (!cityCoordsByKey.has(k)) {
-      const coords = resolveCoordsForProgramKey(k);
-      if (coords) cityCoordsByKey.set(k, coords);
-    }
-  });
-
-  cityCoordsByKey.forEach((coords, k) => {
-    if (!hasProgramKey(k) || !program[k] || !program[k].stories || !program[k].stories.length) return;
-    const projected = proj(coords);
-    if (!projected || Number.isNaN(projected[0]) || Number.isNaN(projected[1])) return;
-    const [sx, sy] = projected;
-    placedKeys.add(k);
-    pinPoints.push({ key: k, svgX: sx, svgY: sy, isCity: true });
-
-    mapG
-      .append("circle")
-      .attr("class", "city-dot")
-      .attr("data-key", k)
-      .attr("cx", sx)
-      .attr("cy", sy)
-      .attr("r", 3.5)
-      .on("mousemove", (e) => {
-        if (isPlaceVisible(k)) quickTip(k, e);
-      })
-      .on("mouseleave", hideTip);
-  });
-
-  // 2. Place country polygon centroid pins for matched countries not already placed as city pins
+  // Country-level only (privacy): place centroid pins for countries with stories
   feats.forEach((f) => {
     if (!f.__key || placedKeys.has(f.__key) || !hasProgramKey(f.__key) || !program[f.__key]?.stories?.length) return;
     const [sx, sy] = Object.prototype.hasOwnProperty.call(OVERRIDES, f.__key)
@@ -635,6 +811,21 @@ function drawMap(world) {
   });
 
   rebuildVisiblePins();
+
+  const params = new URLSearchParams(window.location.search);
+  const reqCountry = params.get("country");
+  const reqStory = params.get("story");
+  if (reqCountry && isPlaceVisible(reqCountry)) {
+    selectCountry(reqCountry);
+  }
+  if (mobileMapQuery.matches && selectedCountryKey) {
+    zoomToCountry(selectedCountryKey, true);
+  }
+  if (reqStory && selectedCountryKey) {
+    const entries = getFilteredStories(selectedCountryKey);
+    const match = entries.find(({ s }) => String(s.id) === String(reqStory));
+    if (match) openModal(selectedCountryKey, match.idx);
+  }
 }
 
 function setupZoomAndHelp() {
@@ -653,10 +844,35 @@ function setupZoomAndHelp() {
     .on("zoom", (event) => {
       if (mapG) mapG.attr("transform", event.transform);
       currentZoom = event.transform.k;
-      requestAnimationFrame(repositionStacks);
-      if (isTouchDevice) requestAnimationFrame(repositionBalloons);
+      requestAnimationFrame(repositionCountryBadges);
     });
   mapWrapSel.call(zoomBehavior);
+
+  if (btnWholeWorld) {
+    btnWholeWorld.addEventListener("click", () => {
+      const ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 400;
+      mapWrapSel.transition().duration(ms).call(zoomBehavior.transform, d3.zoomIdentity);
+    });
+  }
+  if (edgeChipWest) {
+    edgeChipWest.addEventListener("click", () => {
+      const k = edgeChipWest.dataset.targetKey;
+      if (k) {
+        selectCountry(k);
+        zoomToCountry(k);
+      }
+    });
+  }
+  if (edgeChipEast) {
+    edgeChipEast.addEventListener("click", () => {
+      const k = edgeChipEast.dataset.targetKey;
+      if (k) {
+        selectCountry(k);
+        zoomToCountry(k);
+      }
+    });
+  }
+  window.addEventListener("resize", () => requestAnimationFrame(repositionCountryBadges));
 
   const zoomMs = (ms) => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms);
   document.getElementById("btnZoomIn").addEventListener("click", () => {
@@ -744,27 +960,20 @@ function buildFilterChips() {
 }
 
 function updateLiveNavigationAndMeta() {
-  const logoLink = document.getElementById("mapLogoLink");
-  const navHome = document.getElementById("navHome");
   const navBoard = document.getElementById("navBoard");
-  const navAdmin = document.getElementById("navAdmin");
-  const bannerNotice = document.getElementById("bannerNotice");
-
-  if (logoLink) logoLink.href = "/";
-  if (navHome) navHome.href = "/";
 
   if (mode === "live") {
     const encodedSlug = encodeURIComponent(board.slug || "");
     if (navBoard) navBoard.href = `/b/${encodedSlug}`;
-    if (navAdmin) {
-      navAdmin.href = `/b/${encodedSlug}/admin`;
-      navAdmin.hidden = !accessToken;
+    if (btnAddStoryMap) {
+      btnAddStoryMap.href = `/submit.html?b=${encodedSlug}`;
+      btnAddStoryMap.hidden = !canAdd;
     }
-    const visText = board.visibility && board.visibility !== "public" ? ` · ${board.visibility}` : "";
-    if (bannerNotice) {
-      bannerNotice.innerHTML = `<strong>${esc(board.title || board.slug || "Corkfolk Map")}</strong>${esc(visText)}`;
+    if (btnEmptyAddStory) {
+      btnEmptyAddStory.href = `/submit.html?b=${encodedSlug}`;
+      btnEmptyAddStory.hidden = !canAdd;
     }
-    document.getElementById("mapTitleText").textContent = (board.title || "Map") + " Map";
+    document.getElementById("mapTitleText").textContent = board.title || "Corkfolk Map";
     document.title = (board.title || "Corkfolk") + " Map - Corkfolk";
     if (!isTouchDevice) {
       document.getElementById("mapTagline").textContent = board.tagline || "Stories pinned where they happened";
@@ -775,7 +984,14 @@ function updateLiveNavigationAndMeta() {
     }
   } else {
     if (navBoard) navBoard.href = "/board.html";
-    if (navAdmin) navAdmin.hidden = true;
+    if (btnAddStoryMap) {
+      btnAddStoryMap.href = "/board.html";
+      btnAddStoryMap.hidden = false;
+    }
+    if (btnEmptyAddStory) {
+      btnEmptyAddStory.href = "/board.html";
+      btnEmptyAddStory.hidden = false;
+    }
   }
 
   document.getElementById("legendActive").textContent = board.mapActiveLabel || "Has stories";
@@ -791,15 +1007,28 @@ async function init() {
   setupZoomAndHelp();
   accessToken = getAccessToken();
 
+  const chromeRes = await initChrome({ mode: "auto", dark: true, currentPage: "map.html" }).catch(() => ({ me: null }));
+  const me = chromeRes?.me || null;
+  const viewerRole = me?.activeWorkspace?.role ? String(me.activeWorkspace.role).toLowerCase() : null;
+  canAdd = viewerRole === "owner" || viewerRole === "admin" || viewerRole === "contributor";
+
   try {
     const loaded = await loadBoardData({ accessToken });
     mode = loaded.mode;
     board = loaded.board || { roles: [] };
     program = loaded.program || {};
     helpers = loaded.helpers;
+    if (mode === "demo") {
+      canAdd = true;
+    }
+
+    const hasStories = Object.values(program || {}).some((entry) => Array.isArray(entry?.stories) && entry.stories.length > 0);
+    if (fWrap) fWrap.hidden = !hasStories;
+    if (roleWrap) roleWrap.hidden = !hasStories;
+    if (filterDivider) filterDivider.hidden = !hasStories;
 
     updateLiveNavigationAndMeta();
-    buildFilterChips();
+    if (hasStories) buildFilterChips();
 
     const world = window.WORLD_ATLAS
       ? window.WORLD_ATLAS
@@ -823,5 +1052,4 @@ async function init() {
   }
 }
 
-initChrome({ mode: "auto", dark: true, currentPage: "map.html" });
 init();

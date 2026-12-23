@@ -44,10 +44,11 @@ async function readApiError(res, fallback) {
  * Upload a story photo through the signed-URL + finalize flow.
  * Supports either authenticated Owner/Editor JWT (`accessToken`) or
  * contributor `inviteToken` + `turnstileToken`.
+ * Optional `onProgress(pct)` and `signal` (AbortSignal) for progress & cancel.
  */
 export async function uploadStoryImage(
   file,
-  { boardSlug, inviteToken, turnstileToken, accessToken } = {}
+  { boardSlug, inviteToken, turnstileToken, accessToken, onProgress, signal } = {}
 ) {
   const check = validateImageFile(file);
   if (!check.ok) {
@@ -57,6 +58,14 @@ export async function uploadStoryImage(
     throw new Error("Board slug is required for upload.");
   }
 
+  const report = (pct) => {
+    if (typeof onProgress === "function") {
+      onProgress(Math.max(0, Math.min(100, Math.round(pct))));
+    }
+  };
+
+  report(5);
+
   const authHeaders = { "Content-Type": "application/json" };
   if (accessToken) {
     authHeaders.Authorization = `Bearer ${accessToken}`;
@@ -65,6 +74,7 @@ export async function uploadStoryImage(
   const urlRes = await fetch("/api/media/upload-url", {
     method: "POST",
     headers: authHeaders,
+    signal,
     body: JSON.stringify({
       boardSlug,
       mimeType: file.type,
@@ -84,18 +94,67 @@ export async function uploadStoryImage(
     throw new Error("Server returned an incomplete upload target.");
   }
 
-  const putRes = await fetch(uploadUrl, {
-    method: "PUT",
-    headers: { "Content-Type": file.type },
-    body: file,
-  });
-  if (!putRes.ok) {
-    throw new Error(`Image upload failed (${putRes.status}).`);
+  report(15);
+
+  if (typeof XMLHttpRequest !== "undefined") {
+    await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", uploadUrl, true);
+      xhr.setRequestHeader("Content-Type", file.type);
+
+      const onAbort = () => {
+        xhr.abort();
+        reject(new DOMException("Upload cancelled.", "AbortError"));
+      };
+      if (signal) {
+        if (signal.aborted) {
+          onAbort();
+          return;
+        }
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
+
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable && ev.total > 0) {
+          const pct = 15 + (ev.loaded / ev.total) * 70;
+          report(pct);
+        }
+      };
+
+      xhr.onload = () => {
+        signal?.removeEventListener("abort", onAbort);
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve();
+        } else {
+          reject(new Error(`Image upload failed (${xhr.status}).`));
+        }
+      };
+
+      xhr.onerror = () => {
+        signal?.removeEventListener("abort", onAbort);
+        reject(new Error("Connection lost while uploading photo. Please retry."));
+      };
+
+      xhr.send(file);
+    });
+  } else {
+    const putRes = await fetch(uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": file.type },
+      body: file,
+      signal,
+    });
+    if (!putRes.ok) {
+      throw new Error(`Image upload failed (${putRes.status}).`);
+    }
   }
+
+  report(90);
 
   const finRes = await fetch("/api/media/finalize", {
     method: "POST",
     headers: authHeaders,
+    signal,
     body: JSON.stringify({
       mediaId,
       ...(finalizeToken ? { finalizeToken } : {}),
@@ -108,5 +167,6 @@ export async function uploadStoryImage(
     );
   }
 
+  report(100);
   return finRes.json();
 }

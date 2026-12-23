@@ -81,7 +81,6 @@ interface ProgramStoryItem {
   country: string;
   iso: string;
   region: string;
-  coords: [number, number] | null;
   img: string;
   thumb: string;
   cap: string;
@@ -95,9 +94,6 @@ interface ProgramPlaceGroup {
   label: string;
   iso?: string;
   region: string;
-  lat?: number;
-  lng?: number;
-  coords?: [number, number];
   stories: ProgramStoryItem[];
 }
 
@@ -126,9 +122,7 @@ function buildBoardResponsePayload(
       Number.isFinite(Number(row.lat)) &&
       Number.isFinite(Number(row.lng));
 
-    const coords: [number, number] | null = hasCoords
-      ? [Number(row.lng), Number(row.lat)]
-      : null;
+    // Exact lat/lng stay private: the public board only exposes place and country.
 
     const groupKey = row.country_name
       ? row.country_name
@@ -142,23 +136,11 @@ function buildBoardResponsePayload(
         label: groupLabel,
         ...(row.country_iso ? { iso: row.country_iso } : {}),
         region: row.region,
-        ...(coords
-          ? {
-              lat: Number(row.lat),
-              lng: Number(row.lng),
-              coords,
-            }
-          : {}),
         stories: [],
       };
     } else {
       if (!program[groupKey].iso && row.country_iso) {
         program[groupKey].iso = row.country_iso;
-      }
-      if (!program[groupKey].coords && coords) {
-        program[groupKey].lat = Number(row.lat);
-        program[groupKey].lng = Number(row.lng);
-        program[groupKey].coords = coords;
       }
     }
 
@@ -184,7 +166,6 @@ function buildBoardResponsePayload(
       country: row.country_name || "",
       iso: row.country_iso || "",
       region: row.region,
-      coords,
       img,
       thumb,
       cap: row.photo_caption || "",

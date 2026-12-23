@@ -31,9 +31,36 @@
 
     <div id="submitBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
 
+    <section id="inviteDeadPanel" class="cf-panel" hidden aria-labelledby="inviteDeadHeading">
+      <h2 id="inviteDeadHeading">This invite link no longer works</h2>
+      <p id="inviteDeadDetail" class="cf-lede">It may have expired, reached its limit, or been turned off by the board host.</p>
+      <div class="cf-actions-row">
+        <a id="inviteDeadBoardLink" class="btn-primary" href="/board.html">Back to board</a>
+        <a class="btn-ghost" href="/index.html">Go to Corkfolk home</a>
+      </div>
+    </section>
+
+    <section id="boardFullPanel" class="cf-panel" hidden aria-labelledby="boardFullHeading">
+      <h2 id="boardFullHeading">This board is full right now</h2>
+      <p id="boardFullDetail" class="cf-lede">This board has reached its story limit. You can save your story as a draft on this device so nothing is lost.</p>
+      <div class="cf-actions-row">
+        <button id="saveDraftBtn" type="button" class="btn-primary">Save as draft</button>
+        <a id="boardFullBackLink" class="btn-ghost" href="/board.html">Back to board</a>
+      </div>
+    </section>
+
+    <section id="editDeniedPanel" class="cf-panel" hidden aria-labelledby="editDeniedHeading">
+      <h2 id="editDeniedHeading">You can only edit stories you submitted</h2>
+      <p id="editDeniedReason" class="cf-lede">This story was pinned by someone else. Ask a board Owner or Admin if it needs changes, or request removal if you are pictured.</p>
+      <div id="editDeniedPreview" class="cf-panel" style="margin-top:12px;background:var(--paper);"></div>
+      <div class="cf-actions-row" style="margin-top:14px;">
+        <a id="editDeniedBoardLink" class="btn-primary" href="/board.html">Back to board</a>
+      </div>
+    </section>
+
     <section id="successPanel" class="cf-panel" hidden aria-labelledby="successHeading">
-      <h2 id="successHeading">Thank you, your story was received</h2>
-      <p id="successDetail" class="cf-lede">An editor will review your story and consent record before publishing it to the board.</p>
+      <h2 id="successHeading">Your story is waiting for review</h2>
+      <p id="successDetail" class="cf-lede">Thank you. An editor will check your story and consent record. Once approved, it will appear on the board and map.</p>
       <div class="cf-actions-row">
         <a id="successBoardLink" class="btn-primary" href="/board.html">Back to board</a>
         <button id="submitAnotherBtn" type="button" class="btn-ghost">Submit another story</button>
@@ -141,19 +168,22 @@
         </div>
       </div>
 
-      <div class="cf-grid-2">
-        <div class="field">
-          <label for="lat">Latitude (optional)</label>
-          <span id="latHint" class="hint">Decimal degrees (-90 to 90) for exact city pins.</span>
-          <input type="number" id="lat" name="lat" step="any" min="-90" max="90" aria-describedby="latHint" placeholder="38.7223" />
-        </div>
+      <details class="cf-details" style="margin-bottom: 14px;">
+        <summary>Exact map coordinates (optional, country level is used by default)</summary>
+        <div class="cf-grid-2" style="margin-top: 10px;">
+          <div class="field">
+            <label for="lat">Latitude (optional)</label>
+            <span id="latHint" class="hint">Decimal degrees (-90 to 90).</span>
+            <input type="number" id="lat" name="lat" step="any" min="-90" max="90" aria-describedby="latHint" placeholder="38.7223" />
+          </div>
 
-        <div class="field">
-          <label for="lng">Longitude (optional)</label>
-          <span id="lngHint" class="hint">Decimal degrees (-180 to 180) for exact city pins.</span>
-          <input type="number" id="lng" name="lng" step="any" min="-180" max="180" aria-describedby="lngHint" placeholder="-9.1393" />
+          <div class="field">
+            <label for="lng">Longitude (optional)</label>
+            <span id="lngHint" class="hint">Decimal degrees (-180 to 180).</span>
+            <input type="number" id="lng" name="lng" step="any" min="-180" max="180" aria-describedby="lngHint" placeholder="-9.1393" />
+          </div>
         </div>
-      </div>
+      </details>
 
       <h2>3. Card style &amp; media</h2>
       <div class="field">
@@ -168,6 +198,19 @@
         <input type="file" id="photoFile" name="photoFile" accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="photoFileHint" data-error="photoFileError" />
         <span id="photoFileError" class="error-msg">Choose a JPEG, PNG, WebP, or GIF image up to 5 MB.</span>
         <div id="photoUploadStatus" class="hint" aria-live="polite"></div>
+        <div id="photoProgressWrap" class="cf-upload-progress" hidden style="margin-top:8px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <progress id="photoProgressBar" max="100" value="0" style="flex:1;height:10px;"></progress>
+            <span id="photoProgressPct" class="hint" style="min-width:38px;">0%</span>
+            <button id="cancelUploadBtn" type="button" class="btn-ghost btn-sm">Cancel</button>
+          </div>
+        </div>
+        <div id="photoUploadErrorBox" class="alert-banner error" hidden role="alert" style="margin-top:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;width:100%;">
+            <span id="photoUploadErrorText">Photo upload failed.</span>
+            <button id="retryUploadBtn" type="button" class="btn-ghost btn-sm">Retry upload</button>
+          </div>
+        </div>
         <div id="photoPreviewWrap" class="cf-upload-preview" hidden>
           <img id="photoPreviewImg" alt="Uploaded story preview" />
           <div>
@@ -190,8 +233,39 @@
         <span id="youtubeUrlError" class="error-msg">Enter a valid YouTube link (youtube.com or youtu.be).</span>
       </div>
 
-      <h2>4. Digital consent checklist</h2>
-      <p class="hint" style="margin-bottom: 12px;">Every checkbox below is required before your story can be submitted for review. Consent records are kept private for editors and takedown audits.</p>
+      <h2>4. People named &amp; digital consent</h2>
+      <p class="hint" style="margin-bottom: 12px;">Every person named or pictured must agree before a story is sent for review. Consent records are kept private for editors and takedown audits.</p>
+
+      <div class="cf-panel" style="padding:14px;background:var(--paper);margin-bottom:14px;">
+        <div class="field">
+          <label for="peopleNamed">People named or pictured (optional if only you)</label>
+          <span id="peopleNamedHint" class="hint">List first names or initials of anyone else in the story or photo.</span>
+          <input type="text" id="peopleNamed" name="peopleNamed" maxlength="200" aria-describedby="peopleNamedHint" placeholder="e.g. Rosa, Paolo" />
+        </div>
+        <div class="cf-grid-2">
+          <div class="field">
+            <label for="personConsentStatus">Did everyone named or pictured agree?</label>
+            <select id="personConsentStatus" name="personConsentStatus" required>
+              <option value="" selected disabled>Choose an answer</option>
+              <option value="yes">Yes, everyone agreed</option>
+              <option value="not_sure">Not sure yet</option>
+              <option value="no">No</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="consentMethod">How did they agree?</label>
+            <select id="consentMethod" name="consentMethod">
+              <option value="in_person">In person</option>
+              <option value="message">By message or email</option>
+              <option value="phone">By phone</option>
+              <option value="written">In writing</option>
+            </select>
+          </div>
+        </div>
+        <div id="personConsentWarning" class="alert-banner warning" hidden role="alert" style="margin-top:8px;">
+          <div>Everyone named or pictured must say Yes before this story can be sent for review.</div>
+        </div>
+      </div>
 
       <div class="cf-check-row">
         <input type="checkbox" id="shareStory" name="shareStory" required />
@@ -219,9 +293,30 @@
         <label for="isMinor">This story features or is submitted on behalf of a person under 18 (minor).</label>
       </div>
 
-      <div id="guardianRow" class="cf-check-row" hidden>
-        <input type="checkbox" id="guardianConfirmed" name="guardianConfirmed" />
-        <label for="guardianConfirmed">I confirm a parent or legal guardian has reviewed and consented to sharing this story and media.</label>
+      <div id="guardianRow" hidden style="margin:10px 0 14px;padding:14px;border:1px solid var(--line-strong);border-radius:10px;background:var(--paper);">
+        <p class="hint" style="margin:0 0 10px;"><strong>Parent or guardian consent required:</strong> A story featuring someone under 18 cannot be sent for review without a parent or legal guardian's details and confirmation.</p>
+        <div class="cf-grid-2">
+          <div class="field">
+            <label for="guardianName">Parent or guardian name</label>
+            <input type="text" id="guardianName" name="guardianName" maxlength="120" placeholder="e.g. Maria S." />
+          </div>
+          <div class="field">
+            <label for="guardianRelationship">Relationship</label>
+            <input type="text" id="guardianRelationship" name="guardianRelationship" maxlength="60" placeholder="e.g. Mother, Legal guardian" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="guardianMethod">How the guardian agreed</label>
+          <select id="guardianMethod" name="guardianMethod">
+            <option value="in_person">In person</option>
+            <option value="message">By message or email</option>
+            <option value="written">In writing</option>
+          </select>
+        </div>
+        <div class="cf-check-row">
+          <input type="checkbox" id="guardianConfirmed" name="guardianConfirmed" />
+          <label for="guardianConfirmed">I confirm a parent or legal guardian has reviewed and consented to sharing this story and media.</label>
+        </div>
       </div>
 
       <div class="cf-grid-2" style="margin-top: 14px;">
@@ -240,6 +335,7 @@
       </div>
 
       <div id="turnstileContainer" class="field" aria-label="Bot verification">
+        <div id="turnstileStatus" class="hint" aria-live="polite"></div>
         <div id="turnstileWidget"></div>
         <input type="hidden" id="turnstileToken" name="turnstileToken" value="" />
       </div>
