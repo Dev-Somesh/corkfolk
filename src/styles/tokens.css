@@ -273,3 +273,8 @@ html, body {
 .site-footer a:hover {
   text-decoration: underline;
 }
+
+/* The hidden attribute always wins, even over display rules on a class. */
+[hidden] {
+  display: none !important;
+}

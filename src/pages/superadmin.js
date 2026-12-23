@@ -146,6 +146,11 @@ async function init() {
   const refreshAllBtn = document.getElementById("refreshAllBtn");
   const signOutBtn = document.getElementById("signOutBtn");
 
+  if (!session && isConfigured()) {
+    window.location.replace("/login.html?next=" + encodeURIComponent("/superadmin.html"));
+    return;
+  }
+
   if (!session) {
     if (!isConfigured() && authPrompt) {
       authPrompt.innerHTML =
