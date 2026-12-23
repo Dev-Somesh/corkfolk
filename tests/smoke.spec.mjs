@@ -332,6 +332,14 @@ async function runSmoke() {
       const { pageErrors, consoleErrors } = await attachGuards(page);
 
       let createdPayload = null;
+      await page.route("**/api/workspaces", async (route) => {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ workspaces: [{ id: "ws-1", name: "Personal", is_personal: true }] }),
+        });
+      });
+
       await page.route("**/api/boards", async (route) => {
         if (route.request().method() === "POST") {
           createdPayload = JSON.parse(route.request().postData() || "{}");
@@ -387,7 +395,7 @@ async function runSmoke() {
       assert.equal(autoSlug, "harborview-stories");
 
       await Promise.all([
-        page.waitForURL("**/b/harborview-stories/admin"),
+        page.waitForURL("**/b/harborview-stories/admin**"),
         page.locator("#createSubmitBtn").click(),
       ]);
       assert.equal(createdPayload.slug, "harborview-stories");

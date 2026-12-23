@@ -603,6 +603,13 @@ async function init() {
       }
 
       adminWorkspace.hidden = false;
+      if (new URLSearchParams(window.location.search).get("welcome") === "1") {
+        setBanner(
+          adminBanner,
+          "success",
+          '<div><strong>Your board is ready!</strong> Next step: open the <strong>Invite links</strong> tab to invite contributors, or visit <a href="/workspace.html">Workspace settings</a> to invite teammates.</div>'
+        );
+      }
       renderQuotaMeters();
       renderStories();
       renderInvites();

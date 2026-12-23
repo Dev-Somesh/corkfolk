@@ -121,6 +121,52 @@ async function init() {
 
   authPrompt.hidden = true;
   form.hidden = false;
+  const onboardingBar = document.getElementById("onboardingBar");
+  const workspaceSelect = document.getElementById("onboardingWorkspace");
+  const newWorkspaceName = document.getElementById("newWorkspaceName");
+  const createWorkspaceInlineBtn = document.getElementById("createWorkspaceInlineBtn");
+  if (onboardingBar) {
+    onboardingBar.hidden = false;
+    const token = getAccessToken();
+    if (token) {
+      fetch("/api/workspaces", {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data?.workspaces?.length || !workspaceSelect) return;
+          workspaceSelect.innerHTML = data.workspaces
+            .map((w) => `<option value="${esc(w.id)}">${esc(w.name)}${w.is_personal ? " (Personal)" : ""}</option>`)
+            .join("");
+        })
+        .catch(() => {});
+    }
+    createWorkspaceInlineBtn?.addEventListener("click", async () => {
+      const wsName = newWorkspaceName?.value.trim();
+      const jwt = getAccessToken();
+      if (!wsName || !jwt) return;
+      createWorkspaceInlineBtn.disabled = true;
+      try {
+        const res = await fetch("/api/workspaces", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${jwt}` },
+          body: JSON.stringify({ name: wsName }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.workspace && workspaceSelect) {
+          const opt = document.createElement("option");
+          opt.value = data.workspace.id;
+          opt.textContent = data.workspace.name;
+          workspaceSelect.append(opt);
+          workspaceSelect.value = data.workspace.id;
+          if (newWorkspaceName) newWorkspaceName.value = "";
+          setBanner(createBanner, "success", `<div>Workspace <strong>${esc(data.workspace.name)}</strong> created. Now customize your first board below.</div>`);
+        }
+      } finally {
+        createWorkspaceInlineBtn.disabled = false;
+      }
+    });
+  }
 
   const templates = getTemplates();
   const templateSelect = document.getElementById("templateKey");
@@ -370,7 +416,7 @@ async function init() {
         title: "Board Created",
         event: true,
       });
-      window.location.assign(`/b/${encodeURIComponent(createdSlug)}/admin`);
+      window.location.assign(`/b/${encodeURIComponent(createdSlug)}/admin?welcome=1`);
     } catch (err) {
       setBanner(createBanner, "error", `<div><strong>Network error:</strong> ${esc(err?.message || "Could not reach server.")}</div>`);
     } finally {

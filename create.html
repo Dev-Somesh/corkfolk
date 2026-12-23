@@ -53,6 +53,26 @@
 
     <div id="createBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
 
+    <section id="onboardingBar" class="cf-panel" hidden aria-labelledby="onboardingHeading" style="margin-bottom: 18px;">
+      <h2 id="onboardingHeading" style="margin-top:0;">Quick setup</h2>
+      <p class="hint" style="margin-top:0;">1. Pick or create a workspace · 2. Choose your group type · 3. Create your first board · 4. Invite people</p>
+      <div class="cf-grid-2" style="align-items: end;">
+        <div class="field">
+          <label for="onboardingWorkspace">Workspace</label>
+          <select id="onboardingWorkspace" name="workspaceId">
+            <option value="">Personal workspace (default)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="newWorkspaceName">Or create a team workspace</label>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="newWorkspaceName" placeholder="e.g. Harborview Team" maxlength="80" />
+            <button id="createWorkspaceInlineBtn" type="button" class="btn-ghost">Create</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <form id="createBoardForm" class="cf-panel" novalidate hidden>
       <h2>1. Group &amp; template</h2>
 
