@@ -1,0 +1,46 @@
+# B6: Super Admin
+
+**Status:** Not started
+**Depends on:** B0, B5
+
+## Why it's needed on day 1
+
+The owner needs to watch the platform from day 1: capacity, people, workspaces, takedowns, early access invites and the audit log. The functions exist (`superadmin-overview.ts`, `-users`, `-boards`, `-alerts`, `-story-delete`).
+
+## Designs
+
+In `design/corkfolk.pen`, all screens marked `[Beta]` on: `09 Super Admin` and `M09` [Beta]: Super Admin (overview), SA - Takedowns, SA - Audit Log, SA - People, SA - Workspace Detail, SA - Early Access.
+
+Build desktop and phone from the same page with responsive CSS. Look up each screen in [docs/DESIGN-MAP.md](../../../docs/DESIGN-MAP.md).
+
+## Code
+
+`superadmin.html`, `src/pages/superadmin.js`, the `superadmin-*.ts` functions, `early-access.ts`, tables `platform_audit_log`, `platform_alerts`, `early_access_signups`.
+
+## Tasks
+
+- [ ] Restyle to the design: left sidebar (strip of section buttons on phone), Overview with the takedown alert, usage cards (database and photo storage against the free tier) and the workspaces table with search.
+- [ ] People: table with workspace, role, last sign-in, status; suspend with a reason (if suspension exists in the API; otherwise mark coming soon).
+- [ ] Workspace detail: plan, usage, boards, members. Suspend workspace only if built.
+- [ ] Audit log: filters and search; append-only.
+- [ ] Early access: sign-ups list with Invite (sends the early access invite email from B8).
+- [ ] Remove "Preview superadmin demo", "CEO" wording and any demo data. Show a proper 403 for non-Super-Admins.
+
+## Done when
+
+- The owner signs in and sees real production numbers, real people and the takedown queue.
+- Non-Super-Admins get the designed 403 (API returns 403 too, tested).
+- Inviting an early-access person sends them the invite email.
+- `npm run build`, `npm run typecheck` and `CORKFOLK_DEV=1 npm test` pass.
+
+## Not in this workstream
+
+Anything marked `[After beta]` or `[Later]` in Pen, even if it's on the same page. If it's tempting, add it to [2-after-beta](../../2-after-beta/README.md) instead.
+
+## Open questions
+
+(none yet)
+
+## Log
+
+(add a dated line each session)

@@ -1,0 +1,45 @@
+# B8: Emails for the beta
+
+**Status:** Not started
+**Depends on:** B0 (design only); the flows in B3 to B6
+
+## Why it's needed on day 1
+
+People need to hear when something happens to them. Branded email sending exists in `netlify/functions/_lib/email.ts` (Resend).
+
+## Designs
+
+In `design/corkfolk.pen`, all screens marked `[Beta]` on: `13 Emails` [Beta]: Sign-in Code (Neon), Workspace Invite, Story Submitted, New Story For Review, Story Published, Changes Requested, Story Declined, Takedown Received, Takedown Notice To Owner, Takedown Resolved, Usage Alert 80, Usage Alert Limit, Early Access Confirmation, Early Access Invite.
+
+Build desktop and phone from the same page with responsive CSS. Look up each screen in [docs/DESIGN-MAP.md](../../../docs/DESIGN-MAP.md).
+
+## Code
+
+`netlify/functions/_lib/email.ts`, the functions that trigger each email, `scripts/preview-emails.mjs` (`npm run preview:emails`).
+
+## Tasks
+
+- [ ] Check each designed email against what's already sent; add the missing ones using the shared layout.
+- [ ] Every email has a plain-text version, the "why you got this" line and no tracking.
+- [ ] Trigger points: story submitted (to contributor and to Owners/Admins), approved, changes requested, declined; takedown received, notice to owner, resolved; early access confirmation and invite.
+- [ ] Add each new email to the preview script and to tests (subject, recipient, escaping).
+- [ ] Owner task: read every email's wording before launch.
+
+## Done when
+
+- `npm run preview:emails` shows every beta email.
+- Each trigger sends exactly one email to the right person, tested with the email sender mocked.
+- Replies go to the monitored inbox (`EMAIL_REPLY_TO`).
+- `npm run build`, `npm run typecheck` and `CORKFOLK_DEV=1 npm test` pass.
+
+## Not in this workstream
+
+Anything marked `[After beta]` or `[Later]` in Pen, even if it's on the same page. If it's tempting, add it to [2-after-beta](../../2-after-beta/README.md) instead.
+
+## Open questions
+
+(none yet)
+
+## Log
+
+(add a dated line each session)
