@@ -22,7 +22,8 @@ export const config: Config = {
 
 const storyIdSchema = z.string().uuid();
 const deleteBodySchema = z.object({
-  reason: z.string().trim().max(500).optional(),
+  confirm: z.literal(true),
+  reason: z.string().trim().min(5, "Reason must be at least 5 characters.").max(500),
 });
 
 interface StoryRow extends Record<string, unknown> {
@@ -45,7 +46,7 @@ interface StoryMediaRow extends Record<string, unknown> {
   status: "pending" | "ready" | "deleted";
 }
 
-async function parseOptionalReason(req: Request): Promise<string | null> {
+async function parseDeleteConfirmation(req: Request): Promise<string> {
   const maxBytes = 65536;
   const contentLength = req.headers.get("content-length");
   if (contentLength) {
@@ -63,11 +64,15 @@ async function parseOptionalReason(req: Request): Promise<string | null> {
   try {
     buf = await req.arrayBuffer();
   } catch {
-    return null;
+    throw new ApiError(400, "BAD_REQUEST", "Confirmation and reason are required.");
   }
 
   if (buf.byteLength === 0) {
-    return null;
+    throw new ApiError(
+      400,
+      "BAD_REQUEST",
+      "Hard deleting a story requires confirm: true and a reason (at least 5 characters)."
+    );
   }
   if (buf.byteLength > maxBytes) {
     throw new ApiError(
@@ -79,7 +84,11 @@ async function parseOptionalReason(req: Request): Promise<string | null> {
 
   const rawText = new TextDecoder("utf-8", { fatal: false }).decode(buf).trim();
   if (!rawText) {
-    return null;
+    throw new ApiError(
+      400,
+      "BAD_REQUEST",
+      "Hard deleting a story requires confirm: true and a reason (at least 5 characters)."
+    );
   }
 
   let parsed: unknown;
@@ -90,9 +99,7 @@ async function parseOptionalReason(req: Request): Promise<string | null> {
   }
 
   const validated = deleteBodySchema.parse(parsed);
-  return validated.reason && validated.reason.length > 0
-    ? validated.reason
-    : null;
+  return validated.reason;
 }
 
 export default async function handler(
@@ -102,6 +109,14 @@ export default async function handler(
   try {
     requireMethod(req, ["DELETE"]);
 
+    const claims = await verifyBearerToken(req);
+    if (!claims) {
+      throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
+    }
+    if (!isSuperAdminUser(claims.userId)) {
+      throw new ApiError(403, "FORBIDDEN", "Super admin access required.");
+    }
+
     const { storyId } = extractRouteParams(
       req,
       context,
@@ -110,15 +125,7 @@ export default async function handler(
     );
     storyIdSchema.parse(storyId);
 
-    const reason = await parseOptionalReason(req);
-
-    const claims = await verifyBearerToken(req);
-    if (!claims) {
-      throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
-    }
-    if (!isSuperAdminUser(claims.userId)) {
-      throw new ApiError(403, "FORBIDDEN", "Super admin access required.");
-    }
+    const reason = await parseDeleteConfirmation(req);
 
     return await withServiceContext(async (db) => {
       const actorAccount = await syncAndLoadAccount(db, claims);

@@ -1100,7 +1100,7 @@ describe("Red-Team Security Probes: Cross-Board IDOR, Super Admin, & Media", () 
           Authorization: "Bearer ceo-1|ceo@corkfolk.test",
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ ownerUserId: "owner-b" }),
+        body: JSON.stringify({ ownerUserId: "owner-b", confirm: true, reason: "Redteam ownership transfer" }),
       }),
       ctx
     );

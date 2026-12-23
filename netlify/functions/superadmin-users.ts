@@ -50,6 +50,8 @@ const patchUserSchema = z.object({
   maxStorageBytes: positiveIntOrNull,
   max_editors_per_board: positiveIntOrNull,
   maxEditorsPerBoard: positiveIntOrNull,
+  confirm: z.boolean().optional(),
+  reason: z.string().trim().max(500).optional(),
 });
 
 interface AccountDirectoryRow extends AccountRow {
@@ -234,6 +236,17 @@ export default async function handler(
         }
         if (maxEditorsPerBoard !== undefined) {
           pushField("max_editors_per_board", maxEditorsPerBoard);
+        }
+
+        if (status === "banned") {
+          if (body.confirm !== true || !body.reason || body.reason.length < 5) {
+            throw new ApiError(
+              400,
+              "BAD_REQUEST",
+              "Banning an account requires confirm: true and a reason (at least 5 characters)."
+            );
+          }
+          changes.reason = body.reason;
         }
 
         if (assignments.length === 0) {

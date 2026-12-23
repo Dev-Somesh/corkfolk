@@ -1473,7 +1473,7 @@ describe("CEO Super Admin security & audit logging", () => {
           Authorization: `Bearer ${ceoJwt}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ ownerUserId: "outsider-1" }),
+        body: JSON.stringify({ ownerUserId: "outsider-1", confirm: true, reason: "Owner handoff" }),
       }),
       ctx
     );
@@ -1499,7 +1499,7 @@ describe("CEO Super Admin security & audit logging", () => {
           Authorization: `Bearer ${ceoJwt}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ status: "banned" }),
+        body: JSON.stringify({ status: "banned", confirm: true, reason: "Abuse policy violation" }),
       }),
       ctx
     );
@@ -1529,7 +1529,7 @@ describe("CEO Super Admin security & audit logging", () => {
             Authorization: `Bearer ${ceoJwt}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ reason: "Privacy removal request" }),
+          body: JSON.stringify({ confirm: true, reason: "Privacy removal request" }),
         }
       ),
       ctx

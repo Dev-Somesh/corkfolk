@@ -440,7 +440,7 @@ describe("Superadmin RLS & service-context ordering", () => {
           Authorization: "Bearer super-token",
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ reason: "Policy violation" }),
+        body: JSON.stringify({ confirm: true, reason: "Policy violation" }),
       }),
       ctx
     );
@@ -470,6 +470,47 @@ describe("Superadmin RLS & service-context ordering", () => {
       "story.emergency_delete",
       "alert.acknowledge",
     ]);
+  });
+
+  it("G16: rejects irreversible ban, ownership transfer, or hard delete without confirm: true and reason", async () => {
+    setJwtVerifierForTests(async () => ({
+      sub: "super-1",
+      email: "ceo@corkfolk.test",
+      email_verified: true,
+      name: "CEO",
+    }));
+    const { pool } = createTrackingPool({ actorStatus: "active" });
+    setDbPoolForTests(pool);
+
+    const badBan = await superadminUsersHandler(
+      new Request("https://corkfolk.test/api/superadmin/users/user-1", {
+        method: "PATCH",
+        headers: { Authorization: "Bearer super-token", "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "banned" }),
+      }),
+      ctx
+    );
+    expect(badBan.status).toBe(400);
+
+    const badTransfer = await superadminBoardsHandler(
+      new Request(`https://corkfolk.test/api/superadmin/boards/${BOARD_ID}`, {
+        method: "PATCH",
+        headers: { Authorization: "Bearer super-token", "Content-Type": "application/json" },
+        body: JSON.stringify({ ownerUserId: "user-1" }),
+      }),
+      ctx
+    );
+    expect(badTransfer.status).toBe(400);
+
+    const badDelete = await superadminStoryDeleteHandler(
+      new Request(`https://corkfolk.test/api/superadmin/stories/${STORY_ID}`, {
+        method: "DELETE",
+        headers: { Authorization: "Bearer super-token", "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: "Missing confirm" }),
+      }),
+      ctx
+    );
+    expect(badDelete.status).toBe(400);
   });
 
   it("blocks banned or suspended superadmin accounts with 403", async () => {

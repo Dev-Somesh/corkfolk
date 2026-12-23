@@ -397,7 +397,7 @@ describe("B5 consistency fixes", () => {
           authorization: "Bearer super-token",
           "content-type": "application/json",
         },
-        body: JSON.stringify({ ownerUserId: "target-owner" }),
+        body: JSON.stringify({ ownerUserId: "target-owner", confirm: true, reason: "Quota test transfer" }),
       });
 
       const res = await superadminBoardsHandler(req, ctx);
@@ -519,7 +519,7 @@ describe("B5 consistency fixes", () => {
           authorization: "Bearer super-token",
           "content-type": "application/json",
         },
-        body: JSON.stringify({ ownerUserId: "same-owner" }),
+        body: JSON.stringify({ ownerUserId: "same-owner", confirm: true, reason: "Same owner test" }),
       });
 
       const res = await superadminBoardsHandler(req, ctx);
@@ -716,7 +716,8 @@ describe("B5 consistency fixes", () => {
 
       expect(res.status).toBe(500);
       expect(body.error.code).toBe("INTERNAL_ERROR");
-      expect(errSpy).toHaveBeenCalledWith("[api] Internal error:", boom);
+      expect(errSpy).toHaveBeenCalledTimes(1);
+      expect(String(errSpy.mock.calls[0][0])).toContain("unexpected db failure");
     });
 
     it("does not log expected ApiError responses as internal errors", async () => {

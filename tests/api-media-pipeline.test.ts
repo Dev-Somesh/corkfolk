@@ -976,7 +976,7 @@ describe("Media upload URL & finalize security + Sharp pipeline", () => {
           Authorization: "Bearer ceo-1|ceo@corkfolk.test",
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ reason: "Emergency cleanup" }),
+        body: JSON.stringify({ confirm: true, reason: "Emergency cleanup" }),
       }),
       ctx
     );

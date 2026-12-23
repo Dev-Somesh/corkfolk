@@ -43,6 +43,8 @@ const patchBoardSchema = z.object({
   visibility: z.enum(["public", "unlisted", "private"]).optional(),
   ownerUserId: z.string().trim().min(1).max(200).optional(),
   owner_user_id: z.string().trim().min(1).max(200).optional(),
+  confirm: z.boolean().optional(),
+  reason: z.string().trim().max(500).optional(),
 });
 
 interface BoardRow extends Record<string, unknown> {
@@ -325,6 +327,14 @@ export default async function handler(
         if (visibility !== undefined) pushField("visibility", visibility);
 
         if (ownerUserId !== undefined) {
+          if (body.confirm !== true || !body.reason || body.reason.length < 5) {
+            throw new ApiError(
+              400,
+              "BAD_REQUEST",
+              "Transferring board ownership requires confirm: true and a reason (at least 5 characters)."
+            );
+          }
+          changes.reason = body.reason;
           const targetOwnerRes = await db.query<{
             user_id: string;
             email: string;

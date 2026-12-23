@@ -560,6 +560,19 @@ async function init() {
       max_editors_per_board: numOrNull("euMaxEditors"),
     };
 
+    if (payload.status === "banned") {
+      const reason = window.prompt("Enter a reason for banning this account (at least 5 characters):");
+      if (!reason || reason.trim().length < 5) {
+        setBanner(dialogAlert, "error", "<div>Ban cancelled: a reason of at least 5 characters is required.</div>");
+        return;
+      }
+      if (!window.confirm(`Permanently ban user ${userId}? Reason: "${reason.trim()}"`)) {
+        return;
+      }
+      payload.confirm = true;
+      payload.reason = reason.trim();
+    }
+
     try {
       await apiJson(`/api/superadmin/users/${encodeURIComponent(userId)}`, {
         method: "PATCH",
@@ -632,6 +645,19 @@ async function init() {
       ...(ownerUserId ? { ownerUserId } : {}),
     };
 
+    if (ownerUserId) {
+      const reason = window.prompt("Enter a reason for transferring board ownership (at least 5 characters):");
+      if (!reason || reason.trim().length < 5) {
+        setBanner(dialogAlert, "error", "<div>Ownership transfer cancelled: a reason of at least 5 characters is required.</div>");
+        return;
+      }
+      if (!window.confirm(`Transfer board ${boardId} ownership to ${ownerUserId}? Reason: "${reason.trim()}"`)) {
+        return;
+      }
+      payload.confirm = true;
+      payload.reason = reason.trim();
+    }
+
     try {
       await apiJson(`/api/superadmin/boards/${encodeURIComponent(boardId)}`, {
         method: "PATCH",
@@ -680,7 +706,7 @@ async function init() {
     try {
       await apiJson(`/api/superadmin/stories/${encodeURIComponent(req.storyId)}`, {
         method: "DELETE",
-        body: JSON.stringify({ reason: req.reason }),
+        body: JSON.stringify({ reason: req.reason, confirm: true }),
       });
       const takedownForm = document.getElementById("takedownForm");
       takedownForm.reset();
