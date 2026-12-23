@@ -89,7 +89,15 @@ function issuerOptions(): { issuer: string[] } | undefined {
     ),
   ]
     .map((v) => String(v || "").trim().replace(/\/+$/, ""))
-    .filter(Boolean);
+    .filter(Boolean)
+    // Neon Auth sets iss to the bare origin of the auth URL (no /neondb/auth path).
+    .flatMap((v) => {
+      try {
+        return [v, new URL(v).origin];
+      } catch {
+        return [v];
+      }
+    });
   const unique = [...new Set(list.flatMap((v) => [v, `${v}/`]))];
   return unique.length ? { issuer: unique } : undefined;
 }
