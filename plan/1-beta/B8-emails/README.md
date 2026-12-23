@@ -1,6 +1,6 @@
 # B8: Emails for the beta
 
-**Status:** In progress
+**Status:** In review
 **Depends on:** B0 (design only); the flows in B3 to B6
 
 ## Why it's needed on day 1
@@ -19,10 +19,10 @@ Build desktop and phone from the same page with responsive CSS. Look up each scr
 
 ## Tasks
 
-- [ ] Check each designed email against what's already sent; add the missing ones using the shared layout.
-- [ ] Every email has a plain-text version, the "why you got this" line and no tracking.
-- [ ] Trigger points: story submitted (to contributor and to Owners/Admins), approved, changes requested, declined; takedown received, notice to owner, resolved; early access confirmation and invite.
-- [ ] Add each new email to the preview script and to tests (subject, recipient, escaping).
+- [x] Check each designed email against what's already sent; add the missing ones using the shared layout.
+- [x] Every email has a plain-text version, the "why you got this" line and no tracking.
+- [x] Trigger points: story submitted (to contributor and to Owners/Admins), approved, changes requested, declined; takedown received, notice to owner, resolved; early access confirmation and invite.
+- [x] Add each new email to the preview script and to tests (subject, recipient, escaping).
 - [ ] Owner task: read every email's wording before launch.
 
 ## Done when
@@ -42,4 +42,4 @@ Anything marked `[After beta]` or `[Later]` in Pen, even if it's on the same pag
 
 ## Log
 
-(add a dated line each session)
+- 2026-12-23: Added 6 beta email templates (`story-submitted`, `new-story-for-review`, `changes-requested`, `story-declined`, `early-access-confirmation`, `early-access-invite`) in `netlify/functions/_lib/email.ts`, wired triggers in `stories-submit.ts`, `stories-review.ts` (including fixing `cr.contact_email`), and `early-access.ts`, updated `scripts/preview-emails.mjs`, and added `tests/b8-emails.test.ts`.

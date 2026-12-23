@@ -25,6 +25,73 @@ import {
   checkAndRecord80PercentAlerts,
 } from "./_lib/quotas";
 import { consumeRateLimit, verifyTurnstile } from "./_lib/turnstile";
+import {
+  getAppBaseUrl,
+  sendNewStoryForReviewEmail,
+  sendStorySubmittedEmail,
+} from "./_lib/email";
+
+async function notifyStorySubmitted(args: {
+  boardId: string;
+  slug: string;
+  byline: string;
+  quote: string;
+  status: string;
+  contributorEmail: string | null;
+}) {
+  if (args.status !== "pending_review") return;
+  try {
+    const info = await withServiceContext(async (db) => {
+      const boardRes = await db.query<{ title: string }>(
+        `SELECT title FROM public.boards WHERE id = $1 LIMIT 1`,
+        [args.boardId]
+      );
+      const boardTitle = boardRes.rows[0]?.title || args.slug;
+
+      const adminsRes = await db.query<{ email: string }>(
+        `SELECT DISTINCT a.email
+         FROM public.board_members bm
+         JOIN public.accounts a ON a.user_id = bm.user_id
+         WHERE bm.board_id = $1 AND bm.role IN ('owner', 'editor') AND a.email IS NOT NULL`,
+        [args.boardId]
+      );
+      return {
+        boardTitle,
+        adminEmails: adminsRes.rows.map((r) => r.email.trim()).filter(Boolean),
+      };
+    });
+
+    const base = getAppBaseUrl();
+    const boardUrl = `${base}/b/${encodeURIComponent(args.slug)}`;
+    const adminUrl = `${base}/b/${encodeURIComponent(args.slug)}/admin`;
+
+    const contrib = args.contributorEmail?.trim() || "";
+    if (contrib) {
+      await sendStorySubmittedEmail({
+        to: contrib,
+        byline: args.byline,
+        boardTitle: info.boardTitle,
+        boardUrl,
+      }).catch(() => {});
+    }
+
+    const seen = new Set<string>(contrib ? [contrib.toLowerCase()] : []);
+    for (const email of info.adminEmails) {
+      const key = email.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      await sendNewStoryForReviewEmail({
+        to: email,
+        byline: args.byline,
+        boardTitle: info.boardTitle,
+        quote: args.quote,
+        adminUrl,
+      }).catch(() => {});
+    }
+  } catch {
+    /* best-effort email notifications; never fail story submission */
+  }
+}
 
 export const config: Config = {
   path: "/api/boards/:slug/stories",
@@ -553,6 +620,14 @@ export default async function handler(
         actorUserId: null,
         clientIp,
       });
+      await notifyStorySubmitted({
+        boardId: createdStory.boardId,
+        slug,
+        byline: createdStory.byline,
+        quote: createdStory.quote,
+        status: createdStory.status,
+        contributorEmail: body.consent.contactEmail ?? null,
+      });
       return json({ story: createdStory }, 201);
     }
 
@@ -626,7 +701,7 @@ export default async function handler(
         clientIp,
       });
 
-      return { needsInvite: false as const, story };
+      return { needsInvite: false as const, story, actorEmail: user.email };
     });
 
     if (memberAttempt.needsInvite) {
@@ -638,8 +713,25 @@ export default async function handler(
         actorUserId: memberAttempt.userId,
         clientIp,
       });
+      await notifyStorySubmitted({
+        boardId: createdStory.boardId,
+        slug,
+        byline: createdStory.byline,
+        quote: createdStory.quote,
+        status: createdStory.status,
+        contributorEmail: body.consent.contactEmail ?? claims?.email ?? null,
+      });
       return json({ story: createdStory }, 201);
     }
+
+    await notifyStorySubmitted({
+      boardId: memberAttempt.story.boardId,
+      slug,
+      byline: memberAttempt.story.byline,
+      quote: memberAttempt.story.quote,
+      status: memberAttempt.story.status,
+      contributorEmail: body.consent.contactEmail ?? memberAttempt.actorEmail ?? null,
+    });
 
     return json({ story: memberAttempt.story }, 201);
   } catch (err) {

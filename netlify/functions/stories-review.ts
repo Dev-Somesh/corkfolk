@@ -9,7 +9,12 @@ import {
   parseJson,
   requireMethod,
 } from "./_lib/http";
-import { getAppBaseUrl, sendStoryPublishedEmail } from "./_lib/email";
+import {
+  getAppBaseUrl,
+  sendChangesRequestedEmail,
+  sendStoryDeclinedEmail,
+  sendStoryPublishedEmail,
+} from "./_lib/email";
 import { getStorageAdapter } from "./_lib/storage";
 
 export const config: Config = {
@@ -96,7 +101,9 @@ const reviewUpdatesSchema = z.object({
 });
 
 const reviewSchema = z.object({
-  action: z.enum(["approve", "reject", "archive", "edit"]),
+  action: z.enum(["approve", "reject", "request_changes", "archive", "edit"]),
+  note: z.string().trim().max(1000).optional(),
+  reason: z.string().trim().max(1000).optional(),
   updates: reviewUpdatesSchema.optional(),
 });
 
@@ -156,6 +163,19 @@ export default async function handler(
       byline: string;
       boardTitle: string;
       boardSlug: string;
+    } | null;
+    let notifyChangesRequested = null as {
+      to: string;
+      byline: string;
+      boardTitle: string;
+      boardSlug: string;
+      note: string;
+    } | null;
+    let notifyDeclined = null as {
+      to: string;
+      byline: string;
+      boardTitle: string;
+      reason: string;
     } | null;
 
     const updated = await withRequestAuth(
@@ -313,6 +333,10 @@ export default async function handler(
           pushField("status", "rejected", "::public.story_status");
           pushField("reviewed_by", user.userId);
           pushField("reviewed_at", nowIso);
+        } else if (body.action === "request_changes") {
+          pushField("status", "pending_review", "::public.story_status");
+          pushField("reviewed_by", user.userId);
+          pushField("reviewed_at", nowIso);
         } else if (body.action === "archive") {
           pushField("status", "archived", "::public.story_status");
           pushField("reviewed_by", user.userId);
@@ -398,14 +422,18 @@ export default async function handler(
           ]
         );
 
-        if (body.action === "approve" && existing.status !== "published") {
+        if (
+          (body.action === "approve" && existing.status !== "published") ||
+          body.action === "request_changes" ||
+          (body.action === "reject" && existing.status !== "rejected")
+        ) {
           try {
             const infoRes = await db.query<{
-              subject_email: string | null;
+              contact_email: string | null;
               board_title: string;
               board_slug: string;
             }>(
-              `SELECT cr.subject_email, b.title AS board_title, b.slug AS board_slug
+              `SELECT cr.contact_email, b.title AS board_title, b.slug AS board_slug
                FROM public.boards b
                LEFT JOIN public.consent_records cr ON cr.story_id = $1
                WHERE b.id = $2
@@ -413,16 +441,33 @@ export default async function handler(
               [story.id, existing.board_id]
             );
             const row = infoRes.rows[0];
-            if (row?.subject_email) {
-              notifyPublished = {
-                to: row.subject_email,
-                byline: story.byline,
-                boardTitle: row.board_title,
-                boardSlug: row.board_slug,
-              };
+            if (row?.contact_email) {
+              if (body.action === "approve") {
+                notifyPublished = {
+                  to: row.contact_email,
+                  byline: story.byline,
+                  boardTitle: row.board_title,
+                  boardSlug: row.board_slug,
+                };
+              } else if (body.action === "request_changes") {
+                notifyChangesRequested = {
+                  to: row.contact_email,
+                  byline: story.byline,
+                  boardTitle: row.board_title,
+                  boardSlug: row.board_slug,
+                  note: body.note || body.reason || "",
+                };
+              } else if (body.action === "reject") {
+                notifyDeclined = {
+                  to: row.contact_email,
+                  byline: story.byline,
+                  boardTitle: row.board_title,
+                  reason: body.reason || body.note || "",
+                };
+              }
             }
           } catch {
-            /* best-effort email lookup; never fail story approval */
+            /* best-effort email lookup; never fail story review */
           }
         }
 
@@ -474,6 +519,23 @@ export default async function handler(
         byline: notifyPublished.byline,
         boardTitle: notifyPublished.boardTitle,
         boardUrl: `${getAppBaseUrl()}/b/${encodeURIComponent(notifyPublished.boardSlug)}`,
+      }).catch(() => {});
+    }
+    if (notifyChangesRequested) {
+      await sendChangesRequestedEmail({
+        to: notifyChangesRequested.to,
+        byline: notifyChangesRequested.byline,
+        boardTitle: notifyChangesRequested.boardTitle,
+        note: notifyChangesRequested.note,
+        submitUrl: `${getAppBaseUrl()}/b/${encodeURIComponent(notifyChangesRequested.boardSlug)}/submit`,
+      }).catch(() => {});
+    }
+    if (notifyDeclined) {
+      await sendStoryDeclinedEmail({
+        to: notifyDeclined.to,
+        byline: notifyDeclined.byline,
+        boardTitle: notifyDeclined.boardTitle,
+        reason: notifyDeclined.reason,
       }).catch(() => {});
     }
 

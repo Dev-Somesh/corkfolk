@@ -384,3 +384,217 @@ export async function sendUsageAlertEmail(params: {
 
   return sendTransactionalEmail({ to: params.to, subject, text, html, template: "usage-alert" });
 }
+
+export async function sendStorySubmittedEmail(params: {
+  to: string;
+  byline: string;
+  boardTitle: string;
+  boardUrl: string;
+}): Promise<EmailSendResult> {
+  const subject = `We got your story for ${params.boardTitle}`;
+  const heading = "Story received";
+  const cta = { label: "View the board", url: params.boardUrl };
+  const footerNote = `You got this email because you submitted a story to ${params.boardTitle} on Corkfolk.`;
+  const text = renderEmailText({
+    heading,
+    paragraphs: [
+      `Hi ${params.byline},`,
+      `Thank you for sharing your story for "${params.boardTitle}".`,
+      "An editor will review it before it goes up on the board. We will email you again once it is published or if anything needs a quick tweak.",
+    ],
+    cta,
+    footerNote,
+  });
+  const html = renderEmailLayout({
+    preheader: `Thanks for sharing your story for ${params.boardTitle}.`,
+    heading,
+    bodyHtml:
+      emailParagraph(`Hi ${escapeHtml(params.byline)},`) +
+      emailParagraph(`Thank you for sharing your story for ${strong(params.boardTitle)}.`) +
+      emailParagraph(
+        "An editor will review it before it goes up on the board. We will email you again once it is published or if anything needs a quick tweak."
+      ),
+    cta,
+    footerNote,
+  });
+
+  return sendTransactionalEmail({ to: params.to, subject, text, html, template: "story-submitted" });
+}
+
+export async function sendNewStoryForReviewEmail(params: {
+  to: string;
+  byline: string;
+  boardTitle: string;
+  quote: string;
+  adminUrl: string;
+}): Promise<EmailSendResult> {
+  const subject = `New story waiting for review on ${params.boardTitle}`;
+  const heading = "New story to review";
+  const cta = { label: "Review in Board admin", url: params.adminUrl };
+  const footerNote = `You got this email because you are an Owner or Admin of ${params.boardTitle} on Corkfolk.`;
+  const text = renderEmailText({
+    heading,
+    paragraphs: [
+      `${params.byline} shared a new story for "${params.boardTitle}".`,
+      `"${params.quote}"`,
+      "Open Board admin to approve it, ask for changes, or decline it.",
+    ],
+    cta,
+    footerNote,
+  });
+  const html = renderEmailLayout({
+    preheader: `${params.byline} submitted a story on ${params.boardTitle}.`,
+    heading,
+    bodyHtml:
+      emailParagraph(`${strong(params.byline)} shared a new story for ${strong(params.boardTitle)}.`) +
+      emailQuote(escapeHtml(params.quote)) +
+      emailParagraph("Open Board admin to approve it, ask for changes, or decline it."),
+    cta,
+    footerNote,
+  });
+
+  return sendTransactionalEmail({ to: params.to, subject, text, html, template: "new-story-for-review" });
+}
+
+export async function sendChangesRequestedEmail(params: {
+  to: string;
+  byline: string;
+  boardTitle: string;
+  note: string;
+  submitUrl: string;
+}): Promise<EmailSendResult> {
+  const subject = `A quick edit is needed for your story on ${params.boardTitle}`;
+  const heading = "Changes requested";
+  const cta = { label: "Open the story form", url: params.submitUrl };
+  const footerNote = `You got this email because you submitted a story to ${params.boardTitle} on Corkfolk.`;
+  const noteText = params.note.trim() || "An editor asked for a small update before publishing.";
+  const text = renderEmailText({
+    heading,
+    paragraphs: [
+      `Hi ${params.byline},`,
+      `An editor looked at your story for "${params.boardTitle}" and asked for a small change before it goes live:`,
+      noteText,
+    ],
+    cta,
+    footerNote,
+  });
+  const html = renderEmailLayout({
+    preheader: `An editor asked for a small change to your story on ${params.boardTitle}.`,
+    heading,
+    bodyHtml:
+      emailParagraph(`Hi ${escapeHtml(params.byline)},`) +
+      emailParagraph(
+        `An editor looked at your story for ${strong(params.boardTitle)} and asked for a small change before it goes live:`
+      ) +
+      emailQuote(escapeHtml(noteText)),
+    cta,
+    footerNote,
+  });
+
+  return sendTransactionalEmail({ to: params.to, subject, text, html, template: "changes-requested" });
+}
+
+export async function sendStoryDeclinedEmail(params: {
+  to: string;
+  byline: string;
+  boardTitle: string;
+  reason?: string;
+}): Promise<EmailSendResult> {
+  const subject = `Update on your story for ${params.boardTitle}`;
+  const heading = "Your story was not published";
+  const footerNote = `You got this email because you submitted a story to ${params.boardTitle} on Corkfolk.`;
+  const reasonText = (params.reason || "").trim();
+  const paragraphs = [
+    `Hi ${params.byline},`,
+    `Thank you for taking the time to share your story for "${params.boardTitle}". The board editors decided not to publish this submission.`,
+  ];
+  if (reasonText) paragraphs.push(`Note from the editor: ${reasonText}`);
+  paragraphs.push("If you have questions, just reply to this email.");
+
+  const text = renderEmailText({
+    heading,
+    paragraphs,
+    footerNote,
+  });
+  const html = renderEmailLayout({
+    preheader: `Update on your story submission for ${params.boardTitle}.`,
+    heading,
+    bodyHtml:
+      emailParagraph(`Hi ${escapeHtml(params.byline)},`) +
+      emailParagraph(
+        `Thank you for taking the time to share your story for ${strong(params.boardTitle)}. The board editors decided not to publish this submission.`
+      ) +
+      (reasonText ? emailQuote(escapeHtml(reasonText)) : "") +
+      emailParagraph("If you have questions, just reply to this email."),
+    footerNote,
+  });
+
+  return sendTransactionalEmail({ to: params.to, subject, text, html, template: "story-declined" });
+}
+
+export async function sendEarlyAccessConfirmationEmail(params: {
+  to: string;
+  name?: string | null;
+}): Promise<EmailSendResult> {
+  const subject = "You're on the Corkfolk early access list";
+  const heading = "We saved your spot";
+  const greeting = params.name?.trim() ? `Hi ${params.name.trim()},` : "Hi there,";
+  const footerNote = "You got this email because you asked for early access on corkfolk.com.";
+  const text = renderEmailText({
+    heading,
+    paragraphs: [
+      greeting,
+      "Thanks for asking for early access to Corkfolk. We are letting a small number of groups in at a time and will send your invite as soon as a spot opens.",
+      "If you did not request this, you can safely ignore this email.",
+    ],
+    footerNote,
+  });
+  const html = renderEmailLayout({
+    preheader: "Thanks for asking for early access to Corkfolk.",
+    heading,
+    bodyHtml:
+      emailParagraph(escapeHtml(greeting)) +
+      emailParagraph(
+        "Thanks for asking for early access to Corkfolk. We are letting a small number of groups in at a time and will send your invite as soon as a spot opens."
+      ) +
+      emailParagraph("If you did not request this, you can safely ignore this email."),
+    footerNote,
+  });
+
+  return sendTransactionalEmail({ to: params.to, subject, text, html, template: "early-access-confirmation" });
+}
+
+export async function sendEarlyAccessInviteEmail(params: {
+  to: string;
+  name?: string | null;
+  signInUrl: string;
+}): Promise<EmailSendResult> {
+  const subject = "Your Corkfolk early access invite is ready";
+  const heading = "Welcome to Corkfolk";
+  const greeting = params.name?.trim() ? `Hi ${params.name.trim()},` : "Hi there,";
+  const cta = { label: "Sign in to start your board", url: params.signInUrl };
+  const footerNote = "You got this email because you requested early access to Corkfolk.";
+  const text = renderEmailText({
+    heading,
+    paragraphs: [
+      greeting,
+      "Your spot is ready. Use the link below to sign in with this email address and create your first workspace and board.",
+      "Not expecting this? You can safely ignore this email.",
+    ],
+    cta,
+    footerNote,
+  });
+  const html = renderEmailLayout({
+    preheader: "Your Corkfolk early access invite is ready.",
+    heading,
+    bodyHtml:
+      emailParagraph(escapeHtml(greeting)) +
+      emailParagraph(
+        "Your spot is ready. Use the button below to sign in with this email address and create your first workspace and board."
+      ),
+    cta,
+    footerNote,
+  });
+
+  return sendTransactionalEmail({ to: params.to, subject, text, html, template: "early-access-invite" });
+}

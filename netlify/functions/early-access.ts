@@ -11,6 +11,7 @@ import {
   sha256Hex,
 } from "./_lib/http";
 import { consumeRateLimit, verifyTurnstile } from "./_lib/turnstile";
+import { sendEarlyAccessConfirmationEmail } from "./_lib/email";
 
 export const config: Config = {
   path: "/api/early-access",
@@ -95,6 +96,11 @@ export default async function handler(
       );
       return res.rows[0];
     });
+
+    await sendEarlyAccessConfirmationEmail({
+      to: normalizedEmail,
+      name: body.name ?? null,
+    }).catch(() => {});
 
     return json(
       {
