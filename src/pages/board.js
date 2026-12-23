@@ -12,6 +12,7 @@ import { getTemplates } from "../lib/templates.js";
 import { validateImageFile, uploadStoryImage } from "../lib/upload.js";
 import { getAccessToken } from "../lib/auth.js";
 import { initChrome } from "../lib/chrome.js";
+import { showToast } from "../lib/ui.js";
 
 const PIN_COLORS = [
   ["#ff8a8a", "#E2553F"],
@@ -40,6 +41,13 @@ const roleWrap = document.getElementById("roleFilters");
 const emptyState = document.getElementById("emptyState");
 const emptyStateText = document.getElementById("emptyStateText");
 const countLabel = document.getElementById("countLabel");
+const boardKicker = document.getElementById("boardKicker");
+const boardFilterControls = document.getElementById("boardFilterControls");
+const roleFilterSelect = document.getElementById("roleFilterSelect");
+const placeFilterSelect = document.getElementById("placeFilterSelect");
+const btnShare = document.getElementById("btnShare");
+const btnPin = document.getElementById("btnPin");
+const emptyBoardSteps = document.getElementById("emptyBoardSteps");
 
 const mobileQuery = window.matchMedia("(max-width: 820px)");
 let gridMode = mobileQuery.matches;
@@ -56,6 +64,12 @@ let program = {};
 let helpers = null;
 let accessToken = null;
 let isBoardMember = false;
+let viewerRole = null;
+let canAdd = true;
+let canManage = false;
+let meData = null;
+let currentModalList = [];
+let currentModalIndex = -1;
 
 let stories = [];
 let filtered = [];
@@ -254,6 +268,20 @@ function fitBoard() {
 }
 
 function renderCards() {
+  const hasAnyStories = stories.length > 0;
+  if (boardFilterControls) boardFilterControls.hidden = !hasAnyStories;
+
+  if (!hasAnyStories && mode === "live") {
+    filtered = [];
+    countLabel.textContent = "0 stories";
+    boardSurface.innerHTML = "";
+    emptyState.classList.remove("show");
+    if (emptyBoardSteps) emptyBoardSteps.classList.add("show");
+    return;
+  }
+
+  if (emptyBoardSteps) emptyBoardSteps.classList.remove("show");
+
   filtered = stories.filter(inFilter);
   countLabel.textContent = filtered.length + " " + (filtered.length === 1 ? "story" : "stories");
   emptyStateText.textContent = "No stories match yet. Try a different region, role, or search term.";
@@ -503,10 +531,54 @@ REGIONS.forEach((r) => {
   b.addEventListener("click", () => {
     activeRegion = r;
     rWrap.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c === b));
+    if (placeFilterSelect) placeFilterSelect.value = r;
     renderCards();
   });
   rWrap.appendChild(b);
+
+  if (placeFilterSelect && r !== "All") {
+    const opt = document.createElement("option");
+    opt.value = r;
+    opt.textContent = `Place: ${r}`;
+    placeFilterSelect.appendChild(opt);
+  }
 });
+
+if (placeFilterSelect) {
+  placeFilterSelect.addEventListener("change", () => {
+    activeRegion = placeFilterSelect.value || "All";
+    rWrap.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c.textContent === activeRegion));
+    renderCards();
+  });
+}
+
+if (roleFilterSelect) {
+  roleFilterSelect.addEventListener("change", () => {
+    activeRole = roleFilterSelect.value || "all";
+    roleWrap.querySelectorAll("[data-role]").forEach((c) => {
+      const match = c.dataset.role === activeRole;
+      c.classList.toggle("active", match);
+      c.setAttribute("aria-pressed", String(match));
+    });
+    renderCards();
+  });
+}
+
+if (btnShare) {
+  btnShare.addEventListener("click", async () => {
+    const shareUrl = window.location.href;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast({ type: "success", message: "Board link copied." });
+        return;
+      }
+    } catch {
+      /* fallback below */
+    }
+    showToast({ type: "info", message: "Copy the page link from your browser bar to share." });
+  });
+}
 
 function addRoleFilterChip(r) {
   const id = roleIdOf(r);
@@ -523,9 +595,17 @@ function addRoleFilterChip(r) {
       c.classList.toggle("active", c === b);
       c.setAttribute("aria-pressed", String(c === b));
     });
+    if (roleFilterSelect) roleFilterSelect.value = id;
     renderCards();
   });
   roleWrap.appendChild(b);
+
+  if (roleFilterSelect) {
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = `Role: ${r.plural || r.label || id}`;
+    roleFilterSelect.appendChild(opt);
+  }
 }
 
 const allRoleChip = roleWrap.querySelector('[data-role="all"]');
@@ -535,6 +615,7 @@ allRoleChip.addEventListener("click", () => {
     c.classList.toggle("active", c === allRoleChip);
     c.setAttribute("aria-pressed", String(c === allRoleChip));
   });
+  if (roleFilterSelect) roleFilterSelect.value = "all";
   renderCards();
 });
 
@@ -544,6 +625,8 @@ function resetFilters() {
   activeSearch = "";
   searchInput.value = "";
   searchBox.classList.remove("has-value");
+  if (placeFilterSelect) placeFilterSelect.value = "All";
+  if (roleFilterSelect) roleFilterSelect.value = "all";
   rWrap.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c.textContent === "All"));
   roleWrap.querySelectorAll("[data-role]").forEach((c) => {
     c.classList.toggle("active", c.dataset.role === "all");
@@ -579,14 +662,52 @@ function resetDeleteConfirm() {
 }
 
 function updateModalActionVisibility() {
-  const canEdit = mode === "demo" || isBoardMember;
+  const canEdit = mode === "demo" || canManage;
   mEdit.hidden = !canEdit;
   mDelete.hidden = !canEdit;
 }
 
+function updateModalNavButtons() {
+  const total = currentModalList.length;
+  const label = total > 0 ? `Story ${currentModalIndex + 1} of ${total}` : "Story";
+  const shortLabel = total > 0 ? `${currentModalIndex + 1} of ${total}` : "";
+  const mCounter = document.getElementById("mCounter");
+  const mCounterMobile = document.getElementById("mCounterMobile");
+  if (mCounter) mCounter.textContent = label;
+  if (mCounterMobile) mCounterMobile.textContent = shortLabel;
+
+  const prevDisabled = currentModalIndex <= 0;
+  const nextDisabled = currentModalIndex < 0 || currentModalIndex >= total - 1;
+  ["mPrev", "mPrevMobile"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = prevDisabled;
+  });
+  ["mNext", "mNextMobile"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = nextDisabled;
+  });
+}
+
+function navigateModal(delta) {
+  if (!modal.open || !currentModalList.length) return;
+  const nextIdx = currentModalIndex + delta;
+  if (nextIdx < 0 || nextIdx >= currentModalList.length) return;
+  openModal(currentModalList[nextIdx].id);
+}
+
 function openModal(id) {
-  const s = stories.find((x) => String(x.id) === String(id));
+  const list = filtered.length ? filtered : stories;
+  let idx = list.findIndex((x) => String(x.id) === String(id));
+  let s = idx >= 0 ? list[idx] : stories.find((x) => String(x.id) === String(id));
   if (!s) return;
+  if (idx < 0) {
+    currentModalList = stories;
+    currentModalIndex = stories.indexOf(s);
+  } else {
+    currentModalList = list;
+    currentModalIndex = idx;
+  }
+
   const wrap = document.getElementById("mMediaWrap");
   const vid = document.getElementById("mVideo");
   const yt = youtubeId(s.video);
@@ -600,26 +721,67 @@ function openModal(id) {
     document.getElementById("mImg").src = safeImgUrl(s.img || s.thumb) || placeholderStoryImg(safeRole(s.role));
     document.getElementById("mImg").alt = s.cap || "";
   }
-  document.getElementById("mRole").textContent = roleOf(s.role).label + " voice";
-  document.getElementById("mPlace").textContent = s.place + " · " + s.region;
-  document.getElementById("mQ").textContent = "“" + s.q + "”";
+  const mCap = document.getElementById("mCap");
+  if (mCap) {
+    mCap.textContent = s.cap || "";
+    mCap.hidden = !s.cap;
+  }
+  const mRoleEl = document.getElementById("mRole");
+  if (mRoleEl) {
+    const rObj = roleOf(s.role);
+    mRoleEl.textContent = rObj.label;
+    mRoleEl.className = `mrole-tag ${roleTone(s.role)}`;
+  }
+  document.getElementById("mPlace").textContent = s.place + (s.region ? " · " + s.region : "");
+  const mDate = document.getElementById("mDate");
+  if (mDate) {
+    mDate.textContent = s.date || "";
+    mDate.hidden = !s.date;
+  }
+  document.getElementById("mQ").textContent = s.q;
   document.getElementById("mText").textContent = s.full;
-  document.getElementById("mBy").textContent = "- " + s.by;
+  document.getElementById("mBy").textContent = s.by;
+  const mConsentText = document.getElementById("mConsentText");
+  if (mConsentText) {
+    mConsentText.textContent = s.by
+      ? `Shared with consent. ${s.by} and everyone pictured agreed to this story being pinned to this board.`
+      : "Shared with consent. Everyone pictured agreed to this story being pinned to this board.";
+  }
+  const mPostedBy = document.getElementById("mPostedBy");
+  if (mPostedBy) {
+    mPostedBy.textContent = s.by ? `Pinned by ${s.by}` : "";
+  }
+
   modal.dataset.storyId = s.id;
+  const pathMatch = window.location.pathname.match(/^\/b\/([^/]+)/);
+  const paramSlug = new URLSearchParams(window.location.search).get("b") || new URLSearchParams(window.location.search).get("board") || "";
+  const curSlug = (mode === "live" && board.slug ? board.slug : pathMatch ? decodeURIComponent(pathMatch[1]) : paramSlug).trim();
+
+  const mSeeOnMap = document.getElementById("mSeeOnMap");
+  if (mSeeOnMap) {
+    const mapBase = curSlug ? `/b/${encodeURIComponent(curSlug)}/map` : "/map.html";
+    const mapQs = new URLSearchParams();
+    if (s.id) mapQs.set("story", String(s.id));
+    if (s.country || s.place) mapQs.set("country", s.country || s.place);
+    mSeeOnMap.href = `${mapBase}?${mapQs.toString()}`;
+  }
+
   const mTakedown = document.getElementById("mTakedown");
   if (mTakedown) {
-    const pathMatch = window.location.pathname.match(/^\/b\/([^/]+)/);
-    const paramSlug = new URLSearchParams(window.location.search).get("board") || "";
-    const curSlug = (pathMatch ? decodeURIComponent(pathMatch[1]) : paramSlug).trim();
     const qs = new URLSearchParams();
     if (curSlug) qs.set("board", curSlug);
     if (s.id) qs.set("story", String(s.id));
     mTakedown.href = `/takedown.html${qs.toString() ? `?${qs.toString()}` : ""}`;
   }
+
+  updateModalNavButtons();
   updateModalActionVisibility();
   resetDeleteConfirm();
-  if (!modal.open) modal.showModal();
-  requestAnimationFrame(() => document.getElementById("mClose").focus());
+  const wasOpen = modal.open;
+  if (!wasOpen) modal.showModal();
+  if (!wasOpen) {
+    requestAnimationFrame(() => document.getElementById("mClose").focus());
+  }
 }
 
 function closeModal() {
@@ -633,7 +795,26 @@ modal.addEventListener("close", () => {
   resetDeleteConfirm();
 });
 
+modal.addEventListener("keydown", (e) => {
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    navigateModal(-1);
+  } else if (e.key === "ArrowRight") {
+    e.preventDefault();
+    navigateModal(1);
+  }
+});
+
 document.getElementById("mClose").addEventListener("click", closeModal);
+["mPrev", "mPrevMobile"].forEach((id) => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("click", () => navigateModal(-1));
+});
+["mNext", "mNextMobile"].forEach((id) => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("click", () => navigateModal(1));
+});
 
 mListen.addEventListener("click", () => {
   if (!synth) return;
@@ -963,7 +1144,7 @@ document.getElementById("pmClose").addEventListener("click", closePinModal);
 document.getElementById("btnPin").addEventListener("click", () => {
   if (mode === "live") {
     const slug = encodeURIComponent(board.slug || "");
-    window.location.href = isBoardMember ? `/b/${slug}/admin` : `/b/${slug}/submit`;
+    window.location.href = `/submit.html?b=${slug}`;
     return;
   }
   openPinModal();
@@ -1225,30 +1406,52 @@ function renderBackgroundMap() {
 }
 
 function updateLiveNavigationAndMeta() {
-  const logoLink = document.getElementById("boardLogoLink");
-  const navHome = document.getElementById("navHome");
   const navMap = document.getElementById("navMap");
-  const navGuide = document.getElementById("navGuide");
-  const navAdmin = document.getElementById("navAdmin");
-  const bannerNotice = document.getElementById("bannerNotice");
-
-  if (logoLink) logoLink.href = "/";
-  if (navHome) navHome.href = "/";
-  if (navGuide) navGuide.href = "/guide.html";
 
   if (mode === "live") {
     const encodedSlug = encodeURIComponent(board.slug || "");
     if (navMap) navMap.href = `/b/${encodedSlug}/map`;
-    if (navAdmin) {
-      navAdmin.href = `/b/${encodedSlug}/admin`;
-      navAdmin.hidden = !isBoardMember;
-    }
-    const visText = board.visibility && board.visibility !== "public" ? ` · ${board.visibility}` : "";
-    if (bannerNotice) {
-      bannerNotice.innerHTML = `<strong>${esc(board.title || board.slug || "Corkfolk Board")}</strong>${esc(visText)}`;
-    }
     document.getElementById("boardTitleText").textContent = board.title || "Board";
     document.title = (board.title || "Corkfolk Board") + " - Corkfolk";
+
+    if (boardKicker) {
+      if (stories.length === 0) {
+        boardKicker.textContent = "A new board, just you so far";
+      } else if (meData?.activeWorkspace?.memberCount) {
+        const mc = Number(meData.activeWorkspace.memberCount);
+        boardKicker.textContent = `Shared with ${mc} ${mc === 1 ? "person" : "people"}`;
+      } else {
+        boardKicker.textContent = board.visibility === "public" ? "Public board" : "Shared board";
+      }
+    }
+
+    if (btnPin) {
+      btnPin.hidden = !canAdd;
+    }
+
+    const addLink = document.getElementById("emptyAddStoryLink");
+    const inviteLink = document.getElementById("emptyInviteLink");
+    const settingsLink = document.getElementById("emptySettingsLink");
+    if (addLink) {
+      addLink.href = `/submit.html?b=${encodedSlug}`;
+      addLink.hidden = !canAdd;
+    }
+    if (inviteLink) {
+      inviteLink.href = `/admin.html?b=${encodedSlug}#people`;
+      inviteLink.hidden = !canManage;
+    }
+    if (settingsLink) {
+      settingsLink.href = `/admin.html?b=${encodedSlug}#settings`;
+      settingsLink.hidden = !canManage;
+    }
+    const emptySub = document.getElementById("emptyBoardSub");
+    const emptyGrid = document.getElementById("emptyStepsGrid");
+    if (!canAdd && !canManage) {
+      if (emptySub) emptySub.textContent = "No stories have been pinned to this board yet.";
+      if (emptyGrid) emptyGrid.hidden = true;
+    } else {
+      if (emptyGrid) emptyGrid.hidden = false;
+    }
 
     if (board.visibility === "public" && board.allowIndexing === true) {
       const robots = document.querySelector('meta[name="robots"]');
@@ -1256,7 +1459,8 @@ function updateLiveNavigationAndMeta() {
     }
   } else {
     if (navMap) navMap.href = "/map.html";
-    if (navAdmin) navAdmin.hidden = true;
+    if (boardKicker) boardKicker.textContent = "Demo board";
+    if (btnPin) btnPin.hidden = false;
   }
 
   document.getElementById("boardTagline").textContent = board.tagline || "stories pinned where they happened";
@@ -1266,31 +1470,30 @@ async function init() {
   renderBackgroundMap();
   accessToken = getAccessToken();
 
+  const chromeRes = await initChrome({ mode: "auto", currentPage: "board.html" }).catch(() => ({ me: null }));
+  meData = chromeRes?.me || null;
+  viewerRole = meData?.activeWorkspace?.role ? String(meData.activeWorkspace.role).toLowerCase() : null;
+  canAdd = viewerRole === "owner" || viewerRole === "admin" || viewerRole === "contributor";
+  canManage = viewerRole === "owner" || viewerRole === "admin";
+  isBoardMember = canAdd || viewerRole === "viewer";
+
   try {
     const loaded = await loadBoardData({ accessToken });
     mode = loaded.mode;
     board = loaded.board || { roles: [] };
     program = loaded.program || {};
     helpers = loaded.helpers;
-
-    if (mode === "live" && accessToken && board.slug) {
-      try {
-        const res = await fetch(`/api/boards/${encodeURIComponent(board.slug)}/admin/stories`, {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
-        isBoardMember = res.ok;
-      } catch {
-        isBoardMember = false;
-      }
+    if (mode === "demo") {
+      canAdd = true;
     }
 
+    stories = buildStories();
     updateLiveNavigationAndMeta();
 
     const roles = Array.isArray(board.roles) ? board.roles : [];
     roles.forEach(addRoleFilterChip);
     populateTemplateSelector();
 
-    stories = buildStories();
     setGridMode(gridMode);
   } catch (err) {
     updateLiveNavigationAndMeta();
@@ -1310,5 +1513,4 @@ async function init() {
   }
 }
 
-initChrome({ mode: "auto", currentPage: "board.html" });
 init();
