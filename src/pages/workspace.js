@@ -6,6 +6,7 @@ import {
   signOut,
 } from "/src/lib/auth.js";
 import { esc } from "/src/lib/sanitize.js";
+import { initChrome } from "/src/lib/chrome.js";
 
 const ACTIVE_WORKSPACE_KEY = "corkfolk.workspace.active";
 
@@ -977,6 +978,7 @@ function bindEvents() {
 
 async function init() {
   if (typeof document === "undefined") return;
+  initChrome({ mode: "auto", currentPage: "workspace.html" });
   initAccessibleValidation(document);
   bindEvents();
 
@@ -998,7 +1000,7 @@ async function init() {
         const strong = promptBox.querySelector("strong");
         if (strong) strong.textContent = "Accounts open soon:";
         if (strong?.nextSibling?.nodeType === 3) {
-          strong.nextSibling.textContent = " Workspaces open once hosted accounts are enabled. Preview the workspace layout in demo mode or request early access.";
+          strong.nextSibling.textContent = " Workspaces open once hosted accounts are enabled. Request early access on the home page.";
         }
       }
     }
@@ -1008,7 +1010,8 @@ async function init() {
 
   state.currentUserId = session.user?.id || "";
   state.currentUserEmail = session.user?.email || "";
-  document.getElementById("signOutBtn").hidden = false;
+  const signOutBtn = document.getElementById("signOutBtn");
+  if (signOutBtn) signOutBtn.hidden = false;
   await loadWorkspaces();
 }
 

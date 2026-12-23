@@ -30,6 +30,14 @@ interface AccountTermsRow extends Record<string, unknown> {
   terms_accepted_at: string | null;
 }
 
+interface MeWorkspaceRow extends Record<string, unknown> {
+  id: string;
+  name: string;
+  slug: string;
+  role: string;
+  is_personal: boolean;
+}
+
 export default withErrorHandling(async function handler(
   req: Request,
   _context?: Context
@@ -64,6 +72,43 @@ export default withErrorHandling(async function handler(
         terms?.terms_version !== CURRENT_TERMS_VERSION ||
         terms?.privacy_version !== CURRENT_PRIVACY_VERSION;
 
+      let workspaces: Array<{
+        id: string;
+        name: string;
+        slug: string;
+        role: string;
+        isPersonal: boolean;
+      }> = [];
+      try {
+        const wsRes = await db.query<MeWorkspaceRow>(
+          `SELECT w.id, w.name, w.slug, wm.role, w.is_personal
+           FROM public.workspaces w
+           JOIN public.workspace_members wm
+             ON wm.workspace_id = w.id AND wm.user_id = $1
+           ORDER BY w.is_personal DESC, w.created_at ASC`,
+          [user.userId]
+        );
+        workspaces = (wsRes?.rows ?? []).map((w) => ({
+          id: String(w.id),
+          name: String(w.name),
+          slug: String(w.slug),
+          role: String(w.role),
+          isPersonal: Boolean(w.is_personal),
+        }));
+      } catch {
+        workspaces = [];
+      }
+
+      const reqUrl = new URL(req.url);
+      const requestedWsId =
+        reqUrl.searchParams.get("workspaceId") ||
+        req.headers.get("x-workspace-id") ||
+        "";
+      const activeWorkspace =
+        (requestedWsId && workspaces.find((w) => w.id === requestedWsId || w.slug === requestedWsId)) ||
+        workspaces[0] ||
+        null;
+
       return {
         account: {
           userId: user.userId,
@@ -71,10 +116,13 @@ export default withErrorHandling(async function handler(
           displayName: user.displayName,
           planTier: user.account.plan_tier,
           status: user.account.status,
+          isSuperAdmin: user.isSuperAdmin,
           termsVersion: terms?.terms_version ?? null,
           privacyVersion: terms?.privacy_version ?? null,
           termsAcceptedAt: terms?.terms_accepted_at ?? null,
         },
+        workspaces,
+        activeWorkspace,
         currentTermsVersion: CURRENT_TERMS_VERSION,
         currentPrivacyVersion: CURRENT_PRIVACY_VERSION,
         needsTermsAcceptance,

@@ -6,6 +6,7 @@ import {
 } from "/src/lib/auth.js";
 import { getTemplates } from "/src/lib/templates.js";
 import { esc } from "/src/lib/sanitize.js";
+import { initChrome } from "/src/lib/chrome.js";
 
 const BOARD_SLUG_RE = /^[a-z0-9][a-z0-9-]{2,48}[a-z0-9]$/;
 const ROLE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
@@ -427,5 +428,6 @@ async function init() {
 }
 
 if (typeof document !== "undefined") {
+  initChrome({ mode: "auto", currentPage: "create.html" });
   init();
 }

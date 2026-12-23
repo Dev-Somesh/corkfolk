@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Foundations style guide (dev only) : Corkfolk</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/forms.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+</head>
+<body class="cf-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header id="cf-chrome-header" class="cf-header"></header>
+
+  <main id="main-content" class="cf-main">
+    <div class="cf-page-head">
+      <div>
+        <span class="cf-eyebrow">00 Foundations (dev only)</span>
+        <h1>Corkfolk UI Foundations</h1>
+        <p class="cf-lede">Interactive preview of shared tokens, role-aware headers, profile menu, toasts, dialogs, empty states, tags, and skeletons.</p>
+      </div>
+      <div class="cf-head-actions">
+        <label for="sgRoleSelect" style="font-size:13px;font-weight:600">Preview header role:</label>
+        <select id="sgRoleSelect" style="min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid var(--line)">
+          <option value="owner">Owner</option>
+          <option value="admin">Admin</option>
+          <option value="contributor">Contributor</option>
+          <option value="viewer">Viewer</option>
+          <option value="super_admin">Super Admin</option>
+          <option value="signed_out">Signed out</option>
+        </select>
+      </div>
+    </div>
+
+    <section class="cf-panel" style="margin-bottom:24px" aria-labelledby="sgToastsHeading">
+      <h2 id="sgToastsHeading">Toasts</h2>
+      <div class="cf-actions-row">
+        <button type="button" class="btn-primary" data-toast="success">Success toast</button>
+        <button type="button" class="btn-danger" data-toast="error">Error toast</button>
+        <button type="button" class="btn-ghost" data-toast="info">Info toast</button>
+        <button type="button" class="btn-ghost" data-toast="undo">Undo toast</button>
+      </div>
+    </section>
+
+    <section class="cf-panel" style="margin-bottom:24px" aria-labelledby="sgDialogsHeading">
+      <h2 id="sgDialogsHeading">Dialogs &amp; bottom sheets</h2>
+      <div class="cf-actions-row">
+        <button type="button" class="btn-primary" id="sgConfirmBtn">Confirm dialog</button>
+        <button type="button" class="btn-danger" id="sgTypedBtn">Typed delete dialog</button>
+        <button type="button" class="btn-ghost" id="sgUnsavedBtn">Unsaved changes</button>
+        <button type="button" class="btn-ghost" id="sgSessionBtn">Session expired</button>
+      </div>
+    </section>
+
+    <section class="cf-panel" style="margin-bottom:24px" aria-labelledby="sgTagsHeading">
+      <h2 id="sgTagsHeading">Status, plan &amp; role tags</h2>
+      <div id="sgTagsHost" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px"></div>
+    </section>
+
+    <section class="cf-panel" style="margin-bottom:24px" aria-labelledby="sgEmptyHeading">
+      <h2 id="sgEmptyHeading">Empty states</h2>
+      <div id="sgEmptyHost" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:12px"></div>
+    </section>
+
+    <section class="cf-panel" aria-labelledby="sgSkeletonHeading">
+      <h2 id="sgSkeletonHeading">Loading skeletons</h2>
+      <div id="sgSkeletonHost" style="display:grid;gap:20px;margin-top:12px"></div>
+    </section>
+  </main>
+
+  <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
+
+  <script type="module" src="/src/pages/styleguide.js"></script>
+</body>
+</html>

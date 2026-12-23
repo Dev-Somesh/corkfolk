@@ -12,6 +12,7 @@ import {
   safeShape,
   safeTape,
 } from "/src/lib/sanitize.js";
+import { initChrome } from "/src/lib/chrome.js";
 
 const ROLE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
@@ -273,15 +274,17 @@ async function init() {
   if (!session) {
     if (!isConfigured() && authPrompt) {
       authPrompt.innerHTML =
-        '<div><strong>Accounts open soon:</strong> Board admin opens once hosted accounts are enabled. <a href="/index.html#early">Request early access</a> on the home page, or preview the moderation console below.<div class="cf-actions-row"><a class="btn-primary" href="/index.html#early">Get early access</a><button id="previewAdminDemoBtn" type="button" class="btn-ghost">Preview admin demo</button><a class="btn-ghost" href="/board.html">Demo board</a></div></div>';
+        '<div><strong>Accounts open soon:</strong> Board admin opens once hosted accounts are enabled. <a href="/index.html#early">Request early access</a> on the home page.<div class="cf-actions-row"><a class="btn-primary" href="/index.html#early">Get early access</a></div></div>';
     }
     authPrompt.hidden = false;
   } else {
-    signOutBtn.hidden = false;
-    signOutBtn.addEventListener("click", async () => {
-      await signOut();
-      window.location.assign(`/login.html?next=${encodeURIComponent(nextUrl || "/admin.html")}`);
-    });
+    if (signOutBtn) {
+      signOutBtn.hidden = false;
+      signOutBtn.addEventListener("click", async () => {
+        await signOut();
+        window.location.assign(`/login.html?next=${encodeURIComponent(nextUrl || "/admin.html")}`);
+      });
+    }
 
     if (!slug) {
       slugPromptPanel.hidden = false;
@@ -295,9 +298,12 @@ async function init() {
       return;
     }
 
-    document.getElementById("navViewBoard").href = `/b/${encodeURIComponent(slug)}`;
-    document.getElementById("navViewMap").href = `/b/${encodeURIComponent(slug)}/map`;
-    document.getElementById("navSubmitStory").href = `/b/${encodeURIComponent(slug)}/submit`;
+    const navViewBoard = document.getElementById("navViewBoard");
+    const navViewMap = document.getElementById("navViewMap");
+    const navSubmitStory = document.getElementById("navSubmitStory");
+    if (navViewBoard) navViewBoard.href = `/b/${encodeURIComponent(slug)}`;
+    if (navViewMap) navViewMap.href = `/b/${encodeURIComponent(slug)}/map`;
+    if (navSubmitStory) navSubmitStory.href = `/b/${encodeURIComponent(slug)}/submit`;
 
     refreshAdminBtn.hidden = false;
   }
@@ -1152,5 +1158,6 @@ async function init() {
 }
 
 if (typeof document !== "undefined") {
+  initChrome({ mode: "auto", currentPage: "admin.html" });
   init();
 }

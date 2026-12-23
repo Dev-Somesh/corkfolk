@@ -681,16 +681,13 @@
     .zoom-controls button { min-width: 104px; padding: 7px 10px; font-size: 11px; }
   }
 </style>
+<link rel="stylesheet" href="/src/styles/tokens.css" />
+<link rel="stylesheet" href="/src/styles/app.css" />
 </head>
 <body class="map-page">
 <a href="#main-content" class="skip-link">Skip to map</a>
 <div id="app">
-  <div class="proto-banner" id="protoBanner" role="status">
-    <span id="bannerNotice"><strong>Corkfolk</strong> demo · all stories are made up</span>
-    <a href="index.html" id="navHome">← Home</a>
-    <a href="board.html" id="navBoard">Board →</a>
-    <a href="admin.html" id="navAdmin" hidden>Manage board →</a>
-  </div>
+  <header id="cf-chrome-header" class="cf-header cf-header-dark"></header>
   <header>
     <div class="header-label">
       <h1><a href="./" class="map-logo" id="mapLogoLink"><img src="./brand/corkfolk-wordmark-light.svg" alt="Corkfolk" width="95" height="24" /></a><span class="map-word" id="mapTitleText">Map</span></h1>
@@ -758,6 +755,7 @@
   }
 })();
 </script>
+<footer id="cf-chrome-footer" class="cf-public-footer"></footer>
 <script type="module" src="/src/pages/map.js"></script>
 </body>
 </html>

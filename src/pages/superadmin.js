@@ -6,6 +6,7 @@ import {
   signOut,
 } from "/src/lib/auth.js";
 import { esc } from "/src/lib/sanitize.js";
+import { initChrome } from "/src/lib/chrome.js";
 
 function setBanner(el, type, html) {
   if (!el) return;
@@ -147,10 +148,10 @@ async function init() {
   if (!session) {
     if (!isConfigured() && authPrompt) {
       authPrompt.innerHTML =
-        '<div><strong>Accounts open soon:</strong> Hosted accounts are not enabled in this environment yet. Preview the Super Admin console below or return home.<div class="cf-actions-row"><a class="btn-primary" href="/index.html">Back home</a><button id="previewSuperAdminDemoBtn" type="button" class="btn-ghost">Preview superadmin demo</button><a class="btn-ghost" href="/board.html">Demo board</a></div></div>';
+        '<div><strong>Accounts open soon:</strong> Hosted accounts are not enabled in this environment yet.<div class="cf-actions-row"><a class="btn-primary" href="/index.html">Back home</a></div></div>';
     }
     authPrompt.hidden = false;
-  } else {
+  } else if (signOutBtn) {
     signOutBtn.hidden = false;
     signOutBtn.addEventListener("click", async () => {
       await signOut();
@@ -792,5 +793,6 @@ async function init() {
 }
 
 if (typeof document !== "undefined") {
+  initChrome({ mode: "auto", currentPage: "superadmin.html" });
   init();
 }

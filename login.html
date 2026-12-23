@@ -17,19 +17,7 @@
 <body class="cf-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <header class="cf-header">
-    <div class="cf-header-inner">
-      <a class="cf-brand" href="/index.html" aria-label="Corkfolk home">
-        <img src="/brand/corkfolk-wordmark.svg" alt="Corkfolk" width="113" height="28" />
-      </a>
-      <nav class="cf-nav" aria-label="Primary navigation">
-        <a class="cf-nav-link" href="/board.html">Demo board</a>
-        <a class="cf-nav-link" href="/map.html">Demo map</a>
-        <a class="cf-nav-link" href="/guide.html">Guide</a>
-        <a id="navCreateBoard" class="cf-nav-link" href="/create.html" hidden>Create board</a>
-      </nav>
-    </div>
-  </header>
+  <header id="cf-chrome-header" class="cf-header"></header>
 
   <main id="main-content" class="cf-main auth-narrow">
     <div class="cf-page-head">
@@ -123,9 +111,7 @@
     </section>
   </main>
 
-  <footer class="site-footer">
-    <p>Corkfolk : <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/guide.html">Content guide</a></p>
-  </footer>
+  <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
 
   <script type="module" src="/src/pages/login.js"></script>
 </body>

@@ -1552,23 +1552,13 @@
     }
   </style>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
 </head>
 <body>
   <a class="skip-link visually-hidden" href="#main-content">Skip to main content</a>
 
-  <header class="site-header">
-    <div class="wrap inner">
-      <a class="brand-link" href="./" aria-label="Corkfolk home">
-        <img src="./brand/corkfolk-wordmark.svg" alt="Corkfolk" width="134" height="34" />
-      </a>
-      <nav class="primary-nav" aria-label="Primary">
-        <a class="nav-link" href="board.html">Board</a>
-        <a class="nav-link" href="map.html">Map</a>
-        <a class="nav-link" href="guide.html">Guide</a>
-        <a class="btn-primary small" href="#early">Get early access</a>
-      </nav>
-    </div>
-  </header>
+  <header id="cf-chrome-header" class="cf-header"></header>
 
   <main id="main-content" tabindex="-1">
     <!-- Hero + Interactive Dual-Surface Stage -->
@@ -1937,41 +1927,11 @@
     </div>
   </dialog>
 
-  <footer class="site-footer">
-    <div class="wrap cols">
-      <div>
-        <img class="footer-logo" src="./brand/corkfolk-logo.svg" alt="Corkfolk: stories, pinned where they happened" width="210" height="88" loading="lazy" />
-        <p style="margin:0">An independent project, in early testing.</p>
-      </div>
-      <div>
-        <h3>Explore</h3>
-        <ul>
-          <li><a href="board.html">Demo board</a></li>
-          <li><a href="map.html">Demo map</a></li>
-          <li><a href="guide.html">How stories are added</a></li>
-          <li><a href="./#early">Early access</a></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Legal</h3>
-        <ul>
-          <li><a href="privacy.html">Privacy policy</a></li>
-          <li><a href="terms.html">Terms of use</a></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Contact</h3>
-        <ul>
-          <li><a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a></li>
-          <li><a href="mailto:hello@someshbhardwaj.dev">hello@someshbhardwaj.dev</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="wrap bottom">
-      <span>&copy; 2026 Corkfolk</span>
-      <span>Designed and built by <a href="https://someshbhardwaj.dev" target="_blank" rel="noopener">Somesh Bhardwaj</a></span>
-    </div>
-  </footer>
+  <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
+  <script type="module">
+    import { initChrome } from "/src/lib/chrome.js";
+    initChrome({ mode: "public", currentPage: "index.html" });
+  </script>
 
   <script src="vendor/d3.min.js"></script>
   <script src="vendor/topojson-client.min.js"></script>

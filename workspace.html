@@ -91,20 +91,7 @@
 <body class="cf-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <header class="cf-header">
-    <div class="cf-header-inner">
-      <a class="cf-brand" href="/index.html" aria-label="Corkfolk home">
-        <img src="/brand/corkfolk-wordmark.svg" alt="Corkfolk" width="113" height="28" />
-      </a>
-      <nav class="cf-nav" aria-label="Workspace navigation">
-        <a class="cf-nav-link" href="/board.html">Demo board</a>
-        <a class="cf-nav-link" href="/create.html">New board</a>
-        <a class="cf-nav-link" href="/admin.html">Board admin</a>
-        <a class="cf-nav-link" href="/workspace.html" aria-current="page">Workspace</a>
-        <button id="signOutBtn" type="button" class="cf-nav-link" hidden>Sign out</button>
-      </nav>
-    </div>
-  </header>
+  <header id="cf-chrome-header" class="cf-header"></header>
 
   <main id="main-content" class="cf-main">
     <div class="cf-page-head">
@@ -124,8 +111,6 @@
         <strong>Sign in required:</strong> Sign in to manage your Corkfolk workspaces, invite members, and check plan usage.
         <div class="cf-actions-row">
           <a id="authLoginLink" class="btn-primary" href="/login.html?next=/workspace.html">Sign in</a>
-          <button id="previewDemoBtn" type="button" class="btn-ghost">Preview workspace demo</button>
-          <a class="btn-ghost" href="/board.html">Demo board</a>
         </div>
       </div>
     </div>
@@ -272,6 +257,8 @@
       <button id="confirmProceedBtn" type="button" class="btn-danger">Confirm</button>
     </div>
   </dialog>
+
+  <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
 
   <script type="module" src="/src/pages/workspace.js"></script>
 </body>
