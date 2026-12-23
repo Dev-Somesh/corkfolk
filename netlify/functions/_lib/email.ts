@@ -58,6 +58,8 @@ export async function sendTransactionalEmail(
 
   const from =
     process.env.EMAIL_FROM?.trim() || "Corkfolk <noreply@corkfolk.com>";
+  // Replies go to a real, monitored inbox instead of the no-reply sender.
+  const replyTo = process.env.EMAIL_REPLY_TO?.trim() || "";
 
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -69,6 +71,7 @@ export async function sendTransactionalEmail(
       body: JSON.stringify({
         from,
         to: [to],
+        ...(replyTo ? { reply_to: replyTo } : {}),
         subject: payload.subject,
         text: payload.text,
         html: payload.html,
