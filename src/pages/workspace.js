@@ -986,7 +986,23 @@ async function init() {
   }
 
   if (!session) {
-    document.getElementById("authPrompt").hidden = false;
+    const authPrompt = document.getElementById("authPrompt");
+    if (!isConfigured() && authPrompt) {
+      const authLoginLink = document.getElementById("authLoginLink");
+      if (authLoginLink) {
+        authLoginLink.textContent = "Get early access";
+        authLoginLink.href = "/index.html#early";
+      }
+      const promptBox = authPrompt.querySelector("div");
+      if (promptBox && promptBox.firstChild) {
+        const strong = promptBox.querySelector("strong");
+        if (strong) strong.textContent = "Accounts open soon:";
+        if (strong?.nextSibling?.nodeType === 3) {
+          strong.nextSibling.textContent = " Workspaces open once hosted accounts are enabled. Preview the workspace layout in demo mode or request early access.";
+        }
+      }
+    }
+    authPrompt.hidden = false;
     return;
   }
 

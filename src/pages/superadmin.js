@@ -1,4 +1,5 @@
 import {
+  isConfigured,
   getAccessToken,
   getSession,
   refreshSession,
@@ -144,6 +145,10 @@ async function init() {
   const signOutBtn = document.getElementById("signOutBtn");
 
   if (!session) {
+    if (!isConfigured() && authPrompt) {
+      authPrompt.innerHTML =
+        '<div><strong>Accounts open soon:</strong> Hosted accounts are not enabled in this environment yet.<div class="cf-actions-row"><a class="btn-primary" href="/index.html">Back home</a><a class="btn-ghost" href="/board.html">Demo board</a></div></div>';
+    }
     authPrompt.hidden = false;
     return;
   }

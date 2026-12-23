@@ -1,4 +1,5 @@
 import {
+  isConfigured,
   getAccessToken,
   getSession,
   refreshSession,
@@ -270,6 +271,10 @@ async function init() {
   }
 
   if (!session) {
+    if (!isConfigured() && authPrompt) {
+      authPrompt.innerHTML =
+        '<div><strong>Accounts open soon:</strong> Board admin opens once hosted accounts are enabled. <a href="/index.html#early">Request early access</a> on the home page, or explore the <a href="/board.html">demo board</a>.<div class="cf-actions-row"><a class="btn-primary" href="/index.html#early">Get early access</a><a class="btn-ghost" href="/board.html">Demo board</a></div></div>';
+    }
     authPrompt.hidden = false;
     return;
   }

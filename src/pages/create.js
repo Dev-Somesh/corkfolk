@@ -1,4 +1,5 @@
 import {
+  isConfigured,
   getSession,
   getAccessToken,
   refreshSession,
@@ -96,14 +97,24 @@ async function init() {
   const form = document.getElementById("createBoardForm");
   const navAccountLink = document.getElementById("navAccountLink");
   const createBanner = document.getElementById("createBanner");
+  const configured = isConfigured();
+
+  if (navAccountLink) {
+    navAccountLink.hidden = !configured;
+  }
 
   if (!session) {
+    if (!configured && authPrompt) {
+      authPrompt.innerHTML =
+        '<div><strong>Accounts open soon:</strong> Hosted board creation is not open yet. <a href="/index.html#early">Request early access</a> on the home page, or explore the <a href="/board.html">demo board</a> and <a href="/map.html">demo map</a>.<div class="cf-actions-row"><a class="btn-primary" href="/index.html#early">Get early access</a><a class="btn-ghost" href="/board.html">Explore demo board</a></div></div>';
+    }
     authPrompt.hidden = false;
     form.hidden = true;
     return;
   }
 
   if (navAccountLink) {
+    navAccountLink.hidden = false;
     navAccountLink.textContent = session.user?.email || "Account";
     navAccountLink.href = "/login.html?next=/create.html";
   }

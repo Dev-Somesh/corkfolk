@@ -100,14 +100,21 @@ async function init() {
   const continueLink = document.getElementById("continueLink");
   const signOutBtn = document.getElementById("signOutBtn");
   const loginPanel = document.getElementById("loginPanel");
+  const navCreateBoard = document.getElementById("navCreateBoard");
   const form = document.getElementById("magicLinkForm");
   const emailInput = document.getElementById("loginEmail");
   const magicSubmitBtn = document.getElementById("magicSubmitBtn");
   const googleOAuthBtn = document.getElementById("googleOAuthBtn");
 
   const configured = isConfigured();
+  if (navCreateBoard) {
+    navCreateBoard.hidden = !configured;
+  }
   if (!configured && configNotice) {
     configNotice.hidden = false;
+    if (!session && loginPanel) {
+      loginPanel.hidden = true;
+    }
   }
 
   if (session) {
