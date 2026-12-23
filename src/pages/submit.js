@@ -32,6 +32,7 @@ export function parseSubmitRoute(loc = window.location) {
   const params = new URLSearchParams(loc.search || "");
   let slug = (params.get("b") || "").trim();
   let token = (params.get("t") || params.get("token") || "").trim();
+  const editId = (params.get("edit") || "").trim();
 
   const path = loc.pathname || "";
   const withToken = path.match(/^\/b\/([^/]+)\/submit\/([^/]+)/);
@@ -44,7 +45,7 @@ export function parseSubmitRoute(loc = window.location) {
       slug = decodeURIComponent(withoutToken[1]).trim();
     }
   }
-  return { slug, token };
+  return { slug, token, editId };
 }
 
 function initAccessibleValidation(root = document) {
@@ -173,8 +174,10 @@ async function init() {
     await refreshSession();
   }
 
-  const { slug, token: inviteToken } = parseSubmitRoute();
+  const { slug, token: inviteToken, editId } = parseSubmitRoute();
   const accessToken = getAccessToken();
+  const draftKey = `corkfolk_draft_${slug || "default"}`;
+  let isEditMode = false;
 
   const submitBanner = document.getElementById("submitBanner");
   const pageTitle = document.getElementById("pageTitle");
@@ -490,6 +493,58 @@ async function init() {
     const latVal = document.getElementById("lat").value.trim();
     const lngVal = document.getElementById("lng").value.trim();
 
+    const headers = { "Content-Type": "application/json" };
+    if (accessToken) {
+      headers.Authorization = `Bearer ${accessToken}`;
+    }
+
+    if (isEditMode && editId) {
+      const patchPayload = {
+        quote: quoteInput.value.trim(),
+        fullStory: document.getElementById("fullStory").value.trim() || null,
+        byline: document.getElementById("byline").value.trim(),
+        placeName: document.getElementById("placeName").value.trim(),
+        countryName: document.getElementById("countryName").value.trim() || null,
+        countryIso: document.getElementById("countryIso").value.trim().toUpperCase() || null,
+        region: document.getElementById("region").value,
+        photoCaption: document.getElementById("photoCaption").value.trim() || null,
+        cardShape: safeShape(shapeSelected),
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Saving changes...";
+      try {
+        const res = await fetch(`/api/stories/${encodeURIComponent(editId)}`, {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify(patchPayload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const errCode = data?.error?.code || "";
+          const errMsg = data?.error?.message || `Error (${res.status})`;
+          if (errCode === "NOT_STORY_OWNER") {
+            form.hidden = true;
+            if (editDeniedPanel) editDeniedPanel.hidden = false;
+            return;
+          }
+          setBanner(submitBanner, "error", `<div><strong>Could not save changes:</strong> ${esc(errMsg)}</div>`);
+          return;
+        }
+        form.hidden = true;
+        document.getElementById("successHeading").textContent = "Changes saved";
+        document.getElementById("successDetail").textContent = "Your updated story has been saved.";
+        successPanel.hidden = false;
+        successPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (err) {
+        setBanner(submitBanner, "error", `<div><strong>Network error:</strong> ${esc(err?.message || "Unable to save changes.")}</div>`);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Save changes";
+      }
+      return;
+    }
+
     const payload = {
       roleSlug: roleSelect.value,
       quote: quoteInput.value.trim(),
@@ -515,15 +570,20 @@ async function init() {
         noPrivateDetails: document.getElementById("noPrivateDetails").checked,
         isMinor: isMinorCheck.checked,
         guardianConfirmed: isMinorCheck.checked ? guardianCheck.checked : false,
+        ...(isMinorCheck.checked
+          ? {
+              guardianName: guardianName?.value.trim() || undefined,
+              guardianRelationship: guardianRelationship?.value.trim() || undefined,
+              guardianMethod: document.getElementById("guardianMethod")?.value || undefined,
+            }
+          : {}),
+        peopleNamed: document.getElementById("peopleNamed")?.value.trim() || undefined,
+        personConsentStatus: personConsentStatus ? personConsentStatus.value : "yes",
+        consentMethod: document.getElementById("consentMethod")?.value || undefined,
         subjectName: document.getElementById("subjectName").value.trim() || undefined,
         contactEmail: document.getElementById("contactEmail").value.trim() || undefined,
       },
     };
-
-    const headers = { "Content-Type": "application/json" };
-    if (accessToken) {
-      headers.Authorization = `Bearer ${accessToken}`;
-    }
 
     submitBtn.disabled = true;
     submitBtn.textContent = "Submitting...";
@@ -537,7 +597,7 @@ async function init() {
       if (!res.ok) {
         const errCode = data?.error?.code || "";
         const errMsg = data?.error?.message || `Error (${res.status})`;
-        if (res.status === 403 && /invite/i.test(errMsg)) {
+        if (errCode === "INVITE_INVALID" || errCode === "INVITE_EXPIRED" || errCode === "INVITE_LIMIT_REACHED") {
           form.hidden = true;
           if (inviteDeadPanel) {
             inviteDeadPanel.hidden = false;
@@ -545,7 +605,7 @@ async function init() {
           }
           return;
         }
-        if (res.status === 402 || errCode === "QUOTA_EXCEEDED" || /limit|full/i.test(errMsg)) {
+        if (errCode === "QUOTA_EXCEEDED" || errCode === "BOARD_FULL") {
           form.hidden = true;
           if (boardFullPanel) {
             boardFullPanel.hidden = false;
@@ -559,6 +619,12 @@ async function init() {
           `<div><strong>Could not submit story:</strong> ${esc(errMsg)}</div>`
         );
         return;
+      }
+
+      try {
+        localStorage.removeItem(draftKey);
+      } catch {
+        /* ignore */
       }
 
       window.goatcounter?.count({
@@ -577,28 +643,131 @@ async function init() {
       );
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = "Submit story for review";
+      submitBtn.textContent = isEditMode ? "Save changes" : "Submit story for review";
     }
   });
 
   if (saveDraftBtn) {
     saveDraftBtn.addEventListener("click", () => {
       try {
+        // Drafts never store consent checkboxes, guardian fields, or contact email.
         const draft = {
+          roleSlug: roleSelect.value,
           quote: quoteInput.value,
           fullStory: document.getElementById("fullStory").value,
           byline: document.getElementById("byline").value,
           placeName: document.getElementById("placeName").value,
+          countryName: document.getElementById("countryName").value,
+          countryIso: document.getElementById("countryIso").value,
           region: document.getElementById("region").value,
+          photoCaption: document.getElementById("photoCaption").value,
+          cardShape: form.querySelector('input[name="cardShape"]:checked')?.value || "shape-notebook",
           savedAt: new Date().toISOString(),
         };
-        localStorage.setItem(`corkfolk_draft_${slug || "default"}`, JSON.stringify(draft));
+        localStorage.setItem(draftKey, JSON.stringify(draft));
         saveDraftBtn.textContent = "Draft saved on this device";
         saveDraftBtn.disabled = true;
       } catch {
         /* ignore storage errors */
       }
     });
+  }
+
+  // Load existing story in edit mode, or restore saved draft
+  if (editId) {
+    if (!accessToken) {
+      const next = encodeURIComponent(window.location.pathname + window.location.search);
+      window.location.replace(`/login.html?next=${next}`);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/stories/${encodeURIComponent(editId)}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const errCode = data?.error?.code || "";
+        if (errCode === "NOT_STORY_OWNER") {
+          form.hidden = true;
+          if (editDeniedPanel) {
+            const preview = data?.error?.details?.story;
+            const previewEl = document.getElementById("editDeniedPreview");
+            if (preview && previewEl) {
+              previewEl.innerHTML = `<p style="margin:0 0 6px;"><strong>${esc(preview.byline || "")}</strong> · ${esc(preview.placeName || "")}</p><blockquote style="margin:0;font-style:italic;">“${esc(preview.quote || "")}”</blockquote>`;
+            }
+            const backLink = document.getElementById("editDeniedBoardLink");
+            if (backLink && slug) backLink.href = `/b/${encodeURIComponent(slug)}`;
+            editDeniedPanel.hidden = false;
+          }
+          return;
+        }
+        setBanner(submitBanner, "error", `<div><strong>Could not load story:</strong> ${esc(data?.error?.message || `Error (${res.status})`)}</div>`);
+        return;
+      }
+      const st = data.story;
+      if (st) {
+        isEditMode = true;
+        pageTitle.textContent = "Edit your story";
+        submitBtn.textContent = "Save changes";
+        if (st.roleSlug) roleSelect.value = st.roleSlug;
+        quoteInput.value = st.quote || "";
+        quoteCount.textContent = String(quoteInput.value.length);
+        document.getElementById("fullStory").value = st.fullStory || "";
+        document.getElementById("byline").value = st.byline || "";
+        document.getElementById("placeName").value = st.placeName || "";
+        document.getElementById("countryName").value = st.countryName || "";
+        document.getElementById("countryIso").value = st.countryIso || "";
+        if (st.region) document.getElementById("region").value = st.region;
+        document.getElementById("photoCaption").value = st.photoCaption || "";
+        if (st.cardShape) {
+          const radio = form.querySelector(`input[name="cardShape"][value="${CSS.escape(st.cardShape)}"]`);
+          if (radio) radio.checked = true;
+        }
+      }
+    } catch (err) {
+      setBanner(submitBanner, "error", `<div><strong>Network error:</strong> ${esc(err?.message || "Unable to load story.")}</div>`);
+    }
+  } else {
+    try {
+      const rawDraft = localStorage.getItem(draftKey);
+      if (rawDraft) {
+        const draft = JSON.parse(rawDraft);
+        if (draft && typeof draft === "object") {
+          if (draft.roleSlug) roleSelect.value = draft.roleSlug;
+          if (typeof draft.quote === "string") {
+            quoteInput.value = draft.quote;
+            quoteCount.textContent = String(quoteInput.value.length);
+          }
+          if (typeof draft.fullStory === "string") document.getElementById("fullStory").value = draft.fullStory;
+          if (typeof draft.byline === "string") document.getElementById("byline").value = draft.byline;
+          if (typeof draft.placeName === "string") document.getElementById("placeName").value = draft.placeName;
+          if (typeof draft.countryName === "string") document.getElementById("countryName").value = draft.countryName;
+          if (typeof draft.countryIso === "string") document.getElementById("countryIso").value = draft.countryIso;
+          if (draft.region) document.getElementById("region").value = draft.region;
+          if (typeof draft.photoCaption === "string") document.getElementById("photoCaption").value = draft.photoCaption;
+          if (draft.cardShape) {
+            const radio = form.querySelector(`input[name="cardShape"][value="${CSS.escape(draft.cardShape)}"]`);
+            if (radio) radio.checked = true;
+          }
+          setBanner(
+            submitBanner,
+            "info",
+            `<div><strong>Saved draft restored.</strong> Please review and complete the consent section before submitting. <button type="button" id="discardDraftBtn" class="btn-ghost btn-sm" style="margin-left:8px;">Discard draft</button></div>`
+          );
+          const discardBtn = document.getElementById("discardDraftBtn");
+          if (discardBtn) {
+            discardBtn.addEventListener("click", () => {
+              try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
+              form.reset();
+              quoteCount.textContent = "0";
+              submitBanner.hidden = true;
+            });
+          }
+        }
+      }
+    } catch {
+      /* ignore corrupt draft */
+    }
   }
 }
 

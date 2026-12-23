@@ -21,6 +21,7 @@ interface StoryDeleteRow extends Record<string, unknown> {
   id: string;
   board_id: string;
   media_id: string | null;
+  created_by: string | null;
 }
 
 interface MediaDeleteRow extends Record<string, unknown> {
@@ -53,7 +54,7 @@ export default async function handler(
       { requireActive: true },
       async (db, user) => {
         const storyRes = await db.query<StoryDeleteRow>(
-          `SELECT id, board_id, media_id
+          `SELECT id, board_id, media_id, created_by
            FROM public.stories
            WHERE id = $1
            FOR UPDATE`,
@@ -64,13 +65,15 @@ export default async function handler(
           throw new ApiError(404, "NOT_FOUND", "Story not found.");
         }
 
-        await requireBoardRole(
-          db,
-          story.board_id,
-          user.userId,
-          ["owner", "editor"],
-          false
-        );
+        if (story.created_by !== user.userId) {
+          await requireBoardRole(
+            db,
+            story.board_id,
+            user.userId,
+            ["owner", "editor"],
+            false
+          );
+        }
 
         let media: MediaDeleteRow | null = null;
         if (story.media_id) {

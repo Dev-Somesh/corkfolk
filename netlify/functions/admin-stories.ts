@@ -233,7 +233,10 @@ export default async function handler(
                   s.created_at, s.updated_at,
                   sm.display_url, sm.thumb_url, sm.processed_bytes,
                   cr.id AS consent_id, cr.subject_name, cr.contact_email AS consent_contact_email,
-                  cr.is_minor, cr.guardian_confirmed, cr.checklist, cr.consent_version,
+                  cr.is_minor, cr.guardian_confirmed, cr.guardian_name,
+                  cr.guardian_relationship, cr.guardian_method,
+                  cr.people_named, cr.person_consent_status, cr.consent_method,
+                  cr.checklist, cr.consent_version,
                   cr.recorded_by, cr.recorded_at
            FROM public.stories s
            LEFT JOIN public.story_media sm
@@ -325,6 +328,12 @@ export default async function handler(
                 contactEmail: s.consent_contact_email,
                 isMinor: Boolean(s.is_minor),
                 guardianConfirmed: Boolean(s.guardian_confirmed),
+                guardianName: s.guardian_name ?? null,
+                guardianRelationship: s.guardian_relationship ?? null,
+                guardianMethod: s.guardian_method ?? null,
+                peopleNamed: s.people_named ?? null,
+                personConsentStatus: s.person_consent_status ?? "yes",
+                consentMethod: s.consent_method ?? null,
                 checklist: s.checklist,
                 consentVersion: s.consent_version,
                 recordedBy: s.recorded_by,

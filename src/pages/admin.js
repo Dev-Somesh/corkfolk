@@ -683,7 +683,9 @@ async function init() {
         <p><strong>Story byline:</strong> ${esc(story.byline)}</p>
         <p><strong>Subject name:</strong> ${esc(c.subjectName ?? c.subject_name ?? "Not provided")}</p>
         <p><strong>Contact email:</strong> ${esc(c.contactEmail ?? c.contact_email ?? "Not provided")}</p>
+        <p><strong>People named:</strong> ${esc(c.peopleNamed ?? c.people_named ?? "Not specified")} (${esc(c.personConsentStatus ?? c.person_consent_status ?? "yes")}${c.consentMethod ?? c.consent_method ? `, ${esc(c.consentMethod ?? c.consent_method)}` : ""})</p>
         <p><strong>Minor involved:</strong> ${(c.isMinor ?? c.is_minor) ? "Yes" : "No"} | <strong>Guardian confirmed:</strong> ${(c.guardianConfirmed ?? c.guardian_confirmed) ? "Yes" : "No"}</p>
+        ${(c.isMinor ?? c.is_minor) ? `<p><strong>Guardian:</strong> ${esc(c.guardianName ?? c.guardian_name ?? "Not provided")} (${esc(c.guardianRelationship ?? c.guardian_relationship ?? "Not specified")}${c.guardianMethod ?? c.guardian_method ? `, ${esc(c.guardianMethod ?? c.guardian_method)}` : ""})</p>` : ""}
         <p><strong>Consent version:</strong> ${esc(c.consentVersion ?? c.consent_version ?? "v1")}</p>
         <p><strong>Recorded at:</strong> ${esc(c.recordedAt ?? c.recorded_at ?? "Unknown")}</p>
         <h3>Checklist confirmations</h3>
@@ -732,14 +734,6 @@ async function init() {
       deleteDialog.showModal();
     }
   });
-
-  const deleteConfirmInput = document.getElementById("deleteConfirmInput");
-  const confirmDeleteStoryBtn = document.getElementById("confirmDeleteStoryBtn");
-  if (deleteConfirmInput && confirmDeleteStoryBtn) {
-    deleteConfirmInput.addEventListener("input", () => {
-      confirmDeleteStoryBtn.disabled = deleteConfirmInput.value.trim().toUpperCase() !== "DELETE";
-    });
-  }
 
   deleteDialog.addEventListener("close", async () => {
     const choice = deleteDialog.returnValue;
@@ -1171,6 +1165,13 @@ async function init() {
 }
 
 if (typeof document !== "undefined") {
+  const deleteConfirmInput = document.getElementById("deleteConfirmInput");
+  const confirmDeleteStoryBtn = document.getElementById("confirmDeleteStoryBtn");
+  if (deleteConfirmInput && confirmDeleteStoryBtn) {
+    deleteConfirmInput.addEventListener("input", () => {
+      confirmDeleteStoryBtn.disabled = deleteConfirmInput.value.trim().toUpperCase() !== "DELETE";
+    });
+  }
   initChrome({ mode: "auto", currentPage: "admin.html" });
   init();
 }

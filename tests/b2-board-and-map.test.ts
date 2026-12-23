@@ -155,6 +155,46 @@ describe("B2: Board & Map UI, story panel navigation, empty states, and phone ma
 
       await page.route("**/*", (route) => {
         const url = route.request().url();
+        if (url.includes("/api/boards/no-country-board")) {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({
+              board: { ...emptyBoard.board, slug: "no-country-board", title: "No Country Board" },
+              program: {
+                __Nowhereville: {
+                  label: "Nowhereville",
+                  region: "Europe",
+                  lat: 48.8566,
+                  lng: 2.3522,
+                  coords: [2.3522, 48.8566],
+                  stories: [
+                    {
+                      id: "s-nocountry",
+                      role: "member",
+                      q: "Exact coords only",
+                      text: "Should not pin",
+                      full: "Should not pin",
+                      by: "Alex",
+                      place: "Nowhereville",
+                      country: "",
+                      iso: "",
+                      region: "Europe",
+                      coords: [2.3522, 48.8566],
+                      img: "",
+                      thumb: "",
+                      cap: "",
+                      video: "",
+                      shape: "shape-notebook",
+                      tape: "t0",
+                      cardWidth: 240,
+                    },
+                  ],
+                },
+              },
+            }),
+          });
+        }
         if (url.includes("/api/boards/empty-board")) {
           return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(emptyBoard) });
         }
@@ -211,6 +251,12 @@ describe("B2: Board & Map UI, story panel navigation, empty states, and phone ma
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(150);
       expect(await page.locator("#btnWholeWorld").isVisible()).toBe(true);
+
+      // 5. Map with exact lat/lng but no country match must NOT place any pin
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(`${baseUrl}/b/no-country-board/map`, { waitUntil: "domcontentloaded" });
+      await page.waitForSelector("#mapEmptyOverlay.show");
+      expect(await page.locator("#countryBadges .country-badge").count()).toBe(0);
 
       await context.close();
     } finally {

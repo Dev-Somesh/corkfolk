@@ -46,3 +46,4 @@ Anything marked `[After beta]` or `[Later]` in Pen, even if it's on the same pag
 ## Log
 
 - 2026-12-23: Restyled `board.html` and `map.html` (`src/pages/board.js`, `src/pages/map.js`), added side-panel/mobile-fullscreen story viewer with Prev/Next and keyboard navigation, empty board step cards, country-level map count badges with collision avoidance, phone map edge chips + Whole world button + bottom sheet, and added `tests/b2-board-and-map.test.ts`.
+- 2026-12-23 (Round 2): Removed exact lat/lng fallback in `src/pages/map.js` so places without a country match do not place a pin on the map (country level only); added regression test in `tests/b2-board-and-map.test.ts`.

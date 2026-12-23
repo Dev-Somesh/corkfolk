@@ -845,17 +845,6 @@ function drawMap(world) {
     pinPoints.push({ key: f.__key, svgX: sx, svgY: sy, isCity: false });
   });
 
-  // Fallback for any program keys with coordinates not matched to a country polygon
-  Object.keys(program || {}).forEach((k) => {
-    if (placedKeys.has(k) || !program[k]?.stories?.length) return;
-    const coords = resolveCoordsForProgramKey(k);
-    if (!coords) return;
-    const projected = proj(coords);
-    if (!projected || Number.isNaN(projected[0]) || Number.isNaN(projected[1])) return;
-    placedKeys.add(k);
-    pinPoints.push({ key: k, svgX: projected[0], svgY: projected[1], isCity: false });
-  });
-
   rebuildVisiblePins();
 
   const params = new URLSearchParams(window.location.search);

@@ -70,9 +70,22 @@ describe("B3: Story submission, minor/guardian consent, board full/dead invite, 
         }
         if (url.includes("/api/boards/family-board/stories")) {
           return route.fulfill({
-            status: 402,
+            status: 403,
             contentType: "application/json",
             body: JSON.stringify({ error: { code: "QUOTA_EXCEEDED", message: "This board has reached its 50 story limit." } }),
+          });
+        }
+        if (url.includes("/api/stories/other-story")) {
+          return route.fulfill({
+            status: 403,
+            contentType: "application/json",
+            body: JSON.stringify({
+              error: {
+                code: "NOT_STORY_OWNER",
+                message: "You can only edit stories you submitted.",
+                details: { story: { id: "other-story", quote: "Someone else quote", byline: "Other", placeName: "Rome", region: "Europe" } },
+              },
+            }),
           });
         }
         if (url.includes("/api/boards/family-board")) {
@@ -126,7 +139,27 @@ describe("B3: Story submission, minor/guardian consent, board full/dead invite, 
       await page.locator("#saveDraftBtn").click();
       expect(await page.locator("#saveDraftBtn").textContent()).toContain("Draft saved");
 
-      // 3. Admin page delete dialog typed confirmation check
+      // Reload and verify draft loads back without consent/guardian/email
+      await page.goto(`${baseUrl}/submit.html?b=family-board&t=valid123`, { waitUntil: "domcontentloaded" });
+      await page.waitForSelector("#submitStoryForm:not([hidden])");
+      expect(await page.locator("#quote").inputValue()).toBe("A warm memory from Naples");
+      expect(await page.locator("#byline").inputValue()).toBe("Rosa M.");
+      expect(await page.locator("#shareStory").isChecked()).toBe(false);
+      expect(await page.locator("#isMinor").isChecked()).toBe(false);
+      expect(await page.locator("#contactEmail").inputValue()).toBe("");
+
+      // 3. Edit denied when opening someone else's story
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "corkfolk.auth.session",
+          JSON.stringify({ access_token: "mock-token", expires_at: Math.floor(Date.now() / 1000) + 3600 })
+        );
+      });
+      await page.goto(`${baseUrl}/submit.html?b=family-board&edit=other-story`, { waitUntil: "domcontentloaded" });
+      await page.waitForSelector("#editDeniedPanel:not([hidden])");
+      expect(await page.locator("#editDeniedHeading").textContent()).toContain("only edit stories you submitted");
+
+      // 4. Admin page delete dialog typed confirmation check
       await page.goto(`${baseUrl}/admin.html`, { waitUntil: "domcontentloaded" });
       expect(await page.locator('#storyStatusFilters [data-status-filter="pending_review"]').textContent()).toBe("Waiting");
       expect(await page.locator('#storyStatusFilters [data-status-filter="published"]').textContent()).toBe("Approved");
