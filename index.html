@@ -1551,6 +1551,7 @@
       .site-footer .cols { grid-template-columns: 1fr; }
     }
   </style>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
   <a class="skip-link visually-hidden" href="#main-content">Skip to main content</a>
@@ -1905,6 +1906,7 @@
               </div>
 
               <div>
+                <div class="cf-turnstile" data-sitekey="0x4AAAAAAG9oD9JWSG0sRM9p" data-theme="light" data-size="flexible"></div>
                 <button class="btn-primary" type="submit">Request early access</button>
               </div>
 
@@ -2651,7 +2653,8 @@
               showSuccess();
               return;
             }
-            var apiMsg = data.error || data.message || defaultFormError;
+            var apiMsg = (data.error && data.error.message) || data.message || (typeof data.error === "string" ? data.error : "") || defaultFormError;
+            if (data.error && data.error.details && data.error.details.reason === "TURNSTILE_FAILED") { apiMsg = "Please wait for the quick check above to finish, then try again."; if (window.turnstile && window.turnstile.reset) window.turnstile.reset(); }
             var shouldFallback = res.status >= 500 || res.status === 404 || (res.status === 400 && /not configured/i.test(apiMsg));
             if (!shouldFallback) {
               throw new Error(apiMsg);

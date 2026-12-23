@@ -10,3 +10,4 @@ archive/
 .neon
 *.pem
 *.key
+.claude/

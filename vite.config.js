@@ -4,6 +4,10 @@ import { defineConfig } from 'vite';
 // Multi-page static build. The pages load stories.js and the world atlas as
 // classic <script> tags from public/, so Vite copies them as-is (no bundling).
 export default defineConfig({
+  test: {
+    // Agent worktrees live under .claude/; don't run their copies of the tests.
+    exclude: ['**/node_modules/**', '**/dist/**', '.claude/**'],
+  },
   build: {
     outDir: 'dist',
     rollupOptions: {
