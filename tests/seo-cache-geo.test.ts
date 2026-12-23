@@ -61,7 +61,13 @@ describe("G1: Public board CDN caching & immutable asset cache headers", () => {
     );
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe(
-      "public, max-age=60, stale-while-revalidate=300"
+      "public, max-age=0, must-revalidate"
+    );
+    expect(res.headers.get("netlify-cdn-cache-control")).toBe(
+      "public, durable, max-age=60, stale-while-revalidate=300"
+    );
+    expect(res.headers.get("netlify-cache-tag")).toBe(
+      "board-10000000-0000-4000-8000-000000000001"
     );
   });
 

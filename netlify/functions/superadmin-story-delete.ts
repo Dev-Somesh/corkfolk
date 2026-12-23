@@ -5,6 +5,7 @@ import {
   syncAndLoadAccount,
   verifyBearerToken,
 } from "./_lib/auth";
+import { purgeBoardCache } from "./_lib/cache";
 import { withServiceContext } from "./_lib/db";
 import {
   ApiError,
@@ -127,7 +128,7 @@ export default async function handler(
 
     const reason = await parseDeleteConfirmation(req);
 
-    return await withServiceContext(async (db) => {
+    const deleted = await withServiceContext(async (db) => {
       const actorAccount = await syncAndLoadAccount(db, claims);
       if (actorAccount.status === "banned") {
         throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
@@ -237,10 +238,20 @@ export default async function handler(
           ]
         );
 
-        return json({
-          ok: true,
+        return {
+          boardId: story.board_id,
           deletedStoryId: storyId,
-        });
+        };
+    });
+
+    await purgeBoardCache(deleted.boardId, {
+      req,
+      source: "superadmin-story-delete",
+    });
+
+    return json({
+      ok: true,
+      deletedStoryId: deleted.deletedStoryId,
     });
   } catch (err) {
     return errorResponse(err);

@@ -1,6 +1,7 @@
 import type { Context } from "@netlify/functions";
 import { z } from "zod";
 import { requireBoardRole, verifyBearerToken, withRequestAuth } from "./_lib/auth";
+import { purgeBoardCache } from "./_lib/cache";
 import {
   ApiError,
   errorResponse,
@@ -326,6 +327,10 @@ export default async function handler(
         };
       }
     );
+
+    if (body.visibility !== undefined || result.visibility === "public") {
+      await purgeBoardCache(result.id, { req, source: "boards-patch" });
+    }
 
     return json({ board: result }, 200);
   } catch (err) {

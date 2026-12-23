@@ -1,5 +1,6 @@
 import type { Config, Context } from "@netlify/functions";
 import { requireBoardRole, withRequestAuth } from "./_lib/auth";
+import { purgeBoardCache } from "./_lib/cache";
 import {
   ApiError,
   errorResponse,
@@ -48,7 +49,7 @@ export default async function handler(
       throw new ApiError(400, "BAD_REQUEST", "Invalid story ID.");
     }
 
-    const keysToPurge = await withRequestAuth(
+    const { boardId, s3Keys: keysToPurge } = await withRequestAuth(
       req,
       { requireActive: true },
       async (db, user) => {
@@ -138,9 +139,11 @@ export default async function handler(
           ]
         );
 
-        return s3Keys;
+        return { boardId: story.board_id, s3Keys };
       }
     );
+
+    await purgeBoardCache(boardId, { req, source: "stories-delete" });
 
     if (keysToPurge.length > 0) {
       const storage = getStorageAdapter();

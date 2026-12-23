@@ -1,6 +1,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import { requireBoardRole, verifyBearerToken, withRequestAuth } from "./_lib/auth";
+import { purgeBoardCache } from "./_lib/cache";
 import { withServiceContext } from "./_lib/db";
 import {
   getAppBaseUrl,
@@ -350,6 +351,7 @@ export default withErrorHandling(async function handler(
       );
 
       return {
+        boardId: existing.board_id,
         takedown: upd.rows[0],
         boardTitle: existing.board_title,
         requesterEmail: existing.requester_email,
@@ -359,6 +361,10 @@ export default withErrorHandling(async function handler(
     });
 
     if (body.action === "hide" || (!body.action && body.status === "resolved")) {
+      await purgeBoardCache(updated.boardId, {
+        req,
+        source: "takedown-resolve",
+      });
       await sendTakedownConfirmationEmail({
         to: updated.requesterEmail,
         boardTitle: updated.boardTitle,

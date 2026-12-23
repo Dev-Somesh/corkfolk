@@ -1,6 +1,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import { syncAndLoadAccount, verifyBearerToken, withRequestAuth } from "./_lib/auth";
+import { purgeBoardCache } from "./_lib/cache";
 import { withServiceContext, withUserContext } from "./_lib/db";
 import {
   ApiError,
@@ -239,6 +240,7 @@ export default withErrorHandling(async function handler(
     });
 
     let mediaKeysToPurge: string[] = [];
+    let deletedBoardIds: string[] = [];
 
     await withServiceContext(async (db) => {
       // Never leave a shared workspace without an owner
@@ -286,10 +288,18 @@ export default withErrorHandling(async function handler(
       );
 
       // Delete solo owned boards, solo owned workspaces, and the account row
-      await db.query(`DELETE FROM public.boards WHERE created_by = $1`, [claims.userId]);
+      const deletedBoardsRes = await db.query<{ id: string }>(
+        `DELETE FROM public.boards WHERE created_by = $1 RETURNING id`,
+        [claims.userId]
+      );
+      deletedBoardIds = deletedBoardsRes.rows.map((r) => r.id);
       await db.query(`DELETE FROM public.workspaces WHERE owner_user_id = $1`, [claims.userId]);
       await db.query(`DELETE FROM public.accounts WHERE user_id = $1`, [claims.userId]);
     });
+
+    if (deletedBoardIds.length > 0) {
+      await purgeBoardCache(deletedBoardIds, { req, source: "me-delete" });
+    }
 
     if (mediaKeysToPurge.length > 0) {
       await getStorageAdapter()

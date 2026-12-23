@@ -1,5 +1,6 @@
 import type { Config, Context } from "@netlify/functions";
 import { withOptionalRequestAuth, type AccountStatus } from "./_lib/auth";
+import { boardCacheTag } from "./_lib/cache";
 import {
   ApiError,
   extractRouteParams,
@@ -227,7 +228,7 @@ export default withErrorHandling(async function handler(
       ["slug"]
     );
 
-    const payload = await withOptionalRequestAuth(req, async (db, user) => {
+    const result = await withOptionalRequestAuth(req, async (db, user) => {
       let rpcPayload: RpcBoardPayload | null = null;
       try {
         const rpcRes = await db.query<{ data: RpcBoardPayload | null }>(
@@ -261,11 +262,14 @@ export default withErrorHandling(async function handler(
           rpcPayload.board.visibility === "public" ||
           rpcPayload.board.visibility === "unlisted"
         ) {
-          return buildBoardResponsePayload(
-            rpcPayload.board,
-            Array.isArray(rpcPayload.roles) ? rpcPayload.roles : [],
-            Array.isArray(rpcPayload.stories) ? rpcPayload.stories : []
-          );
+          return {
+            boardId: rpcPayload.board.id,
+            payload: buildBoardResponsePayload(
+              rpcPayload.board,
+              Array.isArray(rpcPayload.roles) ? rpcPayload.roles : [],
+              Array.isArray(rpcPayload.stories) ? rpcPayload.stories : []
+            ),
+          };
         }
       }
 
@@ -339,19 +343,27 @@ export default withErrorHandling(async function handler(
         [board.id]
       );
 
-      return buildBoardResponsePayload(board, rolesRes.rows, storiesRes.rows);
+      return {
+        boardId: board.id,
+        payload: buildBoardResponsePayload(board, rolesRes.rows, storiesRes.rows),
+      };
     });
 
-    const isPublic = payload.board.visibility === "public";
+    const isPublic = result.payload.board.visibility === "public";
     const cacheControl = isPublic
-      ? "public, max-age=60, stale-while-revalidate=300"
+      ? "public, max-age=0, must-revalidate"
       : "private, no-store";
     const cdnCacheControl = isPublic
       ? "public, durable, max-age=60, stale-while-revalidate=300"
       : "private, no-store";
 
-    return json(payload, 200, {
+    const headers: Record<string, string> = {
       "Cache-Control": cacheControl,
       "Netlify-CDN-Cache-Control": cdnCacheControl,
-    });
+    };
+    if (isPublic && result.boardId) {
+      headers["Netlify-Cache-Tag"] = boardCacheTag(result.boardId);
+    }
+
+    return json(result.payload, 200, headers);
 });

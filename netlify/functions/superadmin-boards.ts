@@ -8,6 +8,7 @@ import {
   type AccountRow,
   type AccountStatus,
 } from "./_lib/auth";
+import { purgeBoardCache } from "./_lib/cache";
 import { withServiceContext } from "./_lib/db";
 import {
   ApiError,
@@ -191,7 +192,8 @@ export default async function handler(
       throw new ApiError(403, "FORBIDDEN", "Super admin access required.");
     }
 
-    return await withServiceContext(async (db) => {
+    let boardsToPurge: string[] = [];
+    const response = await withServiceContext(async (db) => {
       const actorAccount = await syncAndLoadAccount(db, claims);
       if (actorAccount.status === "banned") {
         throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
@@ -418,8 +420,21 @@ export default async function handler(
           ]
         );
 
+        if (status === "suspended") {
+          boardsToPurge = [boardId];
+        }
+
         return json({ board: formatBoardRow(updated) });
     });
+
+    if (boardsToPurge.length > 0) {
+      await purgeBoardCache(boardsToPurge, {
+        req,
+        source: "superadmin-boards",
+      });
+    }
+
+    return response;
   } catch (err) {
     return errorResponse(err);
   }
