@@ -1,6 +1,6 @@
 # B7: Errors and system states
 
-**Status:** Not started
+**Status:** In progress
 **Depends on:** B0
 
 ## Why it's needed on day 1
