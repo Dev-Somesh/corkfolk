@@ -1,6 +1,6 @@
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
-import { isSuperAdminUser, syncAndLoadAccount, verifyBearerToken, withRequestAuth } from "./_lib/auth";
+import { syncAndLoadAccount, verifyBearerToken, withRequestAuth } from "./_lib/auth";
 import { purgeBoardCache } from "./_lib/cache";
 import { withServiceContext, withUserContext } from "./_lib/db";
 import {
@@ -12,16 +12,7 @@ import {
 } from "./_lib/http";
 import { getStorageAdapter } from "./_lib/storage";
 
-let testInviteOnlyOverride: boolean | null = null;
-
-export function setInviteOnlyForTests(enabled: boolean | null): void {
-  testInviteOnlyOverride = enabled;
-}
-
-function shouldEnforceInviteOnly(): boolean {
-  if (testInviteOnlyOverride !== null) return testInviteOnlyOverride;
-  return process.env.VITEST !== "true";
-}
+export { setInviteOnlyForTests } from "./_lib/auth";
 
 export const config: Config = {
   path: ["/api/me", "/api/me/export", "/api/me/accept-terms"],
@@ -65,42 +56,7 @@ export default withErrorHandling(async function handler(
 
   // 1. GET /api/me
   if (pathname === "/api/me" && method === "GET") {
-    if (shouldEnforceInviteOnly() && !isSuperAdminUser(claims.userId)) {
-      const allowed = await withServiceContext(async (db) => {
-        const existingAccount = await db.query<{ user_id: string }>(
-          `SELECT user_id FROM public.accounts WHERE user_id = $1 LIMIT 1`,
-          [claims.userId]
-        );
-        if (existingAccount.rows.length > 0) return true;
-
-        if (claims.email) {
-          const eaRes = await db.query<{ id: string }>(
-            `SELECT id FROM public.early_access_signups
-             WHERE lower(email) = lower($1) AND invited_at IS NOT NULL
-             LIMIT 1`,
-            [claims.email]
-          );
-          if (eaRes.rows.length > 0) return true;
-
-          const inviteRes = await db.query<{ id: string }>(
-            `SELECT id FROM public.workspace_pending_invites
-             WHERE lower(email) = lower($1) AND accepted_at IS NULL
-             LIMIT 1`,
-            [claims.email]
-          );
-          if (inviteRes.rows.length > 0) return true;
-        }
-        return false;
-      });
-      if (!allowed) {
-        throw new ApiError(
-          403,
-          "INVITE_ONLY",
-          "Corkfolk is invite only for now. Ask for early access."
-        );
-      }
-    }
-
+    // Invite-only gate lives in syncAndLoadAccount (auth.ts) for every endpoint.
     const data = await withRequestAuth(req, { requireActive: false }, async (db, user) => {
       let terms: AccountTermsRow | null = null;
       try {

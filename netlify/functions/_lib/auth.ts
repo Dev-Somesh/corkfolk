@@ -156,10 +156,69 @@ export async function verifyBearerToken(
   }
 }
 
+let testInviteOnlyOverride: boolean | null = null;
+
+/** Explicit test switch for the invite-only gate. null = default behaviour. */
+export function setInviteOnlyForTests(enabled: boolean | null): void {
+  testInviteOnlyOverride = enabled;
+}
+
+function shouldEnforceInviteOnly(): boolean {
+  if (testInviteOnlyOverride !== null) return testInviteOnlyOverride;
+  // Unit tests mock the DB and create accounts freely; they opt in with
+  // setInviteOnlyForTests(true). Everywhere else the gate is always on.
+  return process.env.VITEST !== "true";
+}
+
+/**
+ * Invite-only gate (beta). Runs before any accounts INSERT so no endpoint can
+ * create an account for someone who wasn't invited. Allowed: existing accounts,
+ * Super Admins, early access signups with invited_at set, and emails with an
+ * open (unaccepted, unexpired) workspace invite.
+ */
+export async function assertInviteAllowed(claims: BearerClaims): Promise<void> {
+  if (!shouldEnforceInviteOnly()) return;
+  if (isSuperAdminUser(claims.userId)) return;
+
+  const allowed = await withServiceContext(async (db) => {
+    const existing = await db.query<{ user_id: string }>(
+      `SELECT user_id FROM public.accounts WHERE user_id = $1 LIMIT 1`,
+      [claims.userId]
+    );
+    if (existing.rows.length > 0) return true;
+    if (!claims.email) return false;
+
+    const ea = await db.query<{ id: string }>(
+      `SELECT id FROM public.early_access_signups
+       WHERE lower(email) = lower($1) AND invited_at IS NOT NULL
+       LIMIT 1`,
+      [claims.email]
+    );
+    if (ea.rows.length > 0) return true;
+
+    const inv = await db.query<{ id: string }>(
+      `SELECT id FROM public.workspace_pending_invites
+       WHERE lower(email) = lower($1) AND accepted_at IS NULL AND expires_at > now()
+       LIMIT 1`,
+      [claims.email]
+    );
+    return inv.rows.length > 0;
+  });
+
+  if (!allowed) {
+    throw new ApiError(
+      403,
+      "INVITE_ONLY",
+      "Corkfolk is invite only for now. Ask for early access."
+    );
+  }
+}
+
 export async function syncAndLoadAccount(
   db: DbClient,
   claims: BearerClaims
 ): Promise<AccountRow> {
+  await assertInviteAllowed(claims);
   const res = await db.query<AccountRow>(
     `INSERT INTO public.accounts (user_id, email, display_name, last_active_at)
      VALUES ($1, $2, $3, now())

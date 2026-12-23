@@ -59,6 +59,11 @@ async function ensureNeonAuthUser(params: {
     );
   }
 
+  // Neon API (beta): POST https://console.neon.tech/api/v2/projects/{project_id}/branches/{branch_id}/auth/users
+  // Headers: Authorization: Bearer $NEON_API_KEY. Body: { "email": string (1-256, required), "name"?: string (<=255) }.
+  // Returns 201 on success. Same call as `neon neon-auth user create --email --name`.
+  // The old POST /projects/auth/user route is deprecated.
+  // Docs: https://neon.com/docs/reference/api/auth/create-branch-neon-auth-new-user
   const url = `https://console.neon.tech/api/v2/projects/${encodeURIComponent(projectId)}/branches/${encodeURIComponent(branchId)}/auth/users`;
   const res = await fetch(url, {
     method: "POST",
@@ -247,6 +252,9 @@ export default withErrorHandling(async function handler(
     });
 
     // 2. Send the invite email before marking Invited.
+    // TODO(agent4): replace this inline email with sendEarlyAccessInviteEmail from
+    // _lib/email.ts once agent4's branch is on main. Keep the exact wording:
+    // "You're invited to the Corkfolk beta. Sign in with this email address to get started."
     const signInUrl = `${getAppBaseUrl()}/login.html?email=${encodeURIComponent(prep.signup.email)}`;
     const greeting = prep.signup.name ? `Hi ${prep.signup.name},` : "Hi there,";
     const subject = "You're invited to the Corkfolk beta";

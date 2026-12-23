@@ -4,6 +4,7 @@ import { setJwtVerifierForTests } from "../netlify/functions/_lib/auth";
 import { setDbPoolForTests, type DbClient } from "../netlify/functions/_lib/db";
 import { setEmailSenderForTests, type EmailPayload } from "../netlify/functions/_lib/email";
 import meHandler, { setInviteOnlyForTests } from "../netlify/functions/me";
+import workspacesHandler from "../netlify/functions/workspaces";
 import superadminEarlyAccessHandler, {
   setNeonAuthUserCreatorForTests,
 } from "../netlify/functions/superadmin-early-access";
@@ -251,5 +252,67 @@ describe("B6: Super Admin early access list, Neon Auth invite & invite-only gate
       ctx
     );
     expect(allowed.status).toBe(200);
+  });
+  it("blocks an uninvited session that calls /api/workspaces first, without creating an account", async () => {
+    setInviteOnlyForTests(true);
+    process.env.SUPERADMIN_USER_IDS = "sa-1";
+    let invitedVia: "none" | "early" | "workspace" | "account" = "none";
+    let accountInserts = 0;
+
+    setJwtVerifierForTests(async () => ({
+      sub: "new-user-2",
+      email: "stranger2@example.com",
+      email_verified: true,
+      name: "Stranger",
+    }));
+
+    setDbPoolForTests({
+      connect: async (): Promise<DbClient & { release(): void }> => ({
+        release() {},
+        async query<T extends Record<string, unknown>>(sql: string) {
+          const s = sql.replace(/\s+/g, " ").trim();
+          const hit = (yes: boolean) => ({
+            rows: yes ? ([{ id: "x", user_id: "new-user-2" }] as unknown as T[]) : [],
+            rowCount: yes ? 1 : 0,
+          });
+          if (s.startsWith("SELECT user_id FROM public.accounts")) return hit(invitedVia === "account");
+          if (s.includes("FROM public.early_access_signups")) return hit(invitedVia === "early");
+          if (s.includes("FROM public.workspace_pending_invites")) return hit(invitedVia === "workspace");
+          if (s.startsWith("INSERT INTO public.accounts")) {
+            accountInserts++;
+            return {
+              rows: [
+                { user_id: "new-user-2", email: "stranger2@example.com", display_name: "Stranger", plan_tier: "free", status: "active" },
+              ] as unknown as T[],
+              rowCount: 1,
+            };
+          }
+          return { rows: [] as T[], rowCount: 0 };
+        },
+      }),
+    });
+
+    const call = () =>
+      workspacesHandler(
+        new Request("https://corkfolk.test/api/workspaces", { headers: { Authorization: "Bearer jwt" } }),
+        ctx
+      );
+
+    const blocked = await call();
+    expect(blocked.status).toBe(403);
+    expect(((await blocked.json()) as { error: { code: string } }).error.code).toBe("INVITE_ONLY");
+    const blockedMe = await meHandler(
+      new Request("https://corkfolk.test/api/me", { headers: { Authorization: "Bearer jwt" } }),
+      ctx
+    );
+    expect(blockedMe.status).toBe(403);
+    expect(accountInserts).toBe(0);
+
+    for (const route of ["early", "workspace", "account"] as const) {
+      invitedVia = route;
+      const res = await call();
+      expect(res.status).not.toBe(403);
+    }
+    expect(accountInserts).toBeGreaterThan(0);
   });
 });
