@@ -126,6 +126,26 @@ async function init() {
   const workspaceSelect = document.getElementById("onboardingWorkspace");
   const newWorkspaceName = document.getElementById("newWorkspaceName");
   const createWorkspaceInlineBtn = document.getElementById("createWorkspaceInlineBtn");
+  const boardLimitNotice = document.getElementById("boardLimitNotice");
+  const boardLimitText = document.getElementById("boardLimitText");
+  const submitBtn = document.getElementById("createSubmitBtn");
+  const loadedWorkspaces = new Map();
+
+  const syncBoardLimitState = () => {
+    const selectedId = workspaceSelect?.value || "";
+    const ws = loadedWorkspaces.get(selectedId);
+    const used = Number(ws?.usage?.boards ?? 0);
+    const max = Number(ws?.limits?.boards ?? 0);
+    const atLimit = max > 0 && used >= max;
+    if (boardLimitNotice) boardLimitNotice.hidden = !atLimit;
+    if (atLimit && boardLimitText) {
+      boardLimitText.textContent = `${ws.name} uses ${used} of ${max} boards on the current plan. Paid plans with more boards are coming after the beta.`;
+    }
+    if (submitBtn) submitBtn.disabled = atLimit;
+  };
+
+  workspaceSelect?.addEventListener("change", syncBoardLimitState);
+
   if (onboardingBar) {
     onboardingBar.hidden = false;
     const token = getAccessToken();
@@ -136,9 +156,11 @@ async function init() {
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (!data?.workspaces?.length || !workspaceSelect) return;
+          data.workspaces.forEach((w) => loadedWorkspaces.set(w.id, w));
           workspaceSelect.innerHTML = data.workspaces
             .map((w) => `<option value="${esc(w.id)}">${esc(w.name)}${w.is_personal ? " (Personal)" : ""}</option>`)
             .join("");
+          syncBoardLimitState();
         })
         .catch(() => {});
     }
@@ -155,12 +177,14 @@ async function init() {
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && data?.workspace && workspaceSelect) {
+          loadedWorkspaces.set(data.workspace.id, data.workspace);
           const opt = document.createElement("option");
           opt.value = data.workspace.id;
           opt.textContent = data.workspace.name;
           workspaceSelect.append(opt);
           workspaceSelect.value = data.workspace.id;
           if (newWorkspaceName) newWorkspaceName.value = "";
+          syncBoardLimitState();
           setBanner(createBanner, "success", `<div>Workspace <strong>${esc(data.workspace.name)}</strong> created. Now customize your first board below.</div>`);
         }
       } finally {
@@ -181,7 +205,6 @@ async function init() {
   const visibilitySelect = document.getElementById("visibility");
   const contactEmailInput = document.getElementById("contactEmail");
   const allowIndexingInput = document.getElementById("allowIndexing");
-  const submitBtn = document.getElementById("createSubmitBtn");
 
   let slugManuallyEdited = false;
   let roles = [];
@@ -403,6 +426,7 @@ async function init() {
           visibility: visibilitySelect.value || "unlisted",
           allowIndexing: Boolean(allowIndexingInput.checked),
           contactEmail: contactEmailInput.value.trim() || undefined,
+          workspaceId: workspaceSelect?.value || undefined,
           roles: normalizedRoles,
         }),
       });

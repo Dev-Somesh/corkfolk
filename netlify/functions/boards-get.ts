@@ -11,7 +11,7 @@ import boardsPatchHandler from "./boards-patch";
 
 export const config: Config = {
   path: "/api/boards/:slug",
-  method: ["GET", "PATCH"],
+  method: ["GET", "PATCH", "DELETE"],
 };
 
 interface PublicBoardRow extends Record<string, unknown> {
@@ -214,9 +214,10 @@ export default withErrorHandling(async function handler(
   req: Request,
   context: Context
 ): Promise<Response> {
-  requireMethod(req, ["GET", "PATCH"]);
+  requireMethod(req, ["GET", "PATCH", "DELETE"]);
 
-  if (req.method.toUpperCase() === "PATCH") {
+  const method = req.method.toUpperCase();
+  if (method === "PATCH" || method === "DELETE") {
     return boardsPatchHandler(req, context);
   }
 

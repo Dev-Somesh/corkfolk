@@ -1,6 +1,6 @@
 # B4: Workspaces, boards and people
 
-**Status:** In progress
+**Status:** In review
 **Depends on:** B0, B1
 
 ## Why it's needed on day 1
@@ -19,14 +19,14 @@ Build desktop and phone from the same page with responsive CSS. Look up each scr
 
 ## Tasks
 
-- [ ] Workspace home per role: Owner and Admin see usage, boards and the review queue count; Contributors see their boards and their stories with status; Viewers see read-only boards and how to ask for access.
-- [ ] First run: create a workspace (name), then the first board.
-- [ ] Create board: name, description, template (Family, Team, Investigation, Community), visibility (private, link, public), consent questions on, roles summary. At the board limit, show "Upgrade to add more" as a disabled path with an explanation (no billing in beta).
-- [ ] Board settings: edit name, description, visibility; archive (Owner and Admin). Delete board stays Owner-only with typed confirmation.
-- [ ] Members & roles: invite by email with a role, pending invites with resend and revoke, change role (Owner rules from DESIGN-DECISIONS: only the Owner changes an Admin; nobody else can make an Owner), remove a member with a choice about their stories.
-- [ ] Contributor invite links: role, expiry (creator chooses), max uses, turn off.
-- [ ] Accept invite: signed in, signed out (sign in with the invited email), expired or used, different email.
-- [ ] Profile settings (minimal): name and email shown, sign out, link to Privacy. Everything else in settings is After beta.
+- [x] Workspace home per role: Owner and Admin see usage, boards and the review queue count; Contributors see their boards and their stories with status; Viewers see read-only boards and how to ask for access.
+- [x] First run: create a workspace (name), then the first board.
+- [x] Create board: name, description, template (Family, Team, Investigation, Community), visibility (private, link, public), consent questions on, roles summary. At the board limit, show "Upgrade to add more" as a disabled path with an explanation (no billing in beta).
+- [x] Board settings: edit name, description, visibility; archive (Owner and Admin). Delete board stays Owner-only with typed confirmation.
+- [x] Members & roles: invite by email with a role, pending invites with resend and revoke, change role (Owner rules from DESIGN-DECISIONS: only the Owner changes an Admin; nobody else can make an Owner), remove a member with a choice about their stories.
+- [x] Contributor invite links: role, expiry (creator chooses), max uses, turn off.
+- [x] Accept invite: signed in, signed out (sign in with the invited email), expired or used, different email.
+- [x] Profile settings (minimal): name and email shown, sign out, link to Privacy. Everything else in settings is After beta.
 
 ## Done when
 
@@ -45,4 +45,4 @@ Anything marked `[After beta]` or `[Later]` in Pen, even if it's on the same pag
 
 ## Log
 
-(add a dated line each session)
+- 2026-12-23: Implemented role-aware workspace home (`workspace.html`, `src/pages/workspace.js`, `netlify/functions/workspaces.ts`) with boards & review queue counts, Contributor `My stories` with status tags, Viewer read-only access guidance, pending invites (resend/revoke), story-action choice on member removal, and minimal Profile settings. Added `workspaceId` & disabled `"Upgrade to add more"` board-limit state in `create.html` / `src/pages/create.js` / `netlify/functions/boards-create.ts`. Added Admin+Owner board archiving and Owner-only typed-confirm deletion in `admin.html` / `src/pages/admin.js` / `netlify/functions/boards-patch.ts` / `netlify/functions/boards-get.ts` + migration `db/migrations/0012_board_archived_status.sql` (needs apply on dev/prod). Added dedicated expired/used and different-email states in `accept-invite.html` / `src/pages/accept-invite.js`. Added API RBAC & lifecycle tests in `tests/b4-rbac-api.test.ts`.

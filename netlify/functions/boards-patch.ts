@@ -9,6 +9,7 @@ import {
   parseJson,
   requireMethod,
 } from "./_lib/http";
+import { loadWorkspacePolicyContext, requirePolicy } from "./_lib/policy";
 
 const ROLE_SLUG_REGEX = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
@@ -43,6 +44,7 @@ const patchBoardSchema = z
       .enum(["school", "community", "team", "family", "event"])
       .optional(),
     visibility: z.enum(["public", "unlisted", "private"]).optional(),
+    status: z.enum(["active", "archived"]).optional(),
     allowIndexing: z.boolean().optional(),
     mapActiveLabel: z.string().trim().min(1).max(60).optional(),
     mapInactiveLabel: z.string().trim().min(1).max(60).optional(),
@@ -78,7 +80,7 @@ interface BoardRow extends Record<string, unknown> {
   story_noun: string;
   template_key: string;
   visibility: "public" | "unlisted" | "private";
-  status: "active" | "suspended";
+  status: "active" | "suspended" | "archived";
   allow_indexing: boolean;
   map_active_label: string;
   map_inactive_label: string;
@@ -102,7 +104,7 @@ export default async function handler(
   context: Context
 ): Promise<Response> {
   try {
-    requireMethod(req, ["PATCH"]);
+    requireMethod(req, ["PATCH", "DELETE"]);
     const claims = await verifyBearerToken(req);
     if (!claims) {
       throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
@@ -113,6 +115,51 @@ export default async function handler(
       /^\/api\/boards\/([^/]+)\/?$/,
       ["slug"]
     );
+
+    if (req.method.toUpperCase() === "DELETE") {
+      const deleted = await withRequestAuth(
+        req,
+        { requireActive: true },
+        async (db, user) => {
+          const bRes = await db.query<{
+            id: string;
+            slug: string;
+            workspace_id: string | null;
+          }>(
+            `SELECT id, slug, workspace_id FROM public.boards WHERE slug = $1 LIMIT 1`,
+            [slug]
+          );
+          const board = bRes.rows[0];
+          if (!board) {
+            throw new ApiError(404, "NOT_FOUND", "Board not found.");
+          }
+
+          const bmRes = await db.query<{ role: string }>(
+            `SELECT role FROM public.board_members WHERE board_id = $1 AND user_id = $2`,
+            [board.id, user.userId]
+          );
+          const isBoardOwner = bmRes.rows[0]?.role === "owner";
+
+          let isWorkspaceOwner = false;
+          if (board.workspace_id) {
+            const wsRes = await db.query<{ role: string }>(
+              `SELECT role FROM public.workspace_members WHERE workspace_id = $1 AND user_id = $2`,
+              [board.workspace_id, user.userId]
+            );
+            isWorkspaceOwner = wsRes.rows[0]?.role === "owner";
+          }
+
+          if (!isBoardOwner && !isWorkspaceOwner && !user.isSuperAdmin) {
+            throw new ApiError(403, "FORBIDDEN", "Only the board or workspace owner can delete a board.");
+          }
+
+          await db.query(`DELETE FROM public.boards WHERE id = $1`, [board.id]);
+          return { deleted: true, slug: board.slug };
+        }
+      );
+      return json(deleted, 200);
+    }
+
     const body = await parseJson(req, patchBoardSchema);
 
     const hasBoardFields =
@@ -121,6 +168,7 @@ export default async function handler(
       body.storyNoun !== undefined ||
       body.templateKey !== undefined ||
       body.visibility !== undefined ||
+      body.status !== undefined ||
       body.allowIndexing !== undefined ||
       body.mapActiveLabel !== undefined ||
       body.mapInactiveLabel !== undefined ||
@@ -138,13 +186,46 @@ export default async function handler(
       req,
       { requireActive: true },
       async (db, user) => {
-        const { board } = await requireBoardRole(
-          db,
-          slug,
-          user.userId,
-          ["owner"],
-          true
-        );
+        let boardId: string;
+        try {
+          const { board } = await requireBoardRole(
+            db,
+            slug,
+            user.userId,
+            ["owner"],
+            true
+          );
+          boardId = board.id;
+        } catch (err) {
+          if (!(err instanceof ApiError) || err.status !== 403) {
+            throw err;
+          }
+          const bRes = await db.query<{
+            id: string;
+            workspace_id: string | null;
+          }>(
+            `SELECT id, workspace_id FROM public.boards WHERE slug = $1 LIMIT 1`,
+            [slug]
+          );
+          const bRow = bRes.rows[0];
+          if (!bRow || !bRow.workspace_id) {
+            throw err;
+          }
+          const { user: policyUser, workspaceStatus } =
+            await loadWorkspacePolicyContext(db, {
+              userId: user.userId,
+              workspaceId: bRow.workspace_id,
+              boardId: bRow.id,
+              accountStatus: user.account.status,
+            });
+          requirePolicy(policyUser, "board.manage_settings", {
+            workspaceId: bRow.workspace_id,
+            workspaceStatus,
+            boardId: bRow.id,
+          });
+          boardId = bRow.id;
+        }
+        const board = { id: boardId };
 
         const setClauses: string[] = [];
         const params: unknown[] = [board.id];
@@ -170,6 +251,9 @@ export default async function handler(
         }
         if (body.visibility !== undefined) {
           pushUpdate("visibility", body.visibility, "visibility");
+        }
+        if (body.status !== undefined) {
+          pushUpdate("status", body.status, "status");
         }
         if (body.allowIndexing !== undefined) {
           pushUpdate("allow_indexing", body.allowIndexing, "allowIndexing");

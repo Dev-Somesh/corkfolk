@@ -13,6 +13,7 @@ import {
   safeTape,
 } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
+import { confirmDialog, typedConfirmDialog } from "/src/lib/ui.js";
 
 const ROLE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
@@ -581,6 +582,18 @@ async function init() {
       tone: Number(r.tone || 0) % 4,
     }));
     renderSettingsRoles();
+
+    const archiveBtn = document.getElementById("archiveBoardBtn");
+    const deleteBtn = document.getElementById("deleteBoardBtn");
+    const isArchived = b.status === "archived";
+    if (archiveBtn) {
+      archiveBtn.textContent = isArchived ? "Restore board" : "Archive board";
+    }
+    const callerRole = String(state.myRole || b.myRole || b.my_role || "").toLowerCase();
+    const isOwner = callerRole === "owner" || (state.members || []).some((m) => m.user_id === session?.user?.id && m.role === "owner");
+    if (deleteBtn) {
+      deleteBtn.hidden = !isOwner;
+    }
   }
 
   async function loadAll() {
@@ -1033,6 +1046,50 @@ async function init() {
       setBanner(adminBanner, "success", "<div>Board settings updated.</div>");
     } catch (err) {
       setBanner(adminBanner, "error", `<div><strong>Settings update failed:</strong> ${esc(err.message)}</div>`);
+    }
+  });
+
+  document.getElementById("archiveBoardBtn")?.addEventListener("click", async () => {
+    const b = state.board || {};
+    const isArchived = b.status === "archived";
+    const ok = await confirmDialog({
+      title: isArchived ? "Restore this board?" : "Archive this board?",
+      body: isArchived
+        ? "This board will become active again with its current visibility."
+        : "Archiving hides this board from visitors while keeping its stories. You can restore it later.",
+      confirmLabel: isArchived ? "Restore board" : "Archive board",
+    });
+    if (!ok) return;
+    try {
+      await apiJson(`/api/boards/${encodeURIComponent(slug)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: isArchived ? "active" : "archived" }),
+      });
+      await loadAll();
+      setBanner(adminBanner, "success", `<div>Board ${isArchived ? "restored" : "archived"}.</div>`);
+    } catch (err) {
+      setBanner(adminBanner, "error", `<div><strong>Could not update board status:</strong> ${esc(err.message)}</div>`);
+    }
+  });
+
+  document.getElementById("deleteBoardBtn")?.addEventListener("click", async () => {
+    const b = state.board || {};
+    const expected = b.slug || slug;
+    const ok = await typedConfirmDialog({
+      title: "Delete this board?",
+      body: `This permanently deletes "${b.title || expected}" and all its stories. Type ${expected} to confirm.`,
+      expectedText: expected,
+      inputLabel: `Type ${expected}`,
+      confirmLabel: "Delete board",
+    });
+    if (!ok) return;
+    try {
+      await apiJson(`/api/boards/${encodeURIComponent(slug)}`, {
+        method: "DELETE",
+      });
+      window.location.assign("/workspace.html");
+    } catch (err) {
+      setBanner(adminBanner, "error", `<div><strong>Could not delete board:</strong> ${esc(err.message)}</div>`);
     }
   });
 

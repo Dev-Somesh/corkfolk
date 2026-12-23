@@ -173,9 +173,20 @@
         <label for="allowIndexing">Allow search engines to index this board (only applies when visibility is Public; stays noindex for Unlisted and Private boards).</label>
       </div>
 
+      <p class="hint" style="margin: 8px 0 16px;">Consent questions are turned on for every story submitted to this board.</p>
+
+      <div id="boardLimitNotice" class="alert-banner warning" hidden role="status">
+        <div>
+          <strong>Board limit reached:</strong> <span id="boardLimitText">This workspace has reached its board limit. Paid plans with more boards are coming after the beta.</span>
+          <div class="cf-actions-row" style="margin-top: 10px;">
+            <button type="button" class="btn-ghost" disabled title="Upgrades are coming after the beta">Upgrade to add more</button>
+          </div>
+        </div>
+      </div>
+
       <div class="cf-actions-row">
         <button id="createSubmitBtn" type="submit" class="btn-primary">Create board &amp; open admin</button>
-        <a class="btn-ghost" href="/board.html">Cancel</a>
+        <a class="btn-ghost" href="/workspace.html">Cancel</a>
       </div>
     </form>
   </main>

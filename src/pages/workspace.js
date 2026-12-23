@@ -7,6 +7,7 @@ import {
 } from "/src/lib/auth.js";
 import { esc } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
+import { statusTagHtml } from "/src/lib/ui.js";
 
 const ACTIVE_WORKSPACE_KEY = "corkfolk.workspace.active";
 
@@ -569,23 +570,189 @@ function renderMembersSection() {
     .join("");
 }
 
+function renderBoardsSection() {
+  const ws = getActiveWorkspace();
+  const listEl = document.getElementById("boardsList");
+  const summaryEl = document.getElementById("boardsSummaryText");
+  const actionsEl = document.getElementById("boardsHeadActions");
+  const usageSection = document.getElementById("usageSection");
+  const membersSection = document.getElementById("membersSection");
+  if (!ws || !listEl || !summaryEl || !actionsEl) return;
+
+  const actorRole = String(ws.my_role || "viewer").toLowerCase();
+  const isOwnerOrAdmin = actorRole === "owner" || actorRole === "admin";
+  const isContributorOrEditor = actorRole === "contributor" || actorRole === "editor";
+
+  if (usageSection) usageSection.hidden = !isOwnerOrAdmin;
+  if (membersSection) membersSection.hidden = !isOwnerOrAdmin;
+
+  const boards = Array.isArray(ws.boards) ? ws.boards : [];
+  const pendingTotal = Number(ws.pendingReviewCount ?? boards.reduce((s, b) => s + Number(b.pending_review_count || 0), 0));
+
+  const metrics = computeUsageMetrics(ws);
+  const boardMetric = metrics.find((m) => m.key === "boards");
+  const atBoardLimit = Boolean(boardMetric && !boardMetric.unlimited && boardMetric.used >= boardMetric.limit);
+
+  if (isOwnerOrAdmin) {
+    summaryEl.textContent = pendingTotal > 0
+      ? `${boards.length} board${boards.length === 1 ? "" : "s"} · ${pendingTotal} ${pendingTotal === 1 ? "story" : "stories"} waiting for review.`
+      : `${boards.length} board${boards.length === 1 ? "" : "s"} · Review queue is clear.`;
+    actionsEl.innerHTML = atBoardLimit
+      ? `<button type="button" class="btn-ghost" disabled title="Paid plans with more boards are coming after the beta">Upgrade to add more</button>`
+      : `<a class="btn-primary" href="/create.html">New board</a>`;
+  } else if (isContributorOrEditor) {
+    summaryEl.textContent = "Boards you can view and submit stories to.";
+    actionsEl.innerHTML = "";
+  } else {
+    summaryEl.textContent = "Read-only boards in this workspace.";
+    actionsEl.innerHTML = "";
+  }
+
+  if (boards.length === 0) {
+    const emptyMsg = isOwnerOrAdmin
+      ? "No boards in this workspace yet. Create your first board to start collecting stories."
+      : "No boards are available in this workspace yet.";
+    listEl.innerHTML = `<p class="hint" style="margin:0;">${esc(emptyMsg)}</p>`;
+    return;
+  }
+
+  listEl.innerHTML = boards
+    .map((b) => {
+      const pending = Number(b.pending_review_count || 0);
+      const published = Number(b.published_count || 0);
+      const boardUrl = `/b/${encodeURIComponent(b.slug)}`;
+      const adminUrl = `/b/${encodeURIComponent(b.slug)}/admin`;
+      const submitUrl = `/submit.html?slug=${encodeURIComponent(b.slug)}`;
+      const btns = [`<a class="btn-ghost btn-sm" href="${boardUrl}">View board</a>`];
+      if (isOwnerOrAdmin) {
+        btns.push(`<a class="btn-primary btn-sm" href="${adminUrl}">Review &amp; settings${pending > 0 ? ` (${pending})` : ""}</a>`);
+      } else if (isContributorOrEditor) {
+        btns.push(`<a class="btn-primary btn-sm" href="${submitUrl}">Add story</a>`);
+      }
+      return `
+        <div class="cf-card" style="padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div>
+            <strong>${esc(b.title || b.slug)}</strong>
+            <div class="hint">${esc(b.visibility || "unlisted")} · ${esc(b.status || "active")} · ${published} published${isOwnerOrAdmin ? ` · ${pending} in review` : ""}</div>
+          </div>
+          <div class="cf-actions-row" style="margin-top:0;">${btns.join("")}</div>
+        </div>
+      `;
+    })
+    .join("");
+
+  if (actorRole === "viewer") {
+    const ownersAdmins = (ws.members || [])
+      .filter((m) => m.role === "owner" || m.role === "admin")
+      .map((m) => m.display_name || m.email)
+      .filter(Boolean);
+    const contactText = ownersAdmins.length
+      ? `Ask ${ownersAdmins.join(" or ")} to upgrade your role to Contributor.`
+      : "Ask a workspace Owner or Admin to upgrade your role to Contributor.";
+    listEl.insertAdjacentHTML(
+      "beforeend",
+      `<div class="alert-banner info" style="margin-top:12px;margin-bottom:0;"><div><strong>Want to add stories?</strong> You currently have read-only Viewer access. ${esc(contactText)}</div></div>`
+    );
+  }
+}
+
+function renderMyStoriesSection() {
+  const ws = getActiveWorkspace();
+  const section = document.getElementById("myStoriesSection");
+  const listEl = document.getElementById("myStoriesList");
+  if (!ws || !section || !listEl) return;
+
+  const actorRole = String(ws.my_role || "viewer").toLowerCase();
+  const showStories = actorRole === "contributor" || actorRole === "editor";
+  section.hidden = !showStories;
+  if (!showStories) return;
+
+  const stories = Array.isArray(ws.myStories) ? ws.myStories : [];
+  if (stories.length === 0) {
+    listEl.innerHTML = `<p class="hint" style="margin:0;">You have not submitted any stories in this workspace yet.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = stories
+    .map(
+      (s) => `
+      <div class="cf-card" style="padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div>
+          <div style="font-weight:600;">${esc(s.quote || "Untitled story")}</div>
+          <div class="hint">${esc(s.board_title || s.board_slug || "")} · ${esc(formatShortDate(s.created_at))}</div>
+        </div>
+        <div>${statusTagHtml(s.status)}</div>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function renderPendingInvites() {
+  const ws = getActiveWorkspace();
+  const wrap = document.getElementById("pendingInvitesWrap");
+  const listEl = document.getElementById("pendingInvitesList");
+  if (!ws || !wrap || !listEl) return;
+
+  const actorRole = String(ws.my_role || "viewer").toLowerCase();
+  const canManage = actorRole === "owner" || actorRole === "admin";
+  const invites = Array.isArray(ws.pendingInvites) ? ws.pendingInvites : [];
+  wrap.hidden = !canManage || invites.length === 0;
+  if (wrap.hidden) return;
+
+  listEl.innerHTML = invites
+    .map(
+      (inv) => `
+      <div class="cf-card" style="padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <strong>${esc(inv.email)}</strong>
+          <div class="hint">Role: ${esc(roleLabel(inv.role))} · Expires ${esc(formatShortDate(inv.expires_at))}</div>
+        </div>
+        <div class="cf-actions-row" style="margin-top:0;">
+          <button type="button" class="btn-ghost btn-sm" data-resend-invite="${esc(inv.id)}">Resend</button>
+          <button type="button" class="btn-danger btn-sm" data-revoke-invite="${esc(inv.id)}">Revoke</button>
+        </div>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function renderProfileSettings() {
+  const el = document.getElementById("profileSummary");
+  if (!el) return;
+  const name = state.currentUserName || "Signed-in member";
+  const email = state.currentUserEmail || "";
+  el.textContent = email ? `Signed in as ${name} (${email}).` : `Signed in as ${name}.`;
+}
+
 function renderAll() {
   renderWorkspaceSwitcher();
   renderUsageAndLimitBanner();
+  renderBoardsSection();
+  renderMyStoriesSection();
   renderMembersSection();
+  renderPendingInvites();
+  renderProfileSettings();
 }
 
-function openConfirmDialog({ title, body, proceedLabel = "Confirm", danger = true, onConfirm }) {
+function openConfirmDialog({ title, body, proceedLabel = "Confirm", danger = true, showStoryChoice = false, onConfirm }) {
   const dialog = document.getElementById("confirmActionDialog");
   const titleEl = document.getElementById("confirmDialogTitle");
   const bodyEl = document.getElementById("confirmDialogBody");
   const proceedBtn = document.getElementById("confirmProceedBtn");
+  const storyChoiceWrap = document.getElementById("removeStoryChoiceWrap");
   if (!dialog || !titleEl || !bodyEl || !proceedBtn) return;
 
   titleEl.textContent = title;
   bodyEl.textContent = body;
   proceedBtn.textContent = proceedLabel;
   proceedBtn.className = danger ? "btn-danger" : "btn-primary";
+  if (storyChoiceWrap) {
+    storyChoiceWrap.hidden = !showStoryChoice;
+    const defaultRadio = storyChoiceWrap.querySelector('input[value="keep"]');
+    if (defaultRadio) defaultRadio.checked = true;
+  }
   state.pendingConfirm = onConfirm;
   dialog.showModal();
 }
@@ -641,7 +808,12 @@ async function loadWorkspaces() {
     const preferred = getPreferredWorkspaceKey();
     const initial = items.find((w) => w.id === preferred || w.slug === preferred) || items[0];
     const detail = await apiFetch(`/api/workspaces/${encodeURIComponent(initial.id)}`);
-    const merged = items.map((item) => (item.id === initial.id ? { ...item, ...detail.workspace, ...detail } : item));
+    let pendingInvites = [];
+    if (initial.my_role === "owner" || initial.my_role === "admin") {
+      const invRes = await apiFetch(`/api/workspaces/${encodeURIComponent(initial.id)}/invites`).catch(() => null);
+      pendingInvites = Array.isArray(invRes?.invites) ? invRes.invites : [];
+    }
+    const merged = items.map((item) => (item.id === initial.id ? { ...item, ...detail.workspace, ...detail, pendingInvites } : item));
     state.workspaces = merged;
     persistActiveWorkspace(initial);
 
@@ -669,9 +841,14 @@ async function switchWorkspace(workspaceId) {
   if (!state.demoMode) {
     try {
       const detail = await apiFetch(`/api/workspaces/${encodeURIComponent(target.id)}`);
+      let pendingInvites = [];
+      if (target.my_role === "owner" || target.my_role === "admin") {
+        const invRes = await apiFetch(`/api/workspaces/${encodeURIComponent(target.id)}/invites`).catch(() => null);
+        pendingInvites = Array.isArray(invRes?.invites) ? invRes.invites : [];
+      }
       const idx = state.workspaces.findIndex((w) => w.id === target.id);
       if (idx >= 0) {
-        state.workspaces[idx] = { ...state.workspaces[idx], ...detail.workspace, ...detail };
+        state.workspaces[idx] = { ...state.workspaces[idx], ...detail.workspace, ...detail, pendingInvites };
       }
     } catch (err) {
       setBanner(
@@ -727,13 +904,27 @@ async function handleInviteSubmit(event) {
   }
 
   try {
-    await apiFetch(`/api/workspaces/${encodeURIComponent(ws.id)}/members`, {
-      method: "POST",
-      body: { email, role },
-    });
-    form.reset();
-    setBanner(banner, "success", `<div><strong>Member invited:</strong> ${esc(email)} added as ${esc(roleLabel(role))}.</div>`);
-    await switchWorkspace(ws.id);
+    try {
+      await apiFetch(`/api/workspaces/${encodeURIComponent(ws.id)}/members`, {
+        method: "POST",
+        body: { email, role },
+      });
+      form.reset();
+      setBanner(banner, "success", `<div><strong>Member invited:</strong> ${esc(email)} added as ${esc(roleLabel(role))}.</div>`);
+      await switchWorkspace(ws.id);
+    } catch (memberErr) {
+      if (memberErr?.status === 404) {
+        await apiFetch(`/api/workspaces/${encodeURIComponent(ws.id)}/invites`, {
+          method: "POST",
+          body: { email, role },
+        });
+        form.reset();
+        setBanner(banner, "success", `<div><strong>Invitation emailed:</strong> ${esc(email)} invited as ${esc(roleLabel(role))}.</div>`);
+        await switchWorkspace(ws.id);
+      } else {
+        throw memberErr;
+      }
+    }
   } catch (err) {
     setBanner(banner, "error", `<div><strong>Invite failed:</strong> ${esc(err.message)}</div>`);
   }
@@ -771,7 +962,7 @@ async function handleRoleChange(userId, newRole) {
   }
 }
 
-async function handleRemoveMember(userId) {
+async function handleRemoveMember(userId, storyAction = "keep") {
   const ws = getActiveWorkspace();
   const banner = document.getElementById("workspaceBanner");
   if (!ws) return;
@@ -785,7 +976,7 @@ async function handleRemoveMember(userId) {
   }
 
   try {
-    await apiFetch(`/api/workspaces/${encodeURIComponent(ws.id)}/members/${encodeURIComponent(userId)}`, {
+    await apiFetch(`/api/workspaces/${encodeURIComponent(ws.id)}/members/${encodeURIComponent(userId)}?storyAction=${encodeURIComponent(storyAction)}`, {
       method: "DELETE",
     });
     setBanner(banner, "success", "<div><strong>Member removed.</strong></div>");
@@ -937,7 +1128,11 @@ function bindEvents() {
         body: `Remove ${label} from ${ws?.name || "this workspace"}? They will lose access to private workspace boards.`,
         proceedLabel: "Remove member",
         danger: true,
-        onConfirm: () => handleRemoveMember(userId),
+        showStoryChoice: true,
+        onConfirm: () => {
+          const selected = document.querySelector('input[name="removeStoryAction"]:checked')?.value || "keep";
+          return handleRemoveMember(userId, selected);
+        },
       });
       return;
     }
@@ -968,6 +1163,44 @@ function bindEvents() {
     state.pendingConfirm = null;
     document.getElementById("confirmActionDialog")?.close();
     if (typeof fn === "function") await fn();
+  });
+
+  document.getElementById("pendingInvitesList")?.addEventListener("click", async (e) => {
+    const ws = getActiveWorkspace();
+    const banner = document.getElementById("workspaceBanner");
+    if (!ws) return;
+    const resendBtn = e.target.closest("[data-resend-invite]");
+    if (resendBtn) {
+      const inviteId = resendBtn.dataset.resendInvite;
+      resendBtn.disabled = true;
+      try {
+        await apiFetch(`/api/workspaces/${encodeURIComponent(ws.id)}/invites/${encodeURIComponent(inviteId)}/resend`, { method: "POST" });
+        setBanner(banner, "success", "<div><strong>Invitation resent.</strong></div>");
+        await switchWorkspace(ws.id);
+      } catch (err) {
+        setBanner(banner, "error", `<div><strong>Could not resend invite:</strong> ${esc(err.message)}</div>`);
+        resendBtn.disabled = false;
+      }
+      return;
+    }
+    const revokeBtn = e.target.closest("[data-revoke-invite]");
+    if (revokeBtn) {
+      const inviteId = revokeBtn.dataset.revokeInvite;
+      revokeBtn.disabled = true;
+      try {
+        await apiFetch(`/api/workspaces/${encodeURIComponent(ws.id)}/invites/${encodeURIComponent(inviteId)}`, { method: "DELETE" });
+        setBanner(banner, "success", "<div><strong>Invitation revoked.</strong></div>");
+        await switchWorkspace(ws.id);
+      } catch (err) {
+        setBanner(banner, "error", `<div><strong>Could not revoke invite:</strong> ${esc(err.message)}</div>`);
+        revokeBtn.disabled = false;
+      }
+    }
+  });
+
+  document.getElementById("profileSignOutBtn")?.addEventListener("click", async () => {
+    await signOut();
+    window.location.href = "/login.html?next=/workspace.html";
   });
 
   document.getElementById("signOutBtn")?.addEventListener("click", async () => {
