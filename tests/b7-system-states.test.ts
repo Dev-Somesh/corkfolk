@@ -163,14 +163,17 @@ describe("B7: Errors and system states", () => {
     }
   });
 
-  it("preserves and restores a half-written story draft across session expiry", () => {
+  it("preserves story draft fields across session expiry without saving or restoring consent, guardian, or contactEmail", () => {
     const storage = makeMemoryStorage();
     const values: Record<string, { value?: string; checked?: boolean }> = {
       "#roleSlug": { value: "volunteer" },
       "#quote": { value: "A half-written story quote" },
       "#byline": { value: "Maya" },
       "#placeName": { value: "Portland" },
+      "#contactEmail": { value: "private@example.com" },
       "#shareStory": { checked: true },
+      "#isMinor": { checked: true },
+      "#guardianConfirmed": { checked: true },
     };
     const fakeForm = {
       querySelector(sel: string) {
@@ -180,14 +183,32 @@ describe("B7: Errors and system states", () => {
     };
 
     expect(saveStoryDraft("harborview", fakeForm, storage)).toBe(true);
-    expect(storage.getItem(getDraftKey("harborview"))).toContain("A half-written story quote");
+    const rawSaved = storage.getItem(getDraftKey("harborview")) || "";
+    expect(rawSaved).toContain("A half-written story quote");
+    expect(rawSaved).not.toContain("private@example.com");
+    expect(rawSaved).not.toContain("shareStory");
+    expect(rawSaved).not.toContain("isMinor");
+    expect(rawSaved).not.toContain("guardianConfirmed");
+
+    // Even if a legacy/tampered draft contains contactEmail or checks, restoreStoryDraft ignores them.
+    storage.setItem(
+      getDraftKey("harborview"),
+      JSON.stringify({
+        fields: { quote: "A half-written story quote", byline: "Maya", contactEmail: "tamper@example.com" },
+        checks: { shareStory: true, isMinor: true, guardianConfirmed: true },
+        cardShape: "shape-polaroid",
+      })
+    );
 
     const restoredValues: Record<string, { value?: string; checked?: boolean }> = {
       "#roleSlug": { value: "" },
       "#quote": { value: "" },
       "#byline": { value: "" },
       "#placeName": { value: "" },
+      "#contactEmail": { value: "" },
       "#shareStory": { checked: false },
+      "#isMinor": { checked: false },
+      "#guardianConfirmed": { checked: false },
     };
     const restoredForm = {
       querySelector(sel: string) {
@@ -199,9 +220,15 @@ describe("B7: Errors and system states", () => {
     expect(restoreStoryDraft("harborview", restoredForm, storage)).toBe(true);
     expect(restoredValues["#quote"].value).toBe("A half-written story quote");
     expect(restoredValues["#byline"].value).toBe("Maya");
-    expect(restoredValues["#shareStory"].checked).toBe(true);
+    expect(restoredValues["#contactEmail"].value).toBe("");
+    expect(restoredValues["#shareStory"].checked).toBe(false);
+    expect(restoredValues["#isMinor"].checked).toBe(false);
+    expect(restoredValues["#guardianConfirmed"].checked).toBe(false);
 
     clearStoryDraft("harborview", storage);
     expect(storage.getItem(getDraftKey("harborview"))).toBeNull();
+
+    const submitHtml = fs.readFileSync(path.join(process.cwd(), "submit.html"), "utf8");
+    expect(submitHtml).toContain("contributor's private contact");
   });
 });

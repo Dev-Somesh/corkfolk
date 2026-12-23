@@ -43,3 +43,4 @@ Anything marked `[After beta]` or `[Later]` in Pen, even if it's on the same pag
 ## Log
 
 - 2026-12-23: Added `404.html` + `src/pages/404.js` (registered in `vite.config.js`), `src/lib/api.js` (`apiFetch`, `extractErrorInfo`, `renderForbiddenState`, `renderServerErrorState`, `triggerSessionExpired`, `notifySaved`/`notifyFailed`/`notifyUndo`), draft preservation on session expiry in `src/pages/submit.js`, and `tests/b7-system-states.test.ts`.
+- 2026-12-23 (Round 2): Excluded consent checkboxes, guardian checkboxes, and `contactEmail` from `submit.js` draft save/restore, and clarified the `contactEmail` label in `submit.html` to indicate it belongs to the contributor.

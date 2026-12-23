@@ -168,7 +168,6 @@ export default async function handler(
       to: string;
       byline: string;
       boardTitle: string;
-      boardSlug: string;
       note: string;
     } | null;
     let notifyDeclined = null as {
@@ -334,7 +333,7 @@ export default async function handler(
           pushField("reviewed_by", user.userId);
           pushField("reviewed_at", nowIso);
         } else if (body.action === "request_changes") {
-          pushField("status", "pending_review", "::public.story_status");
+          pushField("status", "draft", "::public.story_status");
           pushField("reviewed_by", user.userId);
           pushField("reviewed_at", nowIso);
         } else if (body.action === "archive") {
@@ -424,7 +423,7 @@ export default async function handler(
 
         if (
           (body.action === "approve" && existing.status !== "published") ||
-          body.action === "request_changes" ||
+          (body.action === "request_changes" && existing.status !== "draft") ||
           (body.action === "reject" && existing.status !== "rejected")
         ) {
           try {
@@ -454,7 +453,6 @@ export default async function handler(
                   to: row.contact_email,
                   byline: story.byline,
                   boardTitle: row.board_title,
-                  boardSlug: row.board_slug,
                   note: body.note || body.reason || "",
                 };
               } else if (body.action === "reject") {
@@ -527,7 +525,6 @@ export default async function handler(
         byline: notifyChangesRequested.byline,
         boardTitle: notifyChangesRequested.boardTitle,
         note: notifyChangesRequested.note,
-        submitUrl: `${getAppBaseUrl()}/b/${encodeURIComponent(notifyChangesRequested.boardSlug)}/submit`,
       }).catch(() => {});
     }
     if (notifyDeclined) {

@@ -43,3 +43,4 @@ Anything marked `[After beta]` or `[Later]` in Pen, even if it's on the same pag
 ## Log
 
 - 2026-12-23: Added 6 beta email templates (`story-submitted`, `new-story-for-review`, `changes-requested`, `story-declined`, `early-access-confirmation`, `early-access-invite`) in `netlify/functions/_lib/email.ts`, wired triggers in `stories-submit.ts`, `stories-review.ts` (including fixing `cr.contact_email`), and `early-access.ts`, updated `scripts/preview-emails.mjs`, and added `tests/b8-emails.test.ts`.
+- 2026-12-23 (Round 2): Updated `sendNewStoryForReviewEmail` footer to "You are an Owner or Editor", updated `sendChangesRequestedEmail` to ask contributors to reply instead of linking to the blank form, ensured `stories-review.ts` only emails when status actually changes (`request_changes` -> `draft`), and ensured `early-access.ts` only sends confirmation on first signup for an email address.

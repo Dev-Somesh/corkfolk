@@ -15,7 +15,7 @@ await email.sendWorkspaceInviteEmail({ to: "a@example.com", inviterName: "Maya",
 await email.sendStorySubmittedEmail({ to: "a@example.com", byline: "Samir", boardTitle: "Oak Block Stories", boardUrl: "https://corkfolk.com/b/oak-block" });
 await email.sendNewStoryForReviewEmail({ to: "a@example.com", byline: "Samir", boardTitle: "Oak Block Stories", quote: "We planted twelve trees on the corner lot in 1998.", adminUrl: "https://corkfolk.com/b/oak-block/admin" });
 await email.sendStoryPublishedEmail({ to: "a@example.com", byline: "Samir", boardTitle: "Oak Block Stories", boardUrl: "https://corkfolk.com/b/oak-block" });
-await email.sendChangesRequestedEmail({ to: "a@example.com", byline: "Samir", boardTitle: "Oak Block Stories", note: "Could you add the neighborhood name to the place field?", submitUrl: "https://corkfolk.com/b/oak-block/submit" });
+await email.sendChangesRequestedEmail({ to: "a@example.com", byline: "Samir", boardTitle: "Oak Block Stories", note: "Could you add the neighborhood name to the place field?" });
 await email.sendStoryDeclinedEmail({ to: "a@example.com", byline: "Samir", boardTitle: "Oak Block Stories", reason: "This submission appears to be a duplicate of an existing story." });
 await email.sendTakedownConfirmationEmail({ to: "a@example.com", boardTitle: "Oak Block Stories", status: "received" });
 await email.sendTakedownConfirmationEmail({ to: "a@example.com", boardTitle: "Oak Block Stories", status: "completed" });

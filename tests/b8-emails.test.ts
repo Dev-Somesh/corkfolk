@@ -62,7 +62,6 @@ describe("B8: Beta transactional emails and triggers", () => {
       byline: "Maya",
       boardTitle: "Oak & Elm",
       note: "Please clarify <b>date</b>",
-      submitUrl: "https://corkfolk.com/b/oak/submit",
     });
     await sendStoryDeclinedEmail({
       to: "contrib@example.com",
@@ -98,18 +97,23 @@ describe("B8: Beta transactional emails and triggers", () => {
       expect(msg.html).not.toContain("<script>");
       expect(msg.html).not.toContain("<img src=x>");
     }
+
+    expect(sent[1].html).toContain("Owner or Editor");
+    expect(sent[2].text).toContain("Reply to this email");
+    expect(sent[2].html).not.toContain("/submit");
   });
 
-  it("early-access handler sends early-access-confirmation email", async () => {
+  it("early-access handler sends early-access-confirmation only on first signup for an address", async () => {
     process.env.IP_HASH_SALT = "test-salt-value-at-least-32-chars-long";
     setTurnstileVerifierForTests(() => true);
     setRateLimiterForTests(async () => {});
     const sent: EmailPayload[] = [];
     setEmailSenderForTests(async (p) => {
       sent.push(p);
-      return { sent: true, id: "ea-1" };
+      return { sent: true, id: `ea-${sent.length}` };
     });
 
+    let seenOnce = false;
     setDbPoolForTests({
       connect: async (): Promise<DbClient & { release(): void }> => ({
         release() {},
@@ -117,9 +121,11 @@ describe("B8: Beta transactional emails and triggers", () => {
           if (sql.includes("consume_rate_limit")) {
             return { rows: [{ allowed: true, current_count: 1 }] as unknown as T[], rowCount: 1 };
           }
-          if (sql.includes("early_access_signups")) {
+          if (sql.includes("INSERT INTO public.early_access_signups")) {
+            const isFirst = !seenOnce;
+            seenOnce = true;
             return {
-              rows: [{ id: "ea-uuid-1", created_at: "2026-12-23T10:00:00Z" }] as unknown as T[],
+              rows: [{ id: "ea-uuid-1", created_at: "2026-12-23T10:00:00Z", is_first_signup: isFirst }] as unknown as T[],
               rowCount: 1,
             };
           }
@@ -128,7 +134,7 @@ describe("B8: Beta transactional emails and triggers", () => {
       }),
     });
 
-    const res = await earlyAccessHandler(
+    const res1 = await earlyAccessHandler(
       new Request("https://corkfolk.test/api/early-access", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -140,11 +146,25 @@ describe("B8: Beta transactional emails and triggers", () => {
       }),
       ctx
     );
-
-    expect(res.status).toBe(201);
+    expect(res1.status).toBe(201);
     expect(sent).toHaveLength(1);
     expect(sent[0].template).toBe("early-access-confirmation");
     expect(sent[0].to).toBe("sam@example.com");
+
+    const res2 = await earlyAccessHandler(
+      new Request("https://corkfolk.test/api/early-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: "SAM@example.com",
+          name: "Sam",
+          audience: "Neighborhood",
+        }),
+      }),
+      ctx
+    );
+    expect(res2.status).toBe(201);
+    expect(sent).toHaveLength(1);
   });
 
   it("stories-submit sends story-submitted to contributor and new-story-for-review to board owners/admins", async () => {
@@ -294,7 +314,7 @@ describe("B8: Beta transactional emails and triggers", () => {
     const storyId = "20000000-0000-4000-8000-000000000001";
     const boardId = "10000000-0000-4000-8000-000000000001";
 
-    const makeDb = (newStatus: string) => ({
+    const makeDb = (newStatus: string, initialStatus = "pending_review") => ({
       connect: async (): Promise<DbClient & { release(): void }> => ({
         release() {},
         async query<T extends Record<string, unknown>>(sql: string) {
@@ -332,7 +352,7 @@ describe("B8: Beta transactional emails and triggers", () => {
                   id: storyId,
                   board_id: boardId,
                   role_slug: "volunteer",
-                  status: "pending_review",
+                  status: initialStatus,
                   quote: "Quote",
                   teaser: null,
                   full_story: null,
@@ -426,7 +446,7 @@ describe("B8: Beta transactional emails and triggers", () => {
     );
     expect(r1.status).toBe(200);
 
-    setDbPoolForTests(makeDb("pending_review"));
+    setDbPoolForTests(makeDb("draft"));
     const r2 = await storiesReviewHandler(
       new Request(`https://corkfolk.test/api/stories/${storyId}/review`, {
         method: "POST",
@@ -436,6 +456,18 @@ describe("B8: Beta transactional emails and triggers", () => {
       ctx
     );
     expect(r2.status).toBe(200);
+
+    // Repeating request_changes when status is already draft must NOT send another email.
+    setDbPoolForTests(makeDb("draft", "draft"));
+    const r2Repeat = await storiesReviewHandler(
+      new Request(`https://corkfolk.test/api/stories/${storyId}/review`, {
+        method: "POST",
+        headers: { Authorization: "Bearer tok", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "request_changes", note: "Add neighborhood name." }),
+      }),
+      ctx
+    );
+    expect(r2Repeat.status).toBe(200);
 
     setDbPoolForTests(makeDb("rejected"));
     const r3 = await storiesReviewHandler(

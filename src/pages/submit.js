@@ -37,17 +37,6 @@ const DRAFT_TEXT_IDS = [
   "photoCaption",
   "youtubeUrl",
   "subjectName",
-  "contactEmail",
-];
-
-const DRAFT_CHECK_IDS = [
-  "shareStory",
-  "shareName",
-  "shareMedia",
-  "reviewedWording",
-  "noPrivateDetails",
-  "isMinor",
-  "guardianConfirmed",
 ];
 
 export function collectDraftFromForm(form) {
@@ -57,22 +46,17 @@ export function collectDraftFromForm(form) {
     const el = form.querySelector(`#${id}`);
     if (el) fields[id] = el.value;
   }
-  const checks = {};
-  for (const id of DRAFT_CHECK_IDS) {
-    const el = form.querySelector(`#${id}`);
-    if (el) checks[id] = Boolean(el.checked);
-  }
   const shape = form.querySelector('input[name="cardShape"]:checked')?.value || "";
-  return { fields, checks, cardShape: shape, savedAt: Date.now() };
+  return { fields, cardShape: shape, savedAt: Date.now() };
 }
 
 export function saveStoryDraft(slug, form, storage = typeof localStorage !== "undefined" ? localStorage : null) {
   if (!storage || !form) return false;
   try {
     const draft = collectDraftFromForm(form);
-    const hasContent =
-      Object.entries(draft.fields).some(([k, v]) => k !== "roleSlug" && k !== "region" && String(v || "").trim() !== "") ||
-      Object.values(draft.checks).some(Boolean);
+    const hasContent = Object.entries(draft.fields).some(
+      ([k, v]) => k !== "roleSlug" && k !== "region" && String(v || "").trim() !== ""
+    );
     if (!hasContent) return false;
     storage.setItem(getDraftKey(slug), JSON.stringify(draft));
     return true;
@@ -88,13 +72,12 @@ export function restoreStoryDraft(slug, form, storage = typeof localStorage !== 
     if (!raw) return false;
     const draft = JSON.parse(raw);
     if (!draft || typeof draft !== "object") return false;
+    // Never restore contactEmail or any consent/guardian checkboxes from drafts.
+    const allowed = new Set(DRAFT_TEXT_IDS);
     for (const [id, val] of Object.entries(draft.fields || {})) {
+      if (!allowed.has(id)) continue;
       const el = form.querySelector(`#${id}`);
       if (el && typeof val === "string" && val !== "") el.value = val;
-    }
-    for (const [id, checked] of Object.entries(draft.checks || {})) {
-      const el = form.querySelector(`#${id}`);
-      if (el) el.checked = Boolean(checked);
     }
     if (draft.cardShape) {
       const escapedShape =

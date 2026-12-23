@@ -431,7 +431,7 @@ export async function sendNewStoryForReviewEmail(params: {
   const subject = `New story waiting for review on ${params.boardTitle}`;
   const heading = "New story to review";
   const cta = { label: "Review in Board admin", url: params.adminUrl };
-  const footerNote = `You got this email because you are an Owner or Admin of ${params.boardTitle} on Corkfolk.`;
+  const footerNote = `You got this email because you are an Owner or Editor of ${params.boardTitle} on Corkfolk.`;
   const text = renderEmailText({
     heading,
     paragraphs: [
@@ -461,19 +461,21 @@ export async function sendChangesRequestedEmail(params: {
   byline: string;
   boardTitle: string;
   note: string;
-  submitUrl: string;
+  storyUrl?: string;
 }): Promise<EmailSendResult> {
   const subject = `A quick edit is needed for your story on ${params.boardTitle}`;
   const heading = "Changes requested";
-  const cta = { label: "Open the story form", url: params.submitUrl };
+  const cta = params.storyUrl ? { label: "View your story", url: params.storyUrl } : undefined;
   const footerNote = `You got this email because you submitted a story to ${params.boardTitle} on Corkfolk.`;
   const noteText = params.note.trim() || "An editor asked for a small update before publishing.";
+  const replyLine = "Reply to this email with your updated wording or details, and an editor will update your submission.";
   const text = renderEmailText({
     heading,
     paragraphs: [
       `Hi ${params.byline},`,
       `An editor looked at your story for "${params.boardTitle}" and asked for a small change before it goes live:`,
       noteText,
+      replyLine,
     ],
     cta,
     footerNote,
@@ -486,7 +488,8 @@ export async function sendChangesRequestedEmail(params: {
       emailParagraph(
         `An editor looked at your story for ${strong(params.boardTitle)} and asked for a small change before it goes live:`
       ) +
-      emailQuote(escapeHtml(noteText)),
+      emailQuote(escapeHtml(noteText)) +
+      emailParagraph(replyLine),
     cta,
     footerNote,
   });

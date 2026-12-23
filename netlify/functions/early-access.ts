@@ -45,6 +45,7 @@ const earlyAccessSchema = z.object({
 interface EarlyAccessRow extends Record<string, unknown> {
   id: string;
   created_at: string;
+  is_first_signup?: boolean;
 }
 
 export default async function handler(
@@ -81,7 +82,12 @@ export default async function handler(
            email, name, audience, roles, size, timing, idea, ip_hash, user_agent
          )
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         RETURNING id, created_at`,
+         RETURNING id, created_at, NOT EXISTS (
+           SELECT 1
+           FROM public.early_access_signups e
+           WHERE lower(e.email) = $1
+             AND e.id <> public.early_access_signups.id
+         ) AS is_first_signup`,
         [
           normalizedEmail,
           body.name ?? null,
@@ -97,10 +103,12 @@ export default async function handler(
       return res.rows[0];
     });
 
-    await sendEarlyAccessConfirmationEmail({
-      to: normalizedEmail,
-      name: body.name ?? null,
-    }).catch(() => {});
+    if (inserted?.is_first_signup === true) {
+      await sendEarlyAccessConfirmationEmail({
+        to: normalizedEmail,
+        name: body.name ?? null,
+      }).catch(() => {});
+    }
 
     return json(
       {
