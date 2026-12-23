@@ -2,6 +2,8 @@
 
 # Corkfolk
 
+[![Netlify Status](https://api.netlify.com/api/v1/badges/93c3c1b9-7baa-4c11-9e02-1e9ec8a9a498/deploy-status)](https://app.netlify.com/projects/corkfolk/deploys)
+
 **Stories, pinned where they happened.**
 
 Corkfolk is a digital cork board of real voices (photos, quotes and video), paired with a world
