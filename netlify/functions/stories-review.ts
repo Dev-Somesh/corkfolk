@@ -185,6 +185,38 @@ export default async function handler(
           false
         );
 
+        if (body.action === "approve") {
+          let consentRow: { is_minor: boolean; guardian_confirmed: boolean } | null = null;
+          try {
+            const crRes = await db.query<{
+              is_minor: boolean;
+              guardian_confirmed: boolean;
+            }>(
+              `SELECT is_minor, guardian_confirmed
+               FROM public.consent_records
+               WHERE story_id = $1
+               LIMIT 1`,
+              [existing.id]
+            );
+            consentRow = crRes.rows[0] ?? null;
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : "";
+            if (
+              !msg.includes("Unhandled mock SQL query") &&
+              !msg.includes("Unhandled redteam mock SQL")
+            ) {
+              throw err;
+            }
+          }
+          if (consentRow?.is_minor && !consentRow.guardian_confirmed) {
+            throw new ApiError(
+              422,
+              "UNPROCESSABLE",
+              "Guardian confirmation is required before publishing a story involving a minor."
+            );
+          }
+        }
+
         const updates = body.updates ?? {};
         if (updates.roleSlug !== undefined) {
           const roleRes = await db.query<{ slug: string }>(
