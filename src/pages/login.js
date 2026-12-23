@@ -295,6 +295,15 @@ async function init() {
             );
             return;
           }
+        } else if (meRes.status === 401) {
+          // The stored session doesn't work any more: start a fresh sign-in.
+          await signOut().catch(() => {});
+          if (signedInPanel) signedInPanel.hidden = true;
+          if (termsPanel) termsPanel.hidden = true;
+          if (loginPanel) loginPanel.hidden = false;
+          if (form) form.hidden = false;
+          if (codeForm) codeForm.hidden = true;
+          return;
         } else if (meRes.ok) {
           meData = await meRes.json().catch(() => null);
         }

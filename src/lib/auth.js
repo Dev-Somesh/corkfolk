@@ -362,14 +362,15 @@ export async function refreshSession() {
         /* fall back to session token below */
       }
     }
-    if (!token) token = data.session?.token || "";
+    // Never fall back to the opaque session id: the API only accepts JWTs.
 
     const session = {
       access_token: token,
       user: data.user,
       expires_at: data.session?.expiresAt ? Math.floor(new Date(data.session.expiresAt).getTime() / 1000) : Math.floor(Date.now() / 1000) + 3600,
     };
-    if (session.access_token) saveSession(session);
+    if (!session.access_token) return null;
+    saveSession(session);
     return session;
   } catch {
     return null;
@@ -412,6 +413,11 @@ export function getSession() {
     if (!raw) return null;
     const session = JSON.parse(raw);
     if (!session || !session.access_token) return null;
+    // Only signed JWTs work with our API. Drop anything else (an old opaque session id).
+    if (String(session.access_token).split(".").length !== 3) {
+      clearStoredSession();
+      return null;
+    }
     if (session.expires_at && Number(session.expires_at) * 1000 <= Date.now()) {
       clearStoredSession();
       return null;

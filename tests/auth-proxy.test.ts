@@ -18,3 +18,23 @@ describe("sign-in goes through the same-origin proxy", () => {
     expect(js).toContain('if (meData?.isSuperAdmin) return "/superadmin.html";');
   });
 });
+
+describe("stale sessions are dropped", () => {
+  it("getSession ignores a non-JWT token", async () => {
+    const store: Record<string, string> = {};
+    (globalThis as any).localStorage = {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: (k: string, v: string) => { store[k] = v; },
+      removeItem: (k: string) => { delete store[k]; },
+    };
+    store["corkfolk.auth.session"] = JSON.stringify({ access_token: "opaque-session-id", expires_at: 9999999999 });
+    const { getSession } = await import("../src/lib/auth.js");
+    expect(getSession()).toBeNull();
+    expect(store["corkfolk.auth.session"]).toBeUndefined();
+  });
+
+  it("login signs out and shows the form when /api/me says 401", () => {
+    const js = readFileSync("src/pages/login.js", "utf8");
+    expect(js).toContain("meRes.status === 401");
+  });
+});

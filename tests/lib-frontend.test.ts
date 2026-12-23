@@ -468,7 +468,7 @@ describe("src/lib/auth.js", () => {
         );
       }
       if (url.endsWith("/token")) {
-        return new Response(JSON.stringify({ token: "better-auth-jwt" }), {
+        return new Response(JSON.stringify({ token: "h.better-auth-jwt.s" }), {
           status: 200,
         });
       }
@@ -488,8 +488,8 @@ describe("src/lib/auth.js", () => {
     expect(magic).toEqual({ configured: true, ok: true });
 
     const session = await refreshSession();
-    expect(session?.access_token).toBe("better-auth-jwt");
-    expect(getAccessToken()).toBe("better-auth-jwt");
+    expect(session?.access_token).toBe("h.better-auth-jwt.s");
+    expect(getAccessToken()).toBe("h.better-auth-jwt.s");
 
     await signOut();
     expect(getSession()).toBeNull();

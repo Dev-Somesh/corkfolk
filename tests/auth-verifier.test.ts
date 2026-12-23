@@ -52,7 +52,7 @@ describe("refreshSession with Neon Auth session verifier", () => {
       calls.push({ url, body: JSON.parse(init.body) });
       return {
         ok: true,
-        headers: { get: (h: string) => (h === "set-auth-jwt" ? "jwt-otp" : null) },
+        headers: { get: (h: string) => (h === "set-auth-jwt" ? "h.jwt-otp.s" : null) },
         json: async () => (url.endsWith("/sign-in/email-otp") ? { user: { id: "u1" }, token: "opaque" } : { success: true }),
       };
     }));
@@ -62,6 +62,6 @@ describe("refreshSession with Neon Auth session verifier", () => {
     const r = await auth.verifySignInCode("a@b.test", "123 456");
     expect(r.ok).toBe(true);
     expect(calls[1].body).toEqual({ email: "a@b.test", otp: "123456" });
-    expect(auth.getAccessToken()).toBe("jwt-otp");
+    expect(auth.getAccessToken()).toBe("h.jwt-otp.s");
   });
 });

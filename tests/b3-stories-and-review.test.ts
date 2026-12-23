@@ -152,7 +152,7 @@ describe("B3: Story submission, minor/guardian consent, board full/dead invite, 
       await page.evaluate(() => {
         localStorage.setItem(
           "corkfolk.auth.session",
-          JSON.stringify({ access_token: "mock-token", expires_at: Math.floor(Date.now() / 1000) + 3600 })
+          JSON.stringify({ access_token: "h.mock-token.s", expires_at: Math.floor(Date.now() / 1000) + 3600 })
         );
       });
       await page.goto(`${baseUrl}/submit.html?b=family-board&edit=other-story`, { waitUntil: "domcontentloaded" });
