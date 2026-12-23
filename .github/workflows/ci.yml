@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, backend-v1]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DEV_DATABASE_URL }}
+          NEON_AUTH_JWKS_URL: ${{ secrets.NEON_AUTH_JWKS_URL }}
+          IP_HASH_SALT: ${{ secrets.TEST_IP_HASH_SALT }}
+          MEDIA_TOKEN_SECRET: ${{ secrets.TEST_MEDIA_TOKEN_SECRET }}
+          CORKFOLK_DEV: "1"

@@ -31,7 +31,10 @@ const ALL_PAGES = [
   "/create.html",
   "/submit.html",
   "/admin.html",
+  "/workspace.html",
   "/superadmin.html",
+  "/accept-invite.html",
+  "/takedown.html",
 ];
 
 const APP_PAGES = new Set([
@@ -39,7 +42,10 @@ const APP_PAGES = new Set([
   "/create.html",
   "/submit.html",
   "/admin.html",
+  "/workspace.html",
   "/superadmin.html",
+  "/accept-invite.html",
+  "/takedown.html",
 ]);
 
 function startStaticServer() {
