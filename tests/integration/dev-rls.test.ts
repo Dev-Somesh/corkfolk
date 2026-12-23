@@ -497,6 +497,10 @@ describeDev("A5: Real-database integration tests on Neon dev", () => {
       ctx
     );
     expect(patchB.status).toBe(403);
+    const verifyBAfterApi = await pool.query(`SELECT title FROM public.boards WHERE id = $1::uuid`, [
+      boardBId,
+    ]);
+    expect(verifyBAfterApi.rows[0]?.title).toBe("Board B Public");
 
     const patchA = await boardsPatchHandler(
       new Request(`https://corkfolk.test/api/boards/${boardASlug}`, {

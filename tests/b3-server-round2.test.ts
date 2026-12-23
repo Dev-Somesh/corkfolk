@@ -1,6 +1,7 @@
 import type { Context } from "@netlify/functions";
 import { afterEach, describe, expect, it } from "vitest";
 import { setJwtVerifierForTests } from "../netlify/functions/_lib/auth";
+import { setCachePurgerForTests } from "../netlify/functions/_lib/cache";
 import { setDbPoolForTests, type DbClient } from "../netlify/functions/_lib/db";
 import { setTurnstileVerifierForTests } from "../netlify/functions/_lib/turnstile";
 import storiesSubmitHandler from "../netlify/functions/stories-submit";
@@ -18,6 +19,7 @@ describe("B3 Round 2: Server consent validation & contributor ownership", () => 
     setJwtVerifierForTests(null);
     setDbPoolForTests(null);
     setTurnstileVerifierForTests(null);
+    setCachePurgerForTests(null);
     if (savedSalt === undefined) delete process.env.IP_HASH_SALT;
     else process.env.IP_HASH_SALT = savedSalt;
   });
@@ -94,6 +96,10 @@ describe("B3 Round 2: Server consent validation & contributor ownership", () => 
   it("allows contributors to GET/PATCH only their own stories, never DELETE, and returns 403 NOT_STORY_OWNER otherwise", async () => {
     let activeUser = "contrib-1";
     const auditActions: unknown[] = [];
+    const purgedTags: string[][] = [];
+    setCachePurgerForTests(async (tags) => {
+      purgedTags.push(tags);
+    });
     setJwtVerifierForTests(async () => ({
       sub: activeUser,
       email: `${activeUser}@example.com`,
@@ -186,6 +192,8 @@ describe("B3 Round 2: Server consent validation & contributor ownership", () => 
     const patchBody = await patchOwn.json();
     expect(patchBody.story.status).toBe("pending_review");
     expect(auditActions).toContain("story.contributor_edit");
+    // Editing a published story takes it off the board, so its cached board is purged.
+    expect(purgedTags).toEqual([[`board-${BOARD_ID}`]]);
 
     const badIso = await storiesOwnHandler(
       new Request(`https://corkfolk.test/api/stories/${STORY_ID}`, {
