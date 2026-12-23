@@ -1,6 +1,6 @@
 # B6: Super Admin
 
-**Status:** Not started
+**Status:** In progress
 **Depends on:** B0, B5
 
 ## Why it's needed on day 1
