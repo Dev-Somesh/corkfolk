@@ -2614,24 +2614,52 @@
         if (turnstileToken) {
           payload.turnstileToken = turnstileToken;
         }
+        function showSuccess() {
+          window.goatcounter?.count({
+            path: "early-access-submit",
+            title: "Early Access Signup",
+            event: true
+          });
+          form.style.display = "none";
+          thanks.classList.add("show");
+          thanks.focus();
+        }
+        function submitNetlifyFallback() {
+          var netlifyParams = new URLSearchParams();
+          netlifyParams.set("form-name", fd.get("form-name") ? String(fd.get("form-name")) : "early-access");
+          fd.forEach(function (value, key) {
+            if (key === "cf-turnstile-response" || key === "form-name") return;
+            netlifyParams.set(key, String(value || "").trim());
+          });
+          return fetch("/", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: netlifyParams.toString()
+          }).then(function (netlifyRes) {
+            if (!netlifyRes.ok) {
+              throw new Error(defaultFormError);
+            }
+          });
+        }
         fetch("/api/early-access", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         }).then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (data) {
-            if (!res.ok) {
-              throw new Error(data.error || data.message || defaultFormError);
+            if (res.ok) {
+              showSuccess();
+              return;
             }
-            window.goatcounter?.count({
-              path: "early-access-submit",
-              title: "Early Access Signup",
-              event: true
-            });
-            form.style.display = "none";
-            thanks.classList.add("show");
-            thanks.focus();
+            var apiMsg = data.error || data.message || defaultFormError;
+            var shouldFallback = res.status >= 500 || res.status === 404 || (res.status === 400 && /not configured/i.test(apiMsg));
+            if (!shouldFallback) {
+              throw new Error(apiMsg);
+            }
+            return submitNetlifyFallback().then(showSuccess);
           });
+        }, function () {
+          return submitNetlifyFallback().then(showSuccess);
         }).catch(function (err) {
           formError.textContent = (err && err.message) ? err.message : defaultFormError;
           formError.classList.add("show");
