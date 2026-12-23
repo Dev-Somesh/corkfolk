@@ -14,6 +14,110 @@ import {
 import { getTemplates } from "/src/lib/templates.js";
 import { uploadStoryImage, validateImageFile } from "/src/lib/upload.js";
 import { initChrome } from "/src/lib/chrome.js";
+import { apiFetch, notifyFailed, notifySaved } from "/src/lib/api.js";
+import { showToast } from "/src/lib/ui.js";
+
+const DRAFT_PREFIX = "corkfolk.submit.draft.";
+
+export function getDraftKey(slug) {
+  return `${DRAFT_PREFIX}${String(slug || "default").trim() || "default"}`;
+}
+
+const DRAFT_TEXT_IDS = [
+  "roleSlug",
+  "quote",
+  "fullStory",
+  "byline",
+  "placeName",
+  "countryName",
+  "countryIso",
+  "region",
+  "lat",
+  "lng",
+  "photoCaption",
+  "youtubeUrl",
+  "subjectName",
+  "contactEmail",
+];
+
+const DRAFT_CHECK_IDS = [
+  "shareStory",
+  "shareName",
+  "shareMedia",
+  "reviewedWording",
+  "noPrivateDetails",
+  "isMinor",
+  "guardianConfirmed",
+];
+
+export function collectDraftFromForm(form) {
+  if (!form) return null;
+  const fields = {};
+  for (const id of DRAFT_TEXT_IDS) {
+    const el = form.querySelector(`#${id}`);
+    if (el) fields[id] = el.value;
+  }
+  const checks = {};
+  for (const id of DRAFT_CHECK_IDS) {
+    const el = form.querySelector(`#${id}`);
+    if (el) checks[id] = Boolean(el.checked);
+  }
+  const shape = form.querySelector('input[name="cardShape"]:checked')?.value || "";
+  return { fields, checks, cardShape: shape, savedAt: Date.now() };
+}
+
+export function saveStoryDraft(slug, form, storage = typeof localStorage !== "undefined" ? localStorage : null) {
+  if (!storage || !form) return false;
+  try {
+    const draft = collectDraftFromForm(form);
+    const hasContent =
+      Object.entries(draft.fields).some(([k, v]) => k !== "roleSlug" && k !== "region" && String(v || "").trim() !== "") ||
+      Object.values(draft.checks).some(Boolean);
+    if (!hasContent) return false;
+    storage.setItem(getDraftKey(slug), JSON.stringify(draft));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function restoreStoryDraft(slug, form, storage = typeof localStorage !== "undefined" ? localStorage : null) {
+  if (!storage || !form) return false;
+  try {
+    const raw = storage.getItem(getDraftKey(slug));
+    if (!raw) return false;
+    const draft = JSON.parse(raw);
+    if (!draft || typeof draft !== "object") return false;
+    for (const [id, val] of Object.entries(draft.fields || {})) {
+      const el = form.querySelector(`#${id}`);
+      if (el && typeof val === "string" && val !== "") el.value = val;
+    }
+    for (const [id, checked] of Object.entries(draft.checks || {})) {
+      const el = form.querySelector(`#${id}`);
+      if (el) el.checked = Boolean(checked);
+    }
+    if (draft.cardShape) {
+      const escapedShape =
+        typeof CSS !== "undefined" && typeof CSS.escape === "function"
+          ? CSS.escape(draft.cardShape)
+          : String(draft.cardShape).replace(/"/g, '\\"');
+      const radio = form.querySelector(`input[name="cardShape"][value="${escapedShape}"]`);
+      if (radio) radio.checked = true;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearStoryDraft(slug, storage = typeof localStorage !== "undefined" ? localStorage : null) {
+  if (!storage) return;
+  try {
+    storage.removeItem(getDraftKey(slug));
+  } catch {
+    /* ignore */
+  }
+}
 
 const SHAPE_LABELS = {
   "shape-notebook": "Notebook",
@@ -235,6 +339,20 @@ async function init() {
     );
   }
 
+  if (restoreStoryDraft(slug, form)) {
+    quoteCount.textContent = String(quoteInput.value.length);
+    if (isMinorCheck.checked) {
+      guardianRow.hidden = false;
+      guardianCheck.required = true;
+    }
+    showToast({ type: "info", message: "Draft restored from your last session." });
+  }
+
+  const persistDraft = () => saveStoryDraft(slug, form);
+  form.addEventListener("input", persistDraft);
+  form.addEventListener("change", persistDraft);
+  window.addEventListener("corkfolk:session-expired", persistDraft);
+
   quoteInput.addEventListener("input", () => {
     quoteCount.textContent = String(quoteInput.value.length);
   });
@@ -330,6 +448,7 @@ async function init() {
   });
 
   submitAnotherBtn.addEventListener("click", () => {
+    clearStoryDraft(slug);
     form.reset();
     clearPhoto();
     quoteCount.textContent = "0";
@@ -412,21 +531,15 @@ async function init() {
     submitBtn.disabled = true;
     submitBtn.textContent = "Submitting...";
     try {
-      const res = await fetch(`/api/boards/${encodeURIComponent(slug)}/stories`, {
+      await apiFetch(`/api/boards/${encodeURIComponent(slug)}/stories`, {
         method: "POST",
-        headers,
-        body: JSON.stringify(payload),
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+        body: payload,
+        onBeforeSessionExpired: persistDraft,
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setBanner(
-          submitBanner,
-          "error",
-          `<div><strong>Could not submit story:</strong> ${esc(data?.error?.message || `Error (${res.status})`)}</div>`
-        );
-        return;
-      }
 
+      clearStoryDraft(slug);
+      notifySaved("Story submitted for review.");
       window.goatcounter?.count({
         path: "story-submit",
         title: "Story Submitted",
@@ -436,11 +549,22 @@ async function init() {
       successPanel.hidden = false;
       successPanel.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
+      if (err?.status === 401) {
+        persistDraft();
+        setBanner(
+          submitBanner,
+          "info",
+          "<div><strong>Session expired.</strong> Your draft is saved on this device. Sign in again to submit.</div>"
+        );
+        return;
+      }
+      const reqNote = err?.requestId ? ` (Error ID: ${esc(err.requestId)})` : "";
       setBanner(
         submitBanner,
         "error",
-        `<div><strong>Network error:</strong> ${esc(err?.message || "Unable to submit story.")}</div>`
+        `<div><strong>Could not submit story:</strong> ${esc(err?.message || "Unable to submit story.")}${reqNote}</div>`
       );
+      notifyFailed(err?.message || "Could not submit story.", err?.requestId || "");
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = "Submit story for review";

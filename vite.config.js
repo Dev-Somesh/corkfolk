@@ -26,6 +26,7 @@ export default defineConfig({
         superadmin: resolve(__dirname, 'superadmin.html'),
         acceptInvite: resolve(__dirname, 'accept-invite.html'),
         takedown: resolve(__dirname, 'takedown.html'),
+        notFound: resolve(__dirname, '404.html'),
       },
     },
   },
