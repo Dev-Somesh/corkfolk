@@ -44,4 +44,24 @@ describe("refreshSession with Neon Auth session verifier", () => {
     mod = await import("../src/lib/auth.js");
     expect(mod.isGoogleEnabled()).toBe(true);
   });
+
+  it("signs in with an emailed code and stores the JWT", async () => {
+    vi.stubGlobal("window", { CORKFOLK_CONFIG: { neonAuthUrl: "https://auth.example.test/neondb/auth" } });
+    const calls: Array<{ url: string; body: any }> = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: any) => {
+      calls.push({ url, body: JSON.parse(init.body) });
+      return {
+        ok: true,
+        headers: { get: (h: string) => (h === "set-auth-jwt" ? "jwt-otp" : null) },
+        json: async () => (url.endsWith("/sign-in/email-otp") ? { user: { id: "u1" }, token: "opaque" } : { success: true }),
+      };
+    }));
+    const auth = await import("../src/lib/auth.js");
+    expect((await auth.sendSignInCode("a@b.test")).ok).toBe(true);
+    expect(calls[0]).toEqual({ url: "https://auth.example.test/neondb/auth/email-otp/send-verification-otp", body: { email: "a@b.test", type: "sign-in" } });
+    const r = await auth.verifySignInCode("a@b.test", "123 456");
+    expect(r.ok).toBe(true);
+    expect(calls[1].body).toEqual({ email: "a@b.test", otp: "123456" });
+    expect(auth.getAccessToken()).toBe("jwt-otp");
+  });
 });

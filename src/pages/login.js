@@ -1,6 +1,7 @@
 import {
   isConfigured,
-  sendMagicLink,
+  sendSignInCode,
+  verifySignInCode,
   getOAuthUrl,
   refreshSession,
   isGoogleEnabled,
@@ -161,31 +162,66 @@ async function init() {
       setBanner(
         statusBanner,
         "info",
-        "<div>Neon Auth is not configured in this local/demo environment. Configure <code>VITE_NEON_AUTH_URL</code> to enable magic links.</div>"
+        "<div>Neon Auth is not configured in this local/demo environment. Configure <code>VITE_NEON_AUTH_URL</code> to enable sign-in.</div>"
       );
       return;
     }
 
     magicSubmitBtn.disabled = true;
-    magicSubmitBtn.textContent = "Sending link...";
+    magicSubmitBtn.textContent = "Sending code...";
     try {
-      const result = await sendMagicLink(emailInput.value.trim(), callbackURL);
+      const result = await sendSignInCode(emailInput.value.trim());
       if (!result.ok) {
         setBanner(
           statusBanner,
           "error",
-          `<div><strong>Could not send sign-in link:</strong> ${esc(result.error || "Unknown error.")}</div>`
+          `<div><strong>Could not send a code:</strong> ${esc(result.error || "Unknown error.")}</div>`
         );
       } else {
         setBanner(
           statusBanner,
           "success",
-          `<div><strong>Check your inbox.</strong> We sent a magic sign-in link to <strong>${esc(emailInput.value.trim())}</strong>.</div>`
+          `<div><strong>Check your inbox.</strong> We sent a 6-digit code to <strong>${esc(emailInput.value.trim())}</strong>.</div>`
         );
+        form.hidden = true;
+        codeForm.hidden = false;
+        codeInput.focus();
       }
     } finally {
       magicSubmitBtn.disabled = false;
-      magicSubmitBtn.textContent = "Send sign-in link";
+      magicSubmitBtn.textContent = "Email me a code";
+    }
+  });
+
+  const codeForm = document.getElementById("codeForm");
+  const codeInput = document.getElementById("loginCode");
+  const codeSubmitBtn = document.getElementById("codeSubmitBtn");
+  document.getElementById("codeBackBtn")?.addEventListener("click", () => {
+    codeForm.hidden = true;
+    form.hidden = false;
+    codeInput.value = "";
+    emailInput.focus();
+  });
+  codeForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(codeInput.value.replace(/\s+/g, ""))) {
+      codeInput.classList.add("user-invalid-fallback");
+      codeInput.setAttribute("aria-invalid", "true");
+      codeInput.focus();
+      return;
+    }
+    codeSubmitBtn.disabled = true;
+    codeSubmitBtn.textContent = "Signing in...";
+    try {
+      const result = await verifySignInCode(emailInput.value.trim(), codeInput.value);
+      if (result.ok) {
+        window.location.assign(safeNext);
+        return;
+      }
+      setBanner(statusBanner, "error", `<div><strong>Could not sign in:</strong> ${esc(result.error || "Unknown error.")}</div>`);
+    } finally {
+      codeSubmitBtn.disabled = false;
+      codeSubmitBtn.textContent = "Sign in";
     }
   });
 }

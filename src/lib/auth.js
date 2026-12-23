@@ -95,6 +95,52 @@ export async function sendMagicLink(email, callbackURL) {
   }
 }
 
+async function postAuth(path, body) {
+  const { url } = readConfig();
+  if (!url) return { configured: false, ok: false, error: "Neon Auth is not configured." };
+  try {
+    const res = await fetch(`${url}${path}`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { configured: true, ok: res.ok, status: res.status, data, res };
+  } catch (err) {
+    return { configured: true, ok: false, error: err?.message || "Network error." };
+  }
+}
+
+/** Email a one-time 6-digit sign-in code. Codes, unlike links, survive mail link scanners. */
+export async function sendSignInCode(email) {
+  const trimmed = String(email || "").trim();
+  if (!trimmed) return { configured: isConfigured(), ok: false, error: "Email address is required." };
+  const r = await postAuth("/email-otp/send-verification-otp", { email: trimmed, type: "sign-in" });
+  if (!r.ok && !r.error) r.error = r.data?.message || "Unable to send a sign-in code.";
+  return r;
+}
+
+/** Exchange the emailed code for a session, and store the JWT for API calls. */
+export async function verifySignInCode(email, code) {
+  const r = await postAuth("/sign-in/email-otp", {
+    email: String(email || "").trim(),
+    otp: String(code || "").replace(/\s+/g, ""),
+  });
+  if (!r.ok) {
+    return { ...r, error: r.error || (r.data?.code === "INVALID_OTP" ? "That code is not right or has expired." : r.data?.message || "Could not sign in.") };
+  }
+  const jwt = r.res?.headers?.get?.("set-auth-jwt") || "";
+  if (jwt && r.data?.user) {
+    const session = { access_token: jwt, user: r.data.user, expires_at: Math.floor(Date.now() / 1000) + 3600 };
+    saveSession(session);
+    return { configured: true, ok: true, session };
+  }
+  const session = await refreshSession();
+  if (session) return { configured: true, ok: true, session };
+  return { configured: true, ok: false, error: "Signed in, but this browser blocked the session. Please try again or use another browser." };
+}
+
 /** Build Better Auth social sign-in URL (Google), or return null if unconfigured. */
 export function getOAuthUrl(provider = "google", callbackURL) {
   const { url } = readConfig();

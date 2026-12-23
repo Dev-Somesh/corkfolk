@@ -58,11 +58,11 @@
     </section>
 
     <section id="loginPanel" class="cf-panel" aria-labelledby="login-card-heading">
-      <h2 id="login-card-heading">Email magic link</h2>
+      <h2 id="login-card-heading">Sign in with an email code</h2>
       <form id="magicLinkForm" novalidate>
         <div class="field">
           <label for="loginEmail">Work or personal email</label>
-          <span id="loginEmailHint" class="hint">We will send a one-time sign-in link. No password needed.</span>
+          <span id="loginEmailHint" class="hint">We will email you a 6-digit code. No password needed.</span>
           <input
             type="email"
             id="loginEmail"
@@ -85,7 +85,31 @@
         </div>
 
         <div class="cf-actions-row">
-          <button id="magicSubmitBtn" type="submit" class="btn-primary">Send sign-in link</button>
+          <button id="magicSubmitBtn" type="submit" class="btn-primary">Email me a code</button>
+        </div>
+      </form>
+
+      <form id="codeForm" novalidate hidden>
+        <div class="field">
+          <label for="loginCode">6-digit code</label>
+          <span id="loginCodeHint" class="hint">Check your inbox. The code works for a few minutes.</span>
+          <input
+            type="text"
+            id="loginCode"
+            name="code"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9 ]{6,7}"
+            maxlength="7"
+            required
+            aria-describedby="loginCodeHint"
+            data-error="loginCodeError"
+          />
+          <span id="loginCodeError" class="error-msg">Please enter the 6-digit code from the email.</span>
+        </div>
+        <div class="cf-actions-row">
+          <button id="codeSubmitBtn" type="submit" class="btn-primary">Sign in</button>
+          <button id="codeBackBtn" type="button" class="btn-ghost">Use a different email</button>
         </div>
       </form>
 
