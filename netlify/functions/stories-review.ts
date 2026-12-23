@@ -1,6 +1,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import { requireBoardRole, verifyBearerToken, withRequestAuth } from "./_lib/auth";
+import { purgeBoardCache } from "./_lib/cache";
 import {
   ApiError,
   errorResponse,
@@ -475,6 +476,15 @@ export default async function handler(
         boardTitle: notifyPublished.boardTitle,
         boardUrl: `${getAppBaseUrl()}/b/${encodeURIComponent(notifyPublished.boardSlug)}`,
       }).catch(() => {});
+    }
+
+    if (
+      body.action === "reject" ||
+      body.action === "archive" ||
+      body.action === "approve" ||
+      updated.status === "published"
+    ) {
+      await purgeBoardCache(updated.boardId, { req, source: "stories-review" });
     }
 
     return json({ story: updated }, 200);

@@ -13,7 +13,7 @@ import {
   safeTape,
 } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
-import { confirmDialog, typedConfirmDialog } from "/src/lib/ui.js";
+import { confirmDialog, openDialog, typedConfirmDialog } from "/src/lib/ui.js";
 
 const ROLE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
@@ -323,15 +323,22 @@ async function init() {
     { tab: "tabInvites", panel: "panelInvites" },
     { tab: "tabMembers", panel: "panelMembers" },
     { tab: "tabSettings", panel: "panelSettings" },
+    { tab: "tabTakedowns", panel: "panelTakedowns" },
   ];
-  tabs.forEach(({ tab, panel }) => {
-    document.getElementById(tab)?.addEventListener("click", () => {
-      tabs.forEach((item) => {
-        const active = item.tab === tab;
-        document.getElementById(item.tab).setAttribute("aria-selected", active ? "true" : "false");
-        document.getElementById(item.panel).hidden = !active;
-      });
+  function activateTab(tabId) {
+    tabs.forEach((item) => {
+      const active = item.tab === tabId;
+      document.getElementById(item.tab)?.setAttribute("aria-selected", active ? "true" : "false");
+      const panel = document.getElementById(item.panel);
+      if (panel) panel.hidden = !active;
     });
+  }
+  tabs.forEach(({ tab }) => {
+    document.getElementById(tab)?.addEventListener("click", () => activateTab(tab));
+  });
+  document.getElementById("jumpToTakedownsBtn")?.addEventListener("click", () => {
+    activateTab("tabTakedowns");
+    document.getElementById("panelTakedowns")?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
   // Dialog close handlers
@@ -351,6 +358,7 @@ async function init() {
     stories: [],
     invites: [],
     members: [],
+    takedowns: [],
     quota: null,
     alerts: [],
     statusFilter: "pending_review",
@@ -562,6 +570,207 @@ async function init() {
     });
   }
 
+  function formatTakedownDue(dueAt, createdAt) {
+    const targetMs = dueAt
+      ? new Date(dueAt).getTime()
+      : new Date(createdAt || Date.now()).getTime() + 48 * 3600 * 1000;
+    const diffMs = targetMs - Date.now();
+    if (!Number.isFinite(diffMs)) return "48-hour aim";
+    if (diffMs <= 0) {
+      const overHours = Math.max(1, Math.ceil(Math.abs(diffMs) / 3600000));
+      return `Overdue by ${overHours}h`;
+    }
+    const hrs = Math.floor(diffMs / 3600000);
+    const mins = Math.floor((diffMs % 3600000) / 60000);
+    return `${hrs}h ${mins}m left`;
+  }
+
+  async function openTakedownNoteDialog({ title, label, hint, confirmLabel }) {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const lbl = document.createElement("label");
+    const inputId = `td-note-${Math.random().toString(36).slice(2, 8)}`;
+    lbl.setAttribute("for", inputId);
+    lbl.textContent = label;
+    const hintEl = document.createElement("span");
+    hintEl.className = "hint";
+    hintEl.textContent = hint;
+    const textarea = document.createElement("textarea");
+    textarea.id = inputId;
+    textarea.rows = 4;
+    textarea.required = true;
+    textarea.minLength = 5;
+    textarea.maxLength = 2000;
+    const errEl = document.createElement("span");
+    errEl.className = "error-msg";
+    errEl.textContent = "Please write at least 5 characters.";
+    errEl.hidden = true;
+    wrap.append(lbl, hintEl, textarea, errEl);
+
+    const choice = await openDialog({
+      title,
+      contentNode: wrap,
+      actions: [
+        { label: "Cancel", value: "", variant: "ghost" },
+        { label: confirmLabel, value: "submit", variant: "primary" },
+      ],
+    });
+    if (choice !== "submit") return null;
+    const value = textarea.value.trim();
+    if (value.length < 5) {
+      setBanner(adminBanner, "error", "<div>Please write at least 5 characters for your message.</div>");
+      return null;
+    }
+    return value;
+  }
+
+  function renderTakedowns() {
+    const list = document.getElementById("takedownsList");
+    const countBadge = document.getElementById("adminTakedownCount");
+    const noticeBanner = document.getElementById("takedownNoticeBanner");
+    const noticeText = document.getElementById("takedownNoticeText");
+    if (!list) return;
+
+    const items = Array.isArray(state.takedowns) ? state.takedowns : [];
+    const openItems = items.filter((t) => t.status === "open");
+    if (countBadge) {
+      countBadge.textContent = String(openItems.length);
+      countBadge.hidden = openItems.length === 0;
+    }
+    if (noticeBanner && noticeText) {
+      if (openItems.length > 0) {
+        noticeText.textContent = `${openItems.length} open takedown ${openItems.length === 1 ? "request needs" : "requests need"} your review.`;
+        noticeBanner.hidden = false;
+      } else {
+        noticeBanner.hidden = true;
+      }
+    }
+
+    list.innerHTML = "";
+    if (!items.length) {
+      list.innerHTML = `<div class="cf-empty">No takedown requests for this board.</div>`;
+      return;
+    }
+
+    items.forEach((td) => {
+      const card = document.createElement("article");
+      card.className = "cf-story-item";
+
+      const isOpen = td.status === "open";
+      const decisionLabel =
+        td.owner_decision === "hidden"
+          ? "Hidden"
+          : td.owner_decision === "removed"
+            ? "Removed by Super Admin"
+            : td.owner_decision === "kept"
+              ? "Kept with reason"
+              : td.owner_decision === "replied"
+                ? "Replied (open)"
+                : td.status === "resolved"
+                  ? "Resolved"
+                  : td.status === "dismissed"
+                    ? "Dismissed"
+                    : "Open";
+
+      const statusTone = isOpen ? "pending_review" : td.owner_decision === "kept" ? "rejected" : "published";
+      const about = td.about_person || td.requester_name || "Not specified";
+      const typeLabel = td.request_type === "edit" ? "Edit request" : "Removal request";
+      const dueText = isOpen ? formatTakedownDue(td.due_at, td.created_at) : "";
+
+      card.innerHTML = `
+        <div class="cf-story-body">
+          <div class="cf-story-meta">
+            <span class="status-pill ${esc(statusTone)}">${esc(decisionLabel)}</span>
+            <span class="cf-tag">${esc(typeLabel)}</span>
+            ${dueText ? `<span class="cf-tag">${esc(dueText)}</span>` : ""}
+            <span>About: <strong>${esc(about)}</strong></span>
+            ${td.requester_email ? `<span>Requester: ${esc(td.requester_email)}</span>` : ""}
+            <span>${esc(new Date(td.created_at).toLocaleString())}</span>
+          </div>
+          ${td.story_quote ? `<p class="cf-story-quote">"${esc(td.story_quote)}" <span class="hint">by ${esc(td.story_byline || "Unknown")} (${esc(td.story_status || "")})</span></p>` : ""}
+          <p class="cf-story-text"><strong>Reason:</strong> ${esc(td.reason)}</p>
+          ${td.resolution_note ? `<p class="cf-story-text"><strong>Note sent:</strong> ${esc(td.resolution_note)}</p>` : ""}
+        </div>
+        <div class="cf-story-actions"></div>
+      `;
+
+      const actionsEl = card.querySelector(".cf-story-actions");
+      // Only Owners and Admins decide takedowns; the API says so with canDecide.
+      if (isOpen && state.takedownsCanDecide) {
+        const hideBtn = document.createElement("button");
+        hideBtn.type = "button";
+        hideBtn.className = "btn-danger btn-sm";
+        hideBtn.textContent = "Hide now";
+        hideBtn.addEventListener("click", async () => {
+          hideBtn.disabled = true;
+          try {
+            await apiJson(`/api/takedowns/${encodeURIComponent(td.id)}/resolve`, {
+              method: "POST",
+              body: JSON.stringify({ action: "hide" }),
+            });
+            await loadAll();
+            setBanner(adminBanner, "success", "<div>Story hidden from the board and map, and requester notified.</div>");
+          } catch (err) {
+            hideBtn.disabled = false;
+            setBanner(adminBanner, "error", `<div><strong>Could not hide story:</strong> ${esc(err.message)}</div>`);
+          }
+        });
+
+        const replyBtn = document.createElement("button");
+        replyBtn.type = "button";
+        replyBtn.className = "btn-ghost btn-sm";
+        replyBtn.textContent = "Reply";
+        replyBtn.addEventListener("click", async () => {
+          const note = await openTakedownNoteDialog({
+            title: "Reply to requester",
+            label: "Your reply",
+            hint: "Sent by email to the person who made this request.",
+            confirmLabel: "Send reply",
+          });
+          if (!note) return;
+          try {
+            await apiJson(`/api/takedowns/${encodeURIComponent(td.id)}/resolve`, {
+              method: "POST",
+              body: JSON.stringify({ action: "reply", reason: note }),
+            });
+            await loadAll();
+            setBanner(adminBanner, "success", "<div>Reply sent to the requester.</div>");
+          } catch (err) {
+            setBanner(adminBanner, "error", `<div><strong>Could not send reply:</strong> ${esc(err.message)}</div>`);
+          }
+        });
+
+        const keepBtn = document.createElement("button");
+        keepBtn.type = "button";
+        keepBtn.className = "btn-ghost btn-sm";
+        keepBtn.textContent = "Keep with reason";
+        keepBtn.addEventListener("click", async () => {
+          const note = await openTakedownNoteDialog({
+            title: "Keep story with a written reason",
+            label: "Written reason",
+            hint: "This reason is emailed to the requester and visible to the Super Admin, who can overrule it.",
+            confirmLabel: "Keep story & send reason",
+          });
+          if (!note) return;
+          try {
+            await apiJson(`/api/takedowns/${encodeURIComponent(td.id)}/resolve`, {
+              method: "POST",
+              body: JSON.stringify({ action: "keep", reason: note }),
+            });
+            await loadAll();
+            setBanner(adminBanner, "success", "<div>Decision recorded and sent to the requester.</div>");
+          } catch (err) {
+            setBanner(adminBanner, "error", `<div><strong>Could not save decision:</strong> ${esc(err.message)}</div>`);
+          }
+        });
+
+        actionsEl.append(hideBtn, replyBtn, keepBtn);
+      }
+
+      list.append(card);
+    });
+  }
+
   function populateSettingsForm() {
     const b = state.board || {};
     document.getElementById("setTitle").value = b.title || "";
@@ -599,9 +808,10 @@ async function init() {
   async function loadAll() {
     adminBanner.hidden = true;
     try {
-      const [adminData, membersData] = await Promise.all([
+      const [adminData, membersData, takedownsData] = await Promise.all([
         apiJson(`/api/boards/${encodeURIComponent(slug)}/admin/stories`),
         apiJson(`/api/boards/${encodeURIComponent(slug)}/members`).catch(() => ({ members: [] })),
+        apiJson(`/api/boards/${encodeURIComponent(slug)}/takedowns`).catch(() => ({ takedowns: [] })),
       ]);
 
       state.board = adminData.board || {};
@@ -609,6 +819,8 @@ async function init() {
       state.stories = (adminData.stories || []).map(normalizeStory);
       state.invites = adminData.invites || [];
       state.members = membersData.members?.length ? membersData.members : (adminData.members || []);
+      state.takedowns = takedownsData.takedowns || [];
+      state.takedownsCanDecide = takedownsData.canDecide !== false;
       state.quota = adminData.quota || null;
       state.alerts = adminData.alerts || [];
 
@@ -633,6 +845,7 @@ async function init() {
       renderStories();
       renderInvites();
       renderMembers();
+      renderTakedowns();
       populateSettingsForm();
     } catch (err) {
       adminWorkspace.hidden = true;
@@ -1201,6 +1414,7 @@ async function init() {
     renderStories();
     renderInvites();
     renderMembers();
+    renderTakedowns();
     populateSettingsForm();
   }
 

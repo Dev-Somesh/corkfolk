@@ -283,29 +283,55 @@ export async function sendTakedownConfirmationEmail(params: {
   to: string;
   boardTitle: string;
   status: "received" | "completed";
+  decision?: "hidden" | "kept" | "replied" | "removed";
+  note?: string | null;
 }): Promise<EmailSendResult> {
   const isCompleted = params.status === "completed";
-  const subject = isCompleted
-    ? `Your edit or removal request on ${params.boardTitle} is complete`
-    : `We received your edit or removal request for ${params.boardTitle}`;
-  const heading = isCompleted ? "Your request is done" : "We got your request";
+  const decision = params.decision;
+  const noteText = String(params.note || "").trim();
+
+  let subject = `We received your edit or removal request for ${params.boardTitle}`;
+  let heading = "We got your request";
+  let lead = `Thanks for letting us know. We have passed your edit or removal request for "${params.boardTitle}" to the board owner. We aim to decide within 48 hours, and the story may be hidden straight away while we look.`;
+  let leadHtml = `Thanks for letting us know. We have passed your edit or removal request for ${strong(params.boardTitle)} to the board owner. We aim to decide within 48 hours, and the story may be hidden straight away while we look.`;
+
+  if (decision === "kept") {
+    subject = `Update on your takedown request for ${params.boardTitle}`;
+    heading = "Update on your request";
+    lead = `A reviewer looked at your request for "${params.boardTitle}" and decided to keep the story.`;
+    leadHtml = `A reviewer looked at your request for ${strong(params.boardTitle)} and decided to keep the story.`;
+  } else if (decision === "replied") {
+    subject = `Reply to your takedown request for ${params.boardTitle}`;
+    heading = "Reply to your request";
+    lead = `The board team sent a reply about your request for "${params.boardTitle}".`;
+    leadHtml = `The board team sent a reply about your request for ${strong(params.boardTitle)}.`;
+  } else if (isCompleted) {
+    subject = `Your edit or removal request on ${params.boardTitle} is complete`;
+    heading = "Your request is done";
+    lead = `The edit or removal you asked for on "${params.boardTitle}" has been made.`;
+    leadHtml = `The edit or removal you asked for on ${strong(params.boardTitle)} has been made.`;
+  }
+
   const footerNote = "You got this email because you asked for a story to be edited or removed on Corkfolk.";
-  const line = (title: string) =>
-    isCompleted
-      ? `The edit or removal you asked for on ${title} has been made.`
-      : `Thanks for letting us know. We have passed your edit or removal request for ${title} to the board owner, and they will look at it soon.`;
+  const paragraphs = [lead];
+  if (noteText) {
+    paragraphs.push(`Note from the reviewer: ${noteText}`);
+  }
+  paragraphs.push("If anything still looks wrong, just reply or write to us.");
+
   const text = renderEmailText({
     heading,
-    paragraphs: [line(`"${params.boardTitle}"`), "If anything still looks wrong, just reply or write to us."],
+    paragraphs,
     footerNote,
   });
   const html = renderEmailLayout({
     preheader: isCompleted
       ? `Your request for ${params.boardTitle} is complete.`
-      : `Your request for ${params.boardTitle} is with the board owner.`,
+      : `Update on your request for ${params.boardTitle}.`,
     heading,
     bodyHtml:
-      emailParagraph(line(strong(params.boardTitle))) +
+      emailParagraph(leadHtml) +
+      (noteText ? emailQuote(escapeHtml(noteText)) : "") +
       emailParagraph("If anything still looks wrong, just reply or write to us."),
     footerNote,
   });

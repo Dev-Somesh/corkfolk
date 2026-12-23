@@ -271,7 +271,36 @@ async function init() {
   });
 
   const handleAuthenticated = async (activeSession, { redirectOnComplete = false } = {}) => {
-    const meData = await fetchMe(activeSession?.access_token);
+    // Invite-only beta: /api/me answers 403 INVITE_ONLY for accounts without an invite.
+    let meData = null;
+    if (activeSession?.access_token) {
+      try {
+        const meRes = await fetch("/api/me", {
+          headers: { Authorization: `Bearer ${activeSession.access_token}` },
+        });
+        if (meRes.status === 403) {
+          const meErr = await meRes.json().catch(() => ({}));
+          if (meErr?.error?.code === "INVITE_ONLY") {
+            await signOut().catch(() => {});
+            if (signedInPanel) signedInPanel.hidden = true;
+            if (termsPanel) termsPanel.hidden = true;
+            if (loginPanel) loginPanel.hidden = false;
+            if (form) form.hidden = false;
+            if (codeForm) codeForm.hidden = true;
+            setBanner(
+              statusBanner,
+              "info",
+              '<div><strong>Corkfolk is invite only for now.</strong> <a href="/index.html#early">Ask for early access</a> to get your invite.</div>'
+            );
+            return;
+          }
+        } else if (meRes.ok) {
+          meData = await meRes.json().catch(() => null);
+        }
+      } catch {
+        meData = null;
+      }
+    }
     if (meData?.needsTermsAcceptance) {
       pendingTermsVersions = {
         termsVersion: meData.currentTermsVersion,

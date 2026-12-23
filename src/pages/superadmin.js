@@ -7,6 +7,7 @@ import {
 } from "/src/lib/auth.js";
 import { esc } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
+import { openDialog } from "/src/lib/ui.js";
 
 function setBanner(el, type, html) {
   if (!el) return;
@@ -161,19 +162,26 @@ async function init() {
 
   // Tab switching
   const tabs = [
+    { tab: "tabOverview", panel: "panelOverview" },
+    { tab: "tabTakedown", panel: "panelTakedown" },
     { tab: "tabUsers", panel: "panelUsers" },
     { tab: "tabBoards", panel: "panelBoards" },
-    { tab: "tabTakedown", panel: "panelTakedown" },
+    { tab: "tabEarlyAccess", panel: "panelEarlyAccess" },
     { tab: "tabAudit", panel: "panelAudit" },
   ];
-  tabs.forEach(({ tab, panel }) => {
-    document.getElementById(tab)?.addEventListener("click", () => {
-      tabs.forEach((item) => {
-        const active = item.tab === tab;
-        document.getElementById(item.tab).setAttribute("aria-selected", active ? "true" : "false");
-        document.getElementById(item.panel).hidden = !active;
-      });
+  function activateTab(tabId) {
+    tabs.forEach((item) => {
+      const active = item.tab === tabId;
+      document.getElementById(item.tab)?.setAttribute("aria-selected", active ? "true" : "false");
+      const panel = document.getElementById(item.panel);
+      if (panel) panel.hidden = !active;
     });
+  }
+  tabs.forEach(({ tab }) => {
+    document.getElementById(tab)?.addEventListener("click", () => activateTab(tab));
+  });
+  document.getElementById("saJumpTakedownsBtn")?.addEventListener("click", () => {
+    activateTab("tabTakedown");
   });
 
   // Dialog close buttons
@@ -191,6 +199,11 @@ async function init() {
     overview: null,
     users: [],
     boards: [],
+    takedowns: [],
+    earlyAccess: [],
+    earlyAccessCounts: { all: 0, waiting: 0, invited: 0, joined: 0, active: 0 },
+    earlyAccessFilter: "all",
+    selectedBoardId: null,
     pendingTakedown: null,
   };
 
@@ -270,17 +283,44 @@ async function init() {
   }
 
   function renderAuditLog() {
-    const rows = state.overview?.auditLog || state.overview?.audit_log || [];
+    const allRows = state.overview?.auditLog || state.overview?.audit_log || [];
+    const actionFilter = document.getElementById("auditActionFilter");
+    if (actionFilter && actionFilter.options.length <= 1 && allRows.length > 0) {
+      const actions = Array.from(new Set(allRows.map((r) => r.action).filter(Boolean))).sort();
+      actions.forEach((act) => {
+        const opt = document.createElement("option");
+        opt.value = act;
+        opt.textContent = act;
+        actionFilter.append(opt);
+      });
+    }
+
+    const searchQ = (document.getElementById("auditSearch")?.value || "").trim().toLowerCase();
+    const selectedAction = actionFilter?.value || "";
+    const rows = allRows.filter((r) => {
+      if (selectedAction && r.action !== selectedAction) return false;
+      if (!searchQ) return true;
+      const hay = [
+        r.actorEmail ?? r.actor_email ?? r.actorUserId ?? r.actor_user_id ?? "",
+        r.action ?? "",
+        r.targetType ?? r.target_type ?? "",
+        r.targetId ?? r.target_id ?? "",
+        r.reason ?? "",
+        r.meta ? JSON.stringify(r.meta) : "",
+      ].join(" ").toLowerCase();
+      return hay.includes(searchQ);
+    });
+
     const wrap = document.getElementById("auditTableWrap");
     if (!rows.length) {
-      wrap.innerHTML = '<p class="hint">No platform audit log entries yet.</p>';
+      wrap.innerHTML = '<p class="hint">No matching audit log entries.</p>';
       return;
     }
 
     wrap.innerHTML = `
       <div tabindex="0" role="region" aria-labelledby="auditCaption" class="table-wrapper">
         <table class="cf-table">
-          <caption id="auditCaption">Immutable platform_audit_log</caption>
+          <caption id="auditCaption">Append-only platform_audit_log</caption>
           <thead>
             <tr>
               <th>Timestamp</th>
@@ -326,11 +366,11 @@ async function init() {
           <caption id="usersCaption">Platform accounts directory</caption>
           <thead>
             <tr>
-              <th>Email</th>
-              <th>Name / Company</th>
-              <th>Plan</th>
+              <th>Person</th>
+              <th>Workspace / Company</th>
+              <th>Plan / Role</th>
+              <th>Last sign-in</th>
               <th>Status</th>
-              <th>Boards / Stories / Storage</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -341,18 +381,24 @@ async function init() {
               const status = u.status || "active";
               const statusTone = status === "active" ? "ok" : status === "suspended" ? "warn" : "danger";
               const boardCount = u.boardCount ?? u.board_count ?? 0;
-              const storyCount = u.storyCount ?? u.story_count ?? 0;
-              const storageUsed = u.storageBytesUsed ?? u.storage_bytes_used ?? 0;
-              const nameParts = [u.displayName ?? u.display_name, u.companyName ?? u.company_name].filter(Boolean).join(" / ");
+              const lastActive = u.lastActiveAt ?? u.last_active_at ?? null;
+              const workspaceLabel = u.companyName ?? u.company_name ?? `${boardCount} ${boardCount === 1 ? "board" : "boards"}`;
+              const displayName = u.displayName ?? u.display_name ?? "";
               return `
                 <tr>
-                  <th>${esc(u.email || userId)}</th>
-                  <td data-label="Name / Company">${esc(nameParts || "Not set")}</td>
-                  <td data-label="Plan"><span class="cf-pill info">${esc(plan)}</span></td>
+                  <th>
+                    <div>${esc(displayName || u.email || userId)}</div>
+                    ${displayName ? `<div class="cf-mono">${esc(u.email || "")}</div>` : ""}
+                  </th>
+                  <td data-label="Workspace">${esc(workspaceLabel)}</td>
+                  <td data-label="Plan / Role"><span class="cf-pill info">${esc(plan)}</span></td>
+                  <td data-label="Last sign-in">${lastActive ? esc(new Date(lastActive).toLocaleDateString()) : "Never"}</td>
                   <td data-label="Status"><span class="cf-pill ${statusTone}">${esc(status)}</span></td>
-                  <td data-label="Usage">${esc(String(boardCount))} boards, ${esc(String(storyCount))} stories, ${esc(formatBytes(storageUsed))}</td>
                   <td data-label="Actions">
-                    <button type="button" class="btn-ghost btn-sm" data-edit-user="${esc(userId)}">Edit / Quotas</button>
+                    <div class="cf-actions-row" style="margin-top: 0;">
+                      <button type="button" class="btn-ghost btn-sm" data-edit-user="${esc(userId)}">Edit / Quotas</button>
+                      ${status !== "banned" ? `<button type="button" class="btn-ghost btn-sm" data-suspend-user="${esc(userId)}" data-next-user-status="${status === "active" ? "suspended" : "active"}">${status === "active" ? "Suspend" : "Reactivate"}</button>` : ""}
+                    </div>
                   </td>
                 </tr>
               `;
@@ -363,10 +409,115 @@ async function init() {
     `;
   }
 
+  function renderWorkspaceDetail(board) {
+    const panel = document.getElementById("workspaceDetailPanel");
+    if (!panel) return;
+    if (!board) {
+      panel.hidden = true;
+      panel.innerHTML = "";
+      return;
+    }
+    const status = board.status || "active";
+    const owner = board.ownerEmail ?? board.owner_email ?? board.createdBy ?? board.created_by ?? "";
+    const plan = board.ownerPlanTier ?? board.owner_plan_tier ?? "free";
+    const stories = board.storyCount ?? board.story_count ?? 0;
+    const media = board.mediaCount ?? board.media_count ?? 0;
+    const storage = board.storageBytesUsed ?? board.storage_bytes_used ?? 0;
+    const editors = board.editorCount ?? board.editor_count ?? 0;
+
+    panel.hidden = false;
+    panel.innerHTML = `
+      <div class="cf-page-head" style="margin-bottom: 10px;">
+        <div>
+          <span class="cf-eyebrow">Workspace detail</span>
+          <h3>${esc(board.title || board.slug)}</h3>
+          <p class="hint">Slug: <code>/b/${esc(board.slug)}</code></p>
+        </div>
+        <button type="button" class="btn-ghost btn-sm" id="closeWorkspaceDetailBtn">Close</button>
+      </div>
+      <div class="sa-detail-grid">
+        <div class="sa-detail-item">
+          <span class="sa-detail-label">Plan &amp; status</span>
+          <strong>${esc(plan)}</strong> (${esc(status)}, ${esc(board.visibility || "unlisted")})
+        </div>
+        <div class="sa-detail-item">
+          <span class="sa-detail-label">Usage</span>
+          <strong>${esc(String(stories))}</strong> stories, <strong>${esc(String(media))}</strong> photos, <strong>${esc(formatBytes(storage))}</strong>
+        </div>
+        <div class="sa-detail-item">
+          <span class="sa-detail-label">Owner</span>
+          <strong>${esc(owner)}</strong>
+        </div>
+        <div class="sa-detail-item">
+          <span class="sa-detail-label">Team</span>
+          <strong>${esc(String(editors))}</strong> additional members
+        </div>
+      </div>
+      <div class="cf-actions-row">
+        <button type="button" class="btn-ghost btn-sm" data-edit-board="${esc(board.id)}">Manage settings</button>
+        <button type="button" class="btn-danger btn-sm" data-toggle-board-status="${esc(board.id)}" data-next-status="${status === "active" ? "suspended" : "active"}">
+          ${status === "active" ? "Suspend workspace" : "Reactivate workspace"}
+        </button>
+      </div>
+    `;
+    document.getElementById("closeWorkspaceDetailBtn")?.addEventListener("click", () => {
+      state.selectedBoardId = null;
+      renderWorkspaceDetail(null);
+    });
+  }
+
   function renderBoardsTable() {
+    const overviewWrap = document.getElementById("overviewBoardsWrap");
     const wrap = document.getElementById("boardsTableWrap");
+    const searchQ = (document.getElementById("overviewBoardsSearch")?.value || "").trim().toLowerCase();
+    const overviewBoards = searchQ
+      ? state.boards.filter((b) => {
+          const hay = [b.title, b.slug, b.ownerEmail ?? b.owner_email ?? ""].join(" ").toLowerCase();
+          return hay.includes(searchQ);
+        })
+      : state.boards;
+
+    if (overviewWrap) {
+      overviewWrap.innerHTML = overviewBoards.length
+        ? `
+          <div tabindex="0" role="region" aria-label="Overview workspaces" class="table-wrapper">
+            <table class="cf-table">
+              <thead>
+                <tr>
+                  <th>Workspace / Board</th>
+                  <th>Owner</th>
+                  <th>Status</th>
+                  <th>Usage</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${overviewBoards.slice(0, 20).map((b) => {
+                  const status = b.status || "active";
+                  const statusTone = status === "active" ? "ok" : "danger";
+                  const owner = b.ownerEmail ?? b.owner_email ?? b.createdBy ?? b.created_by ?? "";
+                  const stories = b.storyCount ?? b.story_count ?? 0;
+                  const storage = b.storageBytesUsed ?? b.storage_bytes_used ?? 0;
+                  return `
+                    <tr>
+                      <th><div>${esc(b.title || b.slug)}</div><div class="cf-mono">/b/${esc(b.slug)}</div></th>
+                      <td data-label="Owner">${esc(owner)}</td>
+                      <td data-label="Status"><span class="cf-pill ${statusTone}">${esc(status)}</span></td>
+                      <td data-label="Usage">${esc(String(stories))} stories, ${esc(formatBytes(storage))}</td>
+                      <td data-label="Actions"><button type="button" class="btn-ghost btn-sm" data-view-board="${esc(b.id)}">Details</button></td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `
+        : '<p class="hint">No matching workspaces found.</p>';
+    }
+
     if (!state.boards.length) {
       wrap.innerHTML = '<p class="hint">No matching boards found.</p>';
+      renderWorkspaceDetail(null);
       return;
     }
 
@@ -404,6 +555,7 @@ async function init() {
                   <td data-label="Usage">${esc(String(stories))} stories, ${esc(formatBytes(storage))}</td>
                   <td data-label="Actions">
                     <div class="cf-actions-row" style="margin-top: 0;">
+                      <button type="button" class="btn-ghost btn-sm" data-view-board="${esc(b.id)}">Details</button>
                       <button type="button" class="btn-ghost btn-sm" data-edit-board="${esc(b.id)}">Manage</button>
                       <button type="button" class="btn-ghost btn-sm" data-toggle-board-status="${esc(b.id)}" data-next-status="${status === "active" ? "suspended" : "active"}">
                         ${status === "active" ? "Suspend" : "Unsuspend"}
@@ -417,6 +569,105 @@ async function init() {
         </table>
       </div>
     `;
+
+    if (state.selectedBoardId) {
+      const selected = state.boards.find((b) => b.id === state.selectedBoardId) || null;
+      renderWorkspaceDetail(selected);
+    }
+  }
+
+  function renderEarlyAccessTable() {
+    const wrap = document.getElementById("earlyAccessTableWrap");
+    const filtersEl = document.getElementById("earlyAccessFilters");
+    if (filtersEl) {
+      const counts = state.earlyAccessCounts || { all: 0, waiting: 0, invited: 0, joined: 0, active: 0 };
+      const labels = {
+        all: "All",
+        waiting: "Waiting",
+        invited: "Invited",
+        joined: "Joined",
+        active: "Active",
+      };
+      filtersEl.querySelectorAll("[data-ea-filter]").forEach((btn) => {
+        const key = btn.dataset.eaFilter;
+        btn.textContent = `${labels[key] || key} (${counts[key] ?? 0})`;
+        btn.classList.toggle("active", state.earlyAccessFilter === key);
+      });
+    }
+
+    if (!wrap) return;
+    const allRows = Array.isArray(state.earlyAccess) ? state.earlyAccess : [];
+    const rows = state.earlyAccessFilter === "all"
+      ? allRows
+      : allRows.filter((r) => (r.status || "waiting") === state.earlyAccessFilter);
+
+    if (!rows.length) {
+      wrap.innerHTML = '<p class="hint">No early access sign-ups in this view.</p>';
+      return;
+    }
+
+    const statusToneMap = {
+      waiting: "info",
+      invited: "warn",
+      joined: "ok",
+      active: "ok",
+    };
+    const statusLabelMap = {
+      waiting: "Waiting",
+      invited: "Invited",
+      joined: "Joined",
+      active: "Active",
+    };
+
+    wrap.innerHTML = `
+      <div tabindex="0" role="region" aria-label="Early access sign-ups" class="table-wrapper">
+        <table class="cf-table">
+          <thead>
+            <tr>
+              <th>Person</th>
+              <th>Date asked</th>
+              <th>Status</th>
+              <th>Activity</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((r) => {
+              const st = r.status || (r.invited_at ? "invited" : "waiting");
+              const isJoinedOrActive = st === "joined" || st === "active";
+              const activityParts = isJoinedOrActive
+                ? [
+                    `Last sign-in: ${r.last_active_at ? new Date(r.last_active_at).toLocaleDateString() : "Unknown"}`,
+                    `${r.board_count ?? 0} boards, ${r.story_count ?? 0} stories`,
+                    ...(r.workspace_name ? [`Workspace: ${r.workspace_name}`] : []),
+                  ]
+                : [r.audience || ""].filter(Boolean);
+              return `
+                <tr>
+                  <th>
+                    <div>${esc(r.name || r.email)}</div>
+                    ${r.name ? `<div class="cf-mono">${esc(r.email)}</div>` : ""}
+                  </th>
+                  <td data-label="Date asked">${esc(new Date(r.created_at).toLocaleDateString())}</td>
+                  <td data-label="Status"><span class="cf-pill ${statusToneMap[st] || "info"}">${esc(statusLabelMap[st] || st)}</span></td>
+                  <td data-label="Activity">${activityParts.map((p) => `<div>${esc(p)}</div>`).join("")}</td>
+                  <td data-label="Actions">
+                    <button type="button" class="btn-primary btn-sm" data-invite-early="${esc(r.id)}">${r.invited_at ? "Resend invite" : "Invite"}</button>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  async function loadEarlyAccess() {
+    const data = await apiJson("/api/superadmin/early-access").catch(() => ({ signups: [], counts: { all: 0, waiting: 0, invited: 0, joined: 0, active: 0 } }));
+    state.earlyAccess = data.signups || [];
+    state.earlyAccessCounts = data.counts || { all: state.earlyAccess.length, waiting: 0, invited: 0, joined: 0, active: 0 };
+    renderEarlyAccessTable();
   }
 
   async function loadUsers() {
@@ -456,7 +707,7 @@ async function init() {
       renderCapacityAndTotals();
       renderAlerts();
       renderAuditLog();
-      await Promise.all([loadUsers(), loadBoards()]);
+      await Promise.all([loadUsers(), loadBoards(), loadTakedowns(), loadEarlyAccess()]);
     } catch (err) {
       saWorkspace.hidden = true;
       if (err.status === 401) {
@@ -672,6 +923,171 @@ async function init() {
     }
   });
 
+  function formatCountdown48h(dueAt, createdAt) {
+    const targetMs = dueAt
+      ? new Date(dueAt).getTime()
+      : new Date(createdAt || Date.now()).getTime() + 48 * 3600 * 1000;
+    const diffMs = targetMs - Date.now();
+    if (!Number.isFinite(diffMs)) return "48h target";
+    if (diffMs <= 0) {
+      const overHrs = Math.max(1, Math.ceil(Math.abs(diffMs) / 3600000));
+      return `Overdue by ${overHrs}h`;
+    }
+    const hrs = Math.floor(diffMs / 3600000);
+    const mins = Math.floor((diffMs % 3600000) / 60000);
+    return `${hrs}h ${mins}m left`;
+  }
+
+  async function openSuperAdminTakedownDialog({ title, label, hint, confirmLabel, required = false, variant = "primary" }) {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const lbl = document.createElement("label");
+    const inputId = `sa-td-${Math.random().toString(36).slice(2, 8)}`;
+    lbl.setAttribute("for", inputId);
+    lbl.textContent = label;
+    const hintEl = document.createElement("span");
+    hintEl.className = "hint";
+    hintEl.textContent = hint;
+    const textarea = document.createElement("textarea");
+    textarea.id = inputId;
+    textarea.rows = 4;
+    textarea.required = required;
+    if (required) textarea.minLength = 5;
+    textarea.maxLength = 2000;
+    wrap.append(lbl, hintEl, textarea);
+
+    const choice = await openDialog({
+      title,
+      contentNode: wrap,
+      actions: [
+        { label: "Cancel", value: "", variant: "ghost" },
+        { label: confirmLabel, value: "submit", variant },
+      ],
+    });
+    if (choice !== "submit") return null;
+    const val = textarea.value.trim();
+    if (required && val.length < 5) {
+      setBanner(saBanner, "error", "<div>Please write a reason (at least 5 characters).</div>");
+      return null;
+    }
+    return val;
+  }
+
+  function renderTakedownsQueue() {
+    const wrap = document.getElementById("takedownsQueueWrap");
+    const badge = document.getElementById("saTakedownCount");
+    const overviewAlert = document.getElementById("saTakedownAlert");
+    const overviewAlertText = document.getElementById("saTakedownAlertText");
+    const items = Array.isArray(state.takedowns) ? state.takedowns : [];
+
+    if (badge) {
+      badge.textContent = String(items.length);
+      badge.hidden = items.length === 0;
+    }
+    if (overviewAlert && overviewAlertText) {
+      if (items.length > 0) {
+        overviewAlertText.textContent = `${items.length} takedown ${items.length === 1 ? "request" : "requests"} waiting in the queue.`;
+        overviewAlert.hidden = false;
+      } else {
+        overviewAlert.hidden = true;
+      }
+    }
+    if (!wrap) return;
+    wrap.innerHTML = "";
+
+    if (!items.length) {
+      wrap.innerHTML = `<div class="cf-empty">No takedown requests waiting in the queue.</div>`;
+      return;
+    }
+
+    items.forEach((td) => {
+      const card = document.createElement("article");
+      card.className = "cf-story-item";
+      const countdown = formatCountdown48h(td.due_at, td.created_at);
+      const isOverdue = countdown.startsWith("Overdue");
+      const about = td.about_person || td.requester_name || "Not specified";
+      const ownerKept = td.owner_decision === "kept";
+
+      card.innerHTML = `
+        <div class="cf-story-body">
+          <div class="cf-story-meta">
+            <span class="status-pill ${isOverdue ? "rejected" : "pending_review"}" data-sa-countdown="${esc(td.due_at || td.created_at)}">${esc(countdown)}</span>
+            ${ownerKept ? `<span class="cf-tag">Owner kept (reviewable)</span>` : `<span class="cf-tag">${esc(td.request_type === "edit" ? "Edit" : "Removal")}</span>`}
+            <span>Board: <strong>${esc(td.board_title || td.board_slug)}</strong> (<code>/b/${esc(td.board_slug)}</code>)</span>
+            <span>About: <strong>${esc(about)}</strong></span>
+            <span>Requester: ${esc(td.requester_email)}</span>
+          </div>
+          ${td.story_quote ? `<p class="cf-story-quote">"${esc(td.story_quote)}" <span class="hint">by ${esc(td.story_byline || "Unknown")} (${esc(td.story_status || "")})</span></p>` : ""}
+          <p class="cf-story-text"><strong>Reason:</strong> ${esc(td.reason)}</p>
+          ${ownerKept && td.resolution_note ? `<p class="cf-story-text"><strong>Owner's written reason:</strong> ${esc(td.resolution_note)}</p>` : ""}
+        </div>
+        <div class="cf-story-actions"></div>
+      `;
+
+      const actions = card.querySelector(".cf-story-actions");
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "btn-danger btn-sm";
+      removeBtn.textContent = "Remove story";
+      removeBtn.addEventListener("click", async () => {
+        const note = await openSuperAdminTakedownDialog({
+          title: "Remove story from board and map",
+          label: "Audit note (optional)",
+          hint: "Removes the story immediately, notifies the requester, and records this in the platform audit log.",
+          confirmLabel: "Remove story",
+          required: false,
+          variant: "danger",
+        });
+        if (note === null) return;
+        try {
+          await apiJson(`/api/superadmin/takedowns/${encodeURIComponent(td.id)}/decide`, {
+            method: "POST",
+            body: JSON.stringify({ decision: "remove", ...(note ? { reason: note } : {}) }),
+          });
+          await loadOverviewAndAll();
+          setBanner(saBanner, "success", "<div>Story removed from board and map, and requester notified.</div>");
+        } catch (err) {
+          setBanner(saBanner, "error", `<div><strong>Could not remove story:</strong> ${esc(err.message)}</div>`);
+        }
+      });
+
+      const keepBtn = document.createElement("button");
+      keepBtn.type = "button";
+      keepBtn.className = "btn-ghost btn-sm";
+      keepBtn.textContent = "Keep and reply";
+      keepBtn.addEventListener("click", async () => {
+        const note = await openSuperAdminTakedownDialog({
+          title: "Keep story and reply to requester",
+          label: "Written reply to requester",
+          hint: "Explain why the story is being kept. This is emailed to the requester and logged in the audit trail.",
+          confirmLabel: "Keep story & send reply",
+          required: true,
+          variant: "primary",
+        });
+        if (!note) return;
+        try {
+          await apiJson(`/api/superadmin/takedowns/${encodeURIComponent(td.id)}/decide`, {
+            method: "POST",
+            body: JSON.stringify({ decision: "keep", reason: note }),
+          });
+          await loadOverviewAndAll();
+          setBanner(saBanner, "success", "<div>Decision saved and reply sent to the requester.</div>");
+        } catch (err) {
+          setBanner(saBanner, "error", `<div><strong>Could not save decision:</strong> ${esc(err.message)}</div>`);
+        }
+      });
+
+      actions.append(removeBtn, keepBtn);
+      wrap.append(card);
+    });
+  }
+
+  async function loadTakedowns() {
+    const data = await apiJson("/api/superadmin/takedowns").catch(() => ({ takedowns: [] }));
+    state.takedowns = data.takedowns || [];
+    renderTakedownsQueue();
+  }
+
   // Emergency Story Takedown
   const confirmTakedownDialog = document.getElementById("confirmTakedownDialog");
   document.getElementById("takedownForm").addEventListener("submit", (e) => {
@@ -719,73 +1135,83 @@ async function init() {
     }
   });
 
-  function enterSuperAdminDemoMode() {
-    authPrompt.hidden = true;
-    forbiddenPanel.hidden = true;
-    state.overview = {
-      totals: {
-        accountsTotal: 14,
-        boardsTotal: 9,
-        storiesTotal: 84,
-        pendingStories: 6,
-        boardsByPlan: { free: 9, pro: 0, custom: 0 },
-      },
-      capacity: {
-        db: { usedBytes: 184 * 1024 * 1024, capBytes: 1073741824, pct: 17.1 },
-        storage: { usedBytes: 620 * 1024 * 1024, capBytes: 5368709120, pct: 11.5 },
-        egress: { usedBytes: 410 * 1024 * 1024, capBytes: 5368709120, pct: 7.6 },
-      },
-      alerts: [],
-      auditLog: [
-        {
-          id: "demo-audit-1",
-          action: "platform.preview",
-          actor_id: "demo-admin",
-          created_at: new Date().toISOString(),
-          meta: { note: "Demo telemetry loaded" },
-        },
-      ],
-    };
-    state.users = [
-      {
-        userId: "demo-u1",
-        email: "host@example.com",
-        displayName: "Demo Host",
-        planTier: "free",
-        status: "active",
-        boardsCount: 2,
-        createdAt: new Date().toISOString(),
-      },
-    ];
-    state.boards = [
-      {
-        id: "demo-b1",
-        slug: "harborview-voices",
-        title: "Harborview Community Voices",
-        visibility: "public",
-        status: "active",
-        storiesCount: 18,
-        ownerEmail: "host@example.com",
-      },
-    ];
-    setBanner(
-      saBanner,
-      "info",
-      "<div><strong>Preview mode:</strong> Exploring sample platform capacity, alerts, users, and boards. Actions are not saved to a server.</div>"
-    );
-    saWorkspace.hidden = false;
-    renderCapacityAndTotals();
-    renderAlerts();
-    renderAuditLog();
-    renderUsersTable();
+  document.getElementById("overviewBoardsSearchForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
     renderBoardsTable();
-  }
+  });
+  document.getElementById("overviewBoardsSearch")?.addEventListener("input", () => {
+    renderBoardsTable();
+  });
+  document.getElementById("auditFilterForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    renderAuditLog();
+  });
+  document.getElementById("earlyAccessFilters")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-ea-filter]");
+    if (!btn) return;
+    state.earlyAccessFilter = btn.dataset.eaFilter || "all";
+    renderEarlyAccessTable();
+  });
 
-  document.getElementById("previewSuperAdminDemoBtn")?.addEventListener("click", enterSuperAdminDemoMode);
+  document.getElementById("auditActionFilter")?.addEventListener("change", () => {
+    renderAuditLog();
+  });
 
-  const wantsDemo = new URLSearchParams(window.location.search).get("demo") === "1";
+  document.addEventListener("click", async (e) => {
+    const viewBoardBtn = e.target.closest("[data-view-board]");
+    if (viewBoardBtn) {
+      const boardId = viewBoardBtn.dataset.viewBoard;
+      state.selectedBoardId = boardId;
+      activateTab("tabBoards");
+      renderBoardsTable();
+      document.getElementById("workspaceDetailPanel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return;
+    }
+
+    const suspendUserBtn = e.target.closest("[data-suspend-user]");
+    if (suspendUserBtn) {
+      const userId = suspendUserBtn.dataset.suspendUser;
+      const nextStatus = suspendUserBtn.dataset.nextUserStatus;
+      const reason = await openSuperAdminTakedownDialog({
+        title: nextStatus === "suspended" ? "Suspend account" : "Reactivate account",
+        label: "Reason (logged in audit trail)",
+        hint: "Explain why this account status is changing.",
+        confirmLabel: nextStatus === "suspended" ? "Suspend account" : "Reactivate account",
+        required: true,
+        variant: nextStatus === "suspended" ? "danger" : "primary",
+      });
+      if (!reason) return;
+      try {
+        await apiJson(`/api/superadmin/users/${encodeURIComponent(userId)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: nextStatus, reason, confirm: true }),
+        });
+        await loadOverviewAndAll();
+        setBanner(saBanner, "success", `<div>Account updated to ${esc(nextStatus)}.</div>`);
+      } catch (err) {
+        setBanner(saBanner, "error", `<div><strong>Could not update account:</strong> ${esc(err.message)}</div>`);
+      }
+      return;
+    }
+
+    const inviteEarlyBtn = e.target.closest("[data-invite-early]");
+    if (inviteEarlyBtn) {
+      const signupId = inviteEarlyBtn.dataset.inviteEarly;
+      inviteEarlyBtn.disabled = true;
+      try {
+        await apiJson(`/api/superadmin/early-access/${encodeURIComponent(signupId)}/invite`, {
+          method: "POST",
+        });
+        await loadOverviewAndAll();
+        setBanner(saBanner, "success", "<div>Early access invite email sent.</div>");
+      } catch (err) {
+        inviteEarlyBtn.disabled = false;
+        setBanner(saBanner, "error", `<div><strong>Could not send invite:</strong> ${esc(err.message)}</div>`);
+      }
+    }
+  });
+
   if (!session) {
-    if (wantsDemo) enterSuperAdminDemoMode();
     return;
   }
 

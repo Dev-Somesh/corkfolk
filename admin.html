@@ -63,6 +63,14 @@
     </div>
 
     <div id="adminWorkspace" hidden>
+      <div id="takedownNoticeBanner" class="alert-banner warning" hidden role="region" aria-label="Takedown notice">
+        <div>
+          <strong id="takedownNoticeTitle">Takedown notice:</strong>
+          <span id="takedownNoticeText"></span>
+        </div>
+        <button id="jumpToTakedownsBtn" type="button" class="btn-primary">Review takedowns</button>
+      </div>
+
       <section class="cf-panel" aria-labelledby="usageHeading">
         <h2 id="usageHeading">Board usage &amp; quota</h2>
         <div id="quotaMeters" class="cf-grid-4"></div>
@@ -73,6 +81,7 @@
         <button type="button" class="cf-tab" role="tab" id="tabInvites" aria-selected="false" aria-controls="panelInvites">Invite links</button>
         <button type="button" class="cf-tab" role="tab" id="tabMembers" aria-selected="false" aria-controls="panelMembers">Editors &amp; members</button>
         <button type="button" class="cf-tab" role="tab" id="tabSettings" aria-selected="false" aria-controls="panelSettings">Board settings</button>
+        <button type="button" class="cf-tab" role="tab" id="tabTakedowns" aria-selected="false" aria-controls="panelTakedowns">Takedowns <span id="adminTakedownCount" class="cf-tab-badge" hidden>0</span></button>
       </div>
 
       <section id="panelStories" class="cf-panel" role="tabpanel" aria-labelledby="tabStories">
@@ -197,6 +206,12 @@
             <button id="deleteBoardBtn" type="button" class="btn-danger" hidden>Delete board</button>
           </div>
         </div>
+      </section>
+
+      <section id="panelTakedowns" class="cf-panel" role="tabpanel" aria-labelledby="tabTakedowns" hidden>
+        <h2>Takedown requests</h2>
+        <p class="hint" style="margin-bottom: 14px;">Hide a story in one click, reply to the requester, or keep the story with a written reason (sent to the requester and visible to the Super Admin).</p>
+        <div id="takedownsList" class="cf-story-list"></div>
       </section>
     </div>
   </main>

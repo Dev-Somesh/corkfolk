@@ -13,6 +13,84 @@
   <link rel="stylesheet" href="/src/styles/tokens.css" />
   <link rel="stylesheet" href="/src/styles/forms.css" />
   <link rel="stylesheet" href="/src/styles/app.css" />
+  <style>
+    .td-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0 0 20px;
+      padding: 0;
+      list-style: none;
+    }
+    .td-step {
+      background: var(--paper-warm, #fff);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md, 10px);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .td-step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--teal-soft, rgba(42, 167, 176, 0.14));
+      color: var(--deep);
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .td-step strong {
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+    .td-step span {
+      font-size: 0.88rem;
+      color: var(--ink-soft, var(--ink-2));
+      line-height: 1.45;
+    }
+    .td-check-field {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 18px 0;
+    }
+    .td-check-field input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      min-height: 22px;
+      margin: 2px 0 0;
+      accent-color: var(--ocean);
+    }
+    .td-check-field label {
+      font-weight: 500;
+      line-height: 1.45;
+      cursor: pointer;
+    }
+    .td-contact-note {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 0.9rem;
+      color: var(--ink-soft, var(--ink-2));
+    }
+    .td-state-card {
+      text-align: left;
+    }
+    .td-state-card h2 {
+      margin-top: 0;
+      font-family: var(--font-serif, "Newsreader", serif);
+    }
+    @media (max-width: 720px) {
+      .td-steps {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 <body class="cf-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -23,54 +101,107 @@
     <div class="cf-page-head">
       <div>
         <span class="cf-eyebrow">Consent &amp; takedown</span>
-        <h1>Request an edit or removal</h1>
-        <p class="cf-lede">If your story, photo, or name appears on a Corkfolk board and you want it edited or taken down, send a request below. The board owner is notified right away.</p>
+        <h1>Ask for a story to come down</h1>
+        <p class="cf-lede">If your story, photo, or name appears on a Corkfolk board and you want it edited or removed, tell us below.</p>
       </div>
     </div>
 
+    <ol class="td-steps" aria-label="How takedown requests work">
+      <li class="td-step">
+        <span class="td-step-num" aria-hidden="true">1</span>
+        <strong>A person reviews it</strong>
+        <span>The board owner and our safety team both see your request.</span>
+      </li>
+      <li class="td-step">
+        <span class="td-step-num" aria-hidden="true">2</span>
+        <strong>We aim for 48 hours</strong>
+        <span>We aim to decide within 48 hours and email you the outcome.</span>
+      </li>
+      <li class="td-step">
+        <span class="td-step-num" aria-hidden="true">3</span>
+        <strong>It may be hidden right away</strong>
+        <span>We review it and may hide the story straight away while we look.</span>
+      </li>
+    </ol>
+
     <div id="takedownBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
 
-    <form id="takedownForm" class="cf-panel" novalidate>
+    <section id="takedownSentPanel" class="cf-panel td-state-card" hidden aria-labelledby="tdSentHeading">
+      <span class="cf-eyebrow">Request sent</span>
+      <h2 id="tdSentHeading">We got your request</h2>
+      <p>We sent a confirmation email to <strong id="tdSentEmail">your email</strong>. The board owner and our safety team have been notified, and we aim to decide within 48 hours.</p>
+      <div class="cf-actions-row">
+        <a id="tdSentBackLink" class="btn-primary" href="/board.html">Back to board</a>
+        <a class="btn-ghost" href="/index.html">Back home</a>
+      </div>
+    </section>
+
+    <section id="takedownRateLimitPanel" class="cf-panel td-state-card" hidden aria-labelledby="tdRateHeading">
+      <span class="cf-eyebrow">Please wait</span>
+      <h2 id="tdRateHeading">Too many requests</h2>
+      <p>You've done that a lot. Please try again shortly.</p>
+      <p>If this is urgent, you can write to <a id="tdRateSafetyEmail" href="mailto:corkfolk+safety@someshbhardwaj.dev">corkfolk+safety@someshbhardwaj.dev</a>.</p>
+      <div class="cf-actions-row">
+        <a id="tdRateBackLink" class="btn-ghost" href="/board.html">Back to board</a>
+      </div>
+    </section>
+
+    <form id="takedownForm" class="cf-panel" novalidate aria-labelledby="tdFormHeading">
+      <h2 id="tdFormHeading" style="margin-top: 0;">Request details</h2>
+
       <div class="field">
-        <label for="tdBoardSlug">Board slug <span aria-hidden="true">*</span></label>
-        <span id="tdBoardSlugHint" class="hint">The short name from the board URL (e.g. <code>harborview-voices</code>).</span>
-        <input type="text" id="tdBoardSlug" name="boardSlug" required aria-describedby="tdBoardSlugHint" data-error="tdBoardSlugError" placeholder="harborview-voices" />
-        <span id="tdBoardSlugError" class="error-msg">Please enter the board slug.</span>
+        <label for="tdStoryLink">Story link or board name <span aria-hidden="true">*</span></label>
+        <span id="tdStoryLinkHint" class="hint">Paste the link to the story or board, or type the board short name (for example <code>harborview-voices</code>).</span>
+        <input type="text" id="tdStoryLink" name="storyLink" required autocomplete="url" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="tdStoryLinkHint" data-error="tdStoryLinkError" placeholder="https://corkfolk.com/board.html?b=harborview-voices" />
+        <span id="tdStoryLinkError" class="error-msg">Please paste the story link or enter the board short name.</span>
       </div>
 
+      <input type="hidden" id="tdBoardSlug" name="boardSlug" value="" />
       <input type="hidden" id="tdStoryId" name="storyId" value="" />
 
       <div class="field">
-        <label for="tdRequestType">What would you like to request? <span aria-hidden="true">*</span></label>
+        <label for="tdRequestType">What would you like to happen? <span aria-hidden="true">*</span></label>
         <select id="tdRequestType" name="requestType" required>
-          <option value="removal">Remove story or photo</option>
-          <option value="edit">Edit wording, attribution, or photo</option>
+          <option value="removal">Remove the story or photo</option>
+          <option value="edit">Edit wording, name, or photo</option>
         </select>
       </div>
 
       <div class="field">
+        <label for="tdAbout">Who is this story about? <span aria-hidden="true">*</span></label>
+        <span id="tdAboutHint" class="hint">Name the person in the story or photo.</span>
+        <input type="text" id="tdAbout" name="aboutPerson" required maxlength="160" aria-describedby="tdAboutHint" data-error="tdAboutError" placeholder="Full name or how they appear in the story" />
+        <span id="tdAboutError" class="error-msg">Please tell us who the story is about.</span>
+      </div>
+
+      <div class="field">
+        <label for="tdReason">Reason <span aria-hidden="true">*</span></label>
+        <span id="tdReasonHint" class="hint">Tell us why you want this changed or taken down.</span>
+        <textarea id="tdReason" name="reason" rows="4" required minlength="5" maxlength="2000" aria-describedby="tdReasonHint" data-error="tdReasonError"></textarea>
+        <span id="tdReasonError" class="error-msg">Please write at least 5 characters explaining your request.</span>
+      </div>
+
+      <div class="field">
         <label for="tdEmail">Your email <span aria-hidden="true">*</span></label>
-        <span id="tdEmailHint" class="hint">We use this to send a confirmation and follow up if needed.</span>
-        <input type="email" id="tdEmail" name="requesterEmail" required autocomplete="email" aria-describedby="tdEmailHint" data-error="tdEmailError" placeholder="you@example.com" />
+        <span id="tdEmailHint" class="hint">We use this to send a confirmation and let you know the decision.</span>
+        <input type="email" id="tdEmail" name="requesterEmail" required autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="tdEmailHint" data-error="tdEmailError" placeholder="you@example.com" />
         <span id="tdEmailError" class="error-msg">Please enter a valid email address.</span>
       </div>
 
-      <div class="field">
-        <label for="tdName">Your name <span class="opt">(optional)</span></label>
-        <input type="text" id="tdName" name="requesterName" autocomplete="name" maxlength="120" />
+      <div class="td-check-field">
+        <input type="checkbox" id="tdConfirm" name="confirmed" required data-error="tdConfirmError" />
+        <label for="tdConfirm">I confirm this request is about me, or I have permission from the person in the story to ask for it to come down.</label>
       </div>
-
-      <div class="field">
-        <label for="tdReason">Details <span aria-hidden="true">*</span></label>
-        <span id="tdReasonHint" class="hint">Tell us which story or photo this is about and what should change.</span>
-        <textarea id="tdReason" name="reason" rows="4" required minlength="5" maxlength="2000" aria-describedby="tdReasonHint" data-error="tdReasonError"></textarea>
-        <span id="tdReasonError" class="error-msg">Please enter at least 5 characters describing your request.</span>
-      </div>
+      <span id="tdConfirmError" class="error-msg" style="margin-top: -10px; margin-bottom: 12px;">Please confirm before sending your request.</span>
 
       <div class="cf-actions-row">
-        <button id="tdSubmitBtn" type="submit" class="btn-primary">Submit request</button>
-        <a class="btn-ghost" href="/board.html">Back to board</a>
+        <button id="tdSubmitBtn" type="submit" class="btn-primary">Send request</button>
+        <a id="tdCancelLink" class="btn-ghost" href="/board.html">Back to board</a>
       </div>
+
+      <p class="td-contact-note">
+        Safety contact: <a id="tdSafetyEmail" href="mailto:corkfolk+safety@someshbhardwaj.dev">corkfolk+safety@someshbhardwaj.dev</a>
+      </p>
     </form>
   </main>
 

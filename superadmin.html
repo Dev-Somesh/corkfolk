@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Platform control panel : Corkfolk</title>
+  <title>Super Admin : Corkfolk</title>
   <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,6 +13,97 @@
   <link rel="stylesheet" href="/src/styles/tokens.css" />
   <link rel="stylesheet" href="/src/styles/forms.css" />
   <link rel="stylesheet" href="/src/styles/app.css" />
+  <style>
+    .sa-shell {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .sa-sidebar {
+      position: sticky;
+      top: 16px;
+      background: var(--paper-warm, #fff);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md, 10px);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sa-nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+    }
+    .sa-nav-btn:hover {
+      background: var(--cork-soft, rgba(234, 225, 209, 0.45));
+    }
+    .sa-nav-btn[aria-selected="true"] {
+      background: var(--deep);
+      color: #fff;
+    }
+    .sa-nav-btn[aria-selected="true"] .cf-tab-badge {
+      background: #fff;
+      color: var(--deep);
+    }
+    .sa-content {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .sa-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 12px 0 16px;
+    }
+    .sa-detail-item {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .sa-detail-label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--ink-soft, var(--ink-2));
+      margin-bottom: 4px;
+    }
+    @media (max-width: 860px) {
+      .sa-shell {
+        grid-template-columns: 1fr;
+      }
+      .sa-sidebar {
+        position: static;
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 8px;
+        gap: 6px;
+      }
+      .sa-nav-btn {
+        width: auto;
+        flex: 0 0 auto;
+        white-space: nowrap;
+      }
+      .sa-detail-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 <body class="cf-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -24,7 +115,7 @@
       <div>
         <span class="cf-eyebrow">Platform administration</span>
         <h1>Corkfolk Super Admin</h1>
-        <p class="cf-lede">Monitor platform capacity, 80% threshold alerts, accounts, boards, emergency takedowns, and the immutable audit log.</p>
+        <p class="cf-lede">Monitor platform capacity, takedowns, people, workspaces, early access sign-ups, and the append-only audit log.</p>
       </div>
       <div class="cf-head-actions">
         <button id="refreshAllBtn" type="button" class="btn-ghost" hidden>Refresh data</button>
@@ -33,7 +124,7 @@
 
     <div id="authPrompt" class="alert-banner info" hidden role="region" aria-label="Sign in required">
       <div>
-        <strong>Sign in required:</strong> Authenticate with a platform Super Admin account to access this control panel.
+        <strong>Sign in required:</strong> Sign in with a platform Super Admin account to access this page.
         <div class="cf-actions-row">
           <a class="btn-primary" href="/login.html?next=/superadmin.html">Sign in</a>
           <a class="btn-ghost" href="/index.html">Back home</a>
@@ -42,118 +133,190 @@
     </div>
 
     <section id="forbiddenPanel" class="cf-panel" hidden aria-labelledby="forbiddenHeading">
-      <h2 id="forbiddenHeading">403 Forbidden : Super Admin access required</h2>
-      <p class="cf-lede">Your signed-in account is not on the platform Super Admin allowlist.</p>
+      <span class="cf-eyebrow">403 Forbidden</span>
+      <h2 id="forbiddenHeading">You do not have Super Admin access</h2>
+      <p class="cf-lede">This page is only for Corkfolk platform administrators. Your signed-in account is not on the Super Admin list.</p>
       <div class="cf-actions-row">
-        <a class="btn-ghost" href="/create.html">Go to board creator</a>
+        <a class="btn-primary" href="/workspace.html">Go to workspace</a>
         <a class="btn-ghost" href="/board.html">Explore demo board</a>
       </div>
     </section>
 
     <div id="saBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
 
-    <div id="saWorkspace" hidden>
-      <section class="cf-panel" aria-labelledby="capacityHeading">
-        <h2 id="capacityHeading">Platform capacity &amp; totals</h2>
-        <div id="saTotalsRow" class="cf-actions-row" style="margin-top: 0; margin-bottom: 14px;"></div>
-        <div id="capacityGauges" class="cf-grid-3"></div>
-      </section>
+    <div id="saWorkspace" class="sa-shell" hidden>
+      <nav class="sa-sidebar" role="tablist" aria-label="Super Admin sections">
+        <button type="button" class="sa-nav-btn" role="tab" id="tabOverview" aria-selected="true" aria-controls="panelOverview">Overview</button>
+        <button type="button" class="sa-nav-btn" role="tab" id="tabTakedown" aria-selected="false" aria-controls="panelTakedown">
+          <span>Takedowns</span>
+          <span id="saTakedownCount" class="cf-tab-badge" hidden>0</span>
+        </button>
+        <button type="button" class="sa-nav-btn" role="tab" id="tabUsers" aria-selected="false" aria-controls="panelUsers">People</button>
+        <button type="button" class="sa-nav-btn" role="tab" id="tabBoards" aria-selected="false" aria-controls="panelBoards">Workspaces</button>
+        <button type="button" class="sa-nav-btn" role="tab" id="tabEarlyAccess" aria-selected="false" aria-controls="panelEarlyAccess">Early access</button>
+        <button type="button" class="sa-nav-btn" role="tab" id="tabAudit" aria-selected="false" aria-controls="panelAudit">Audit log</button>
+      </nav>
 
-      <section class="cf-panel" aria-labelledby="alertsHeading">
-        <h2 id="alertsHeading">80% threshold &amp; capacity alerts</h2>
-        <div id="alertsFeed"></div>
-      </section>
+      <div class="sa-content">
+        <section id="panelOverview" role="tabpanel" aria-labelledby="tabOverview">
+          <div id="saTakedownAlert" class="alert-banner warning" hidden role="region" aria-label="Takedowns waiting" style="margin-bottom: 16px;">
+            <div>
+              <strong>Takedowns waiting:</strong>
+              <span id="saTakedownAlertText"></span>
+            </div>
+            <button id="saJumpTakedownsBtn" type="button" class="btn-primary">Review takedowns</button>
+          </div>
 
-      <div class="cf-tabs" role="tablist" aria-label="Super Admin directories">
-        <button type="button" class="cf-tab" role="tab" id="tabUsers" aria-selected="true" aria-controls="panelUsers">Users &amp; companies</button>
-        <button type="button" class="cf-tab" role="tab" id="tabBoards" aria-selected="false" aria-controls="panelBoards">Boards directory</button>
-        <button type="button" class="cf-tab" role="tab" id="tabTakedown" aria-selected="false" aria-controls="panelTakedown">Emergency takedown</button>
-        <button type="button" class="cf-tab" role="tab" id="tabAudit" aria-selected="false" aria-controls="panelAudit">Platform audit log</button>
+          <section class="cf-panel" aria-labelledby="capacityHeading" style="margin-bottom: 16px;">
+            <h2 id="capacityHeading">Usage &amp; capacity</h2>
+            <div id="saTotalsRow" class="cf-actions-row" style="margin-top: 0; margin-bottom: 14px;"></div>
+            <div id="capacityGauges" class="cf-grid-3"></div>
+          </section>
+
+          <section class="cf-panel" aria-labelledby="alertsHeading" style="margin-bottom: 16px;">
+            <h2 id="alertsHeading">Threshold alerts</h2>
+            <div id="alertsFeed"></div>
+          </section>
+
+          <section class="cf-panel" aria-labelledby="overviewWorkspacesHeading">
+            <h2 id="overviewWorkspacesHeading">Workspaces &amp; boards</h2>
+            <search>
+              <form id="overviewBoardsSearchForm" class="cf-toolbar" style="margin-bottom: 12px;">
+                <div class="field">
+                  <label for="overviewBoardsSearch">Search workspaces</label>
+                  <input type="search" id="overviewBoardsSearch" placeholder="Search by title, slug, or owner..." />
+                </div>
+                <button type="submit" class="btn-primary">Search</button>
+              </form>
+            </search>
+            <div id="overviewBoardsWrap"></div>
+          </section>
+        </section>
+
+        <section id="panelTakedown" class="cf-panel" role="tabpanel" aria-labelledby="tabTakedown" hidden>
+          <h2>Takedowns queue</h2>
+          <p class="hint" style="margin-bottom: 14px;">Open takedown requests and owner-kept decisions awaiting Super Admin review. We aim to decide within 48 hours.</p>
+          <div id="takedownsQueueWrap" class="cf-story-list" style="margin-bottom: 24px;"></div>
+
+          <hr style="border: 0; border-top: 1px solid var(--line); margin: 24px 0;" />
+
+          <h3>Emergency story takedown</h3>
+          <p class="hint" style="margin-bottom: 14px;">Immediately hard-deletes a story and its consent record, purges S3 media objects, decrements board counters, and logs the reason to the immutable platform audit log.</p>
+          <form id="takedownForm" novalidate>
+            <div class="cf-grid-2">
+              <div class="field">
+                <label for="takedownStoryId">Story UUID</label>
+                <input type="text" id="takedownStoryId" required placeholder="00000000-0000-0000-0000-000000000000" />
+              </div>
+              <div class="field">
+                <label for="takedownReason">Takedown reason (logged in audit trail)</label>
+                <input type="text" id="takedownReason" required minlength="4" maxlength="300" placeholder="e.g. DMCA or privacy takedown request" />
+              </div>
+            </div>
+            <div class="cf-actions-row">
+              <button type="submit" class="btn-danger">Execute emergency takedown</button>
+            </div>
+          </form>
+        </section>
+
+        <section id="panelUsers" class="cf-panel" role="tabpanel" aria-labelledby="tabUsers" hidden>
+          <h2>People</h2>
+          <search>
+            <form id="usersFilterForm" class="cf-toolbar">
+              <div class="field">
+                <label for="usersSearch">Search email, name, or workspace</label>
+                <input type="search" id="usersSearch" placeholder="Search people..." />
+              </div>
+              <div class="field">
+                <label for="usersStatusFilter">Status</label>
+                <select id="usersStatusFilter">
+                  <option value="">All statuses</option>
+                  <option value="active">Active</option>
+                  <option value="suspended">Suspended</option>
+                  <option value="banned">Banned</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="usersPlanFilter">Plan tier</label>
+                <select id="usersPlanFilter">
+                  <option value="">All plans</option>
+                  <option value="free">Free</option>
+                  <option value="pro">Pro</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </div>
+              <button type="submit" class="btn-primary">Filter</button>
+            </form>
+          </search>
+          <div id="usersTableWrap"></div>
+        </section>
+
+        <section id="panelBoards" class="cf-panel" role="tabpanel" aria-labelledby="tabBoards" hidden>
+          <h2>Workspaces &amp; boards</h2>
+          <search>
+            <form id="boardsFilterForm" class="cf-toolbar">
+              <div class="field">
+                <label for="boardsSearch">Search slug, title, or owner</label>
+                <input type="search" id="boardsSearch" placeholder="Search workspaces..." />
+              </div>
+              <div class="field">
+                <label for="boardsStatusFilter">Status</label>
+                <select id="boardsStatusFilter">
+                  <option value="">All statuses</option>
+                  <option value="active">Active</option>
+                  <option value="suspended">Suspended</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="boardsVisFilter">Visibility</label>
+                <select id="boardsVisFilter">
+                  <option value="">All visibilities</option>
+                  <option value="public">Public</option>
+                  <option value="unlisted">Unlisted</option>
+                  <option value="private">Private</option>
+                </select>
+              </div>
+              <button type="submit" class="btn-primary">Filter</button>
+            </form>
+          </search>
+          <div id="boardsTableWrap"></div>
+          <div id="workspaceDetailPanel" hidden style="margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line);"></div>
+        </section>
+
+        <section id="panelEarlyAccess" class="cf-panel" role="tabpanel" aria-labelledby="tabEarlyAccess" hidden>
+          <h2>Early access sign-ups</h2>
+          <p class="hint" style="margin-bottom: 14px;">Invite people on the early access list to create their account and sign in to Corkfolk.</p>
+          <div id="earlyAccessFilters" class="cf-head-actions" role="group" aria-label="Filter early access by status" style="margin-bottom: 14px;">
+            <button type="button" class="chip active" data-ea-filter="all">All (0)</button>
+            <button type="button" class="chip" data-ea-filter="waiting">Waiting (0)</button>
+            <button type="button" class="chip" data-ea-filter="invited">Invited (0)</button>
+            <button type="button" class="chip" data-ea-filter="joined">Joined (0)</button>
+            <button type="button" class="chip" data-ea-filter="active">Active (0)</button>
+          </div>
+          <div id="earlyAccessTableWrap"></div>
+        </section>
+
+        <section id="panelAudit" class="cf-panel" role="tabpanel" aria-labelledby="tabAudit" hidden>
+          <h2>Audit log</h2>
+          <p class="hint" style="margin-bottom: 12px;">Append-only record of Super Admin actions across the platform.</p>
+          <search>
+            <form id="auditFilterForm" class="cf-toolbar" style="margin-bottom: 12px;">
+              <div class="field">
+                <label for="auditSearch">Search actor, target, or details</label>
+                <input type="search" id="auditSearch" placeholder="Search audit log..." />
+              </div>
+              <div class="field">
+                <label for="auditActionFilter">Action</label>
+                <select id="auditActionFilter">
+                  <option value="">All actions</option>
+                </select>
+              </div>
+              <button type="submit" class="btn-primary">Filter</button>
+            </form>
+          </search>
+          <div id="auditTableWrap"></div>
+        </section>
       </div>
-
-      <section id="panelUsers" class="cf-panel" role="tabpanel" aria-labelledby="tabUsers">
-        <h2>Users &amp; companies directory</h2>
-        <form id="usersFilterForm" class="cf-toolbar">
-          <div class="field">
-            <label for="usersSearch">Search email, name, or company</label>
-            <input type="search" id="usersSearch" placeholder="Search users..." />
-          </div>
-          <div class="field">
-            <label for="usersStatusFilter">Status</label>
-            <select id="usersStatusFilter">
-              <option value="">All statuses</option>
-              <option value="active">Active</option>
-              <option value="suspended">Suspended</option>
-              <option value="banned">Banned</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="usersPlanFilter">Plan tier</label>
-            <select id="usersPlanFilter">
-              <option value="">All plans</option>
-              <option value="free">Free</option>
-              <option value="pro">Pro</option>
-              <option value="custom">Custom</option>
-            </select>
-          </div>
-          <button type="submit" class="btn-primary">Filter</button>
-        </form>
-        <div id="usersTableWrap"></div>
-      </section>
-
-      <section id="panelBoards" class="cf-panel" role="tabpanel" aria-labelledby="tabBoards" hidden>
-        <h2>Boards directory</h2>
-        <form id="boardsFilterForm" class="cf-toolbar">
-          <div class="field">
-            <label for="boardsSearch">Search slug, title, or owner</label>
-            <input type="search" id="boardsSearch" placeholder="Search boards..." />
-          </div>
-          <div class="field">
-            <label for="boardsStatusFilter">Status</label>
-            <select id="boardsStatusFilter">
-              <option value="">All statuses</option>
-              <option value="active">Active</option>
-              <option value="suspended">Suspended</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="boardsVisFilter">Visibility</label>
-            <select id="boardsVisFilter">
-              <option value="">All visibilities</option>
-              <option value="public">Public</option>
-              <option value="unlisted">Unlisted</option>
-              <option value="private">Private</option>
-            </select>
-          </div>
-          <button type="submit" class="btn-primary">Filter</button>
-        </form>
-        <div id="boardsTableWrap"></div>
-      </section>
-
-      <section id="panelTakedown" class="cf-panel" role="tabpanel" aria-labelledby="tabTakedown" hidden>
-        <h2>Emergency story takedown</h2>
-        <p class="hint" style="margin-bottom: 14px;">Immediately hard-deletes a story and its consent record, purges S3 media objects, decrements board counters, and logs the reason to the immutable platform audit log.</p>
-        <form id="takedownForm" novalidate>
-          <div class="cf-grid-2">
-            <div class="field">
-              <label for="takedownStoryId">Story UUID</label>
-              <input type="text" id="takedownStoryId" required placeholder="00000000-0000-0000-0000-000000000000" />
-            </div>
-            <div class="field">
-              <label for="takedownReason">Takedown reason (logged in audit trail)</label>
-              <input type="text" id="takedownReason" required minlength="4" maxlength="300" placeholder="e.g. DMCA or privacy takedown request" />
-            </div>
-          </div>
-          <div class="cf-actions-row">
-            <button type="submit" class="btn-danger">Execute emergency takedown</button>
-          </div>
-        </form>
-      </section>
-
-      <section id="panelAudit" class="cf-panel" role="tabpanel" aria-labelledby="tabAudit" hidden>
-        <h2>Immutable platform_audit_log</h2>
-        <div id="auditTableWrap"></div>
-      </section>
     </div>
   </main>
 
