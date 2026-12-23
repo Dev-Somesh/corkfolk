@@ -1,0 +1,97 @@
+/**
+ * Corkfolk Sign-in page styles (B1-auth).
+ * Uses tokens from tokens.css. Zero em dashes.
+ */
+
+.cf-otp-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 16px;
+}
+
+.cf-otp-fieldset legend {
+  font-family: Inter, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.cf-otp-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cf-otp-digit {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 4px;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1.375rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.cf-otp-digit:focus {
+  outline: none;
+  border-color: var(--ocean);
+  box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.15);
+}
+
+.cf-otp-digit[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.cf-otp-digit[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px rgba(217, 56, 56, 0.15);
+}
+
+.cf-resend-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.cf-cooldown-text {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cf-code-target {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.cf-terms-links {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+@media (max-width: 420px) {
+  .cf-otp-grid {
+    gap: 6px;
+  }
+
+  .cf-otp-digit {
+    min-height: 48px;
+    font-size: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-otp-digit {
+    transition: none;
+  }
+}

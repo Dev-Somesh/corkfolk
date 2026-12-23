@@ -1,6 +1,6 @@
 # B1: Sign in with an emailed code
 
-**Status:** In progress
+**Status:** In review
 **Depends on:** B0
 
 ## Why it's needed on day 1
@@ -19,12 +19,12 @@ Build desktop and phone from the same page with responsive CSS. Look up each scr
 
 ## Tasks
 
-- [ ] Restyle `login.html` to the two-step design: email step, then six separate code boxes (paste fills all six, `autocomplete=one-time-code`).
-- [ ] Map Neon Auth errors to the designed states: wrong code, expired code, too many tries. Wording from DESIGN-DECISIONS: no fixed minutes or attempt counts.
-- [ ] Resend with a live cooldown based on the server response.
-- [ ] First sign-in: if the person hasn't accepted the current Terms version, show the Accept Terms step before anything else and record it.
-- [ ] After sign-in, send the person to `?next=` (already sanitised) or to their workspace home.
-- [ ] Keep Google sign-in hidden unless `VITE_AUTH_GOOGLE=true`.
+- [x] Restyle `login.html` to the two-step design: email step, then six separate code boxes (paste fills all six, `autocomplete=one-time-code`).
+- [x] Map Neon Auth errors to the designed states: wrong code, expired code, too many tries. Wording from DESIGN-DECISIONS: no fixed minutes or attempt counts.
+- [x] Resend with a live cooldown based on the server response.
+- [x] First sign-in: if the person hasn't accepted the current Terms version, show the Accept Terms step before anything else and record it.
+- [x] After sign-in, send the person to `?next=` (already sanitised) or to their workspace home.
+- [x] Keep Google sign-in hidden unless `VITE_AUTH_GOOGLE=true`.
 - [ ] Owner task, not code: paste the designed sign-in email into Neon Auth's email template if Neon allows custom templates; otherwise note what Neon sends.
 
 ## Done when
@@ -45,4 +45,4 @@ Anything marked `[After beta]` or `[Later]` in Pen, even if it's on the same pag
 
 ## Log
 
-(add a dated line each session)
+- 2026-12-23: Implemented 6-box OTP entry (paste + `autocomplete=one-time-code`), Neon Auth error mapping (`WRONG_CODE`, `CODE_EXPIRED`, `TOO_MANY_ATTEMPTS`), live resend cooldown from `Retry-After`/body, post-sign-in Terms acceptance gate via `/api/me/accept-terms`, and `?next=` / workspace home routing. Added unit tests in `tests/lib-frontend.test.ts`. Owner task (Neon Auth email template in Neon console) remains open.

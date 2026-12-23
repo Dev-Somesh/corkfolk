@@ -112,13 +112,119 @@ async function postAuth(path, body) {
   }
 }
 
+/**
+ * Parse a Retry-After header (seconds or HTTP date) or JSON body cooldown field into whole seconds.
+ * Returns 0 when no valid positive wait is present.
+ */
+export function parseRetryAfterSeconds(headers, data) {
+  const bodyVal =
+    data?.retryAfter ??
+    data?.retry_after ??
+    data?.cooldownSeconds ??
+    data?.waitSeconds;
+  if (bodyVal !== undefined && bodyVal !== null && bodyVal !== "") {
+    const n = Number(bodyVal);
+    if (Number.isFinite(n) && n > 0) return Math.ceil(n);
+  }
+
+  const rawHeader =
+    typeof headers?.get === "function"
+      ? headers.get("retry-after") || headers.get("Retry-After")
+      : headers?.["retry-after"] || headers?.["Retry-After"];
+  if (!rawHeader) return 0;
+
+  const trimmed = String(rawHeader).trim();
+  if (/^\d+$/.test(trimmed)) {
+    const secs = Number.parseInt(trimmed, 10);
+    return secs > 0 ? secs : 0;
+  }
+
+  const parsedMs = Date.parse(trimmed);
+  if (Number.isFinite(parsedMs)) {
+    const diff = Math.ceil((parsedMs - Date.now()) / 1000);
+    return diff > 0 ? diff : 0;
+  }
+  return 0;
+}
+
+/**
+ * Map Neon Auth (Better Auth) HTTP status and payload into Corkfolk's designed auth states.
+ * Copy follows DESIGN-DECISIONS.md: no fixed minutes or attempt counts.
+ */
+export function mapNeonAuthError(status, data, headers) {
+  const code = String(data?.code || data?.error || "").toUpperCase();
+  const rawMsg = String(data?.message || data?.error_description || "").toLowerCase();
+  const retryAfterSeconds = parseRetryAfterSeconds(headers, data);
+
+  if (
+    status === 429 ||
+    code.includes("TOO_MANY") ||
+    code.includes("RATE_LIMIT") ||
+    rawMsg.includes("too many") ||
+    rawMsg.includes("rate limit") ||
+    rawMsg.includes("locked")
+  ) {
+    return {
+      errorCode: "TOO_MANY_ATTEMPTS",
+      retryAfterSeconds,
+      error: "Too many tries. Please wait a few minutes before trying again.",
+    };
+  }
+
+  if (
+    code.includes("EXPIRED") ||
+    rawMsg.includes("expired")
+  ) {
+    return {
+      errorCode: "CODE_EXPIRED",
+      retryAfterSeconds,
+      error: "This code has expired. Request a new one to continue.",
+    };
+  }
+
+  if (
+    code === "INVALID_OTP" ||
+    code === "INVALID_CODE" ||
+    code.includes("INVALID_OTP") ||
+    rawMsg.includes("invalid otp") ||
+    rawMsg.includes("invalid code") ||
+    rawMsg.includes("incorrect") ||
+    rawMsg.includes("wrong") ||
+    status === 400 ||
+    status === 401
+  ) {
+    return {
+      errorCode: "WRONG_CODE",
+      retryAfterSeconds,
+      error: "That code does not match. Check the 6 digits in your email and try again.",
+    };
+  }
+
+  return {
+    errorCode: "UNKNOWN",
+    retryAfterSeconds,
+    error: data?.message || "Could not sign in. Please try again.",
+  };
+}
+
 /** Email a one-time 6-digit sign-in code. Codes, unlike links, survive mail link scanners. */
 export async function sendSignInCode(email) {
   const trimmed = String(email || "").trim();
-  if (!trimmed) return { configured: isConfigured(), ok: false, error: "Email address is required." };
+  if (!trimmed) return { configured: isConfigured(), ok: false, errorCode: "INVALID_EMAIL", error: "Email address is required." };
   const r = await postAuth("/email-otp/send-verification-otp", { email: trimmed, type: "sign-in" });
-  if (!r.ok && !r.error) r.error = r.data?.message || "Unable to send a sign-in code.";
-  return r;
+  const retryAfterSeconds = parseRetryAfterSeconds(r.res?.headers, r.data);
+  if (!r.ok) {
+    if (!r.configured || r.error) {
+      return { ...r, retryAfterSeconds, errorCode: "NETWORK" };
+    }
+    const mapped = mapNeonAuthError(r.status, r.data, r.res?.headers);
+    const error =
+      mapped.errorCode === "TOO_MANY_ATTEMPTS"
+        ? mapped.error
+        : r.data?.message || "Unable to send a sign-in code.";
+    return { ...r, errorCode: mapped.errorCode, retryAfterSeconds: mapped.retryAfterSeconds, error };
+  }
+  return { ...r, retryAfterSeconds };
 }
 
 /** Exchange the emailed code for a session, and store the JWT for API calls. */
@@ -128,7 +234,11 @@ export async function verifySignInCode(email, code) {
     otp: String(code || "").replace(/\s+/g, ""),
   });
   if (!r.ok) {
-    return { ...r, error: r.error || (r.data?.code === "INVALID_OTP" ? "That code is not right or has expired." : r.data?.message || "Could not sign in.") };
+    if (!r.configured || r.error) {
+      return { ...r, errorCode: "NETWORK", retryAfterSeconds: 0 };
+    }
+    const mapped = mapNeonAuthError(r.status, r.data, r.res?.headers);
+    return { ...r, ...mapped };
   }
   const jwt = r.res?.headers?.get?.("set-auth-jwt") || "";
   if (jwt && r.data?.user) {
@@ -138,7 +248,48 @@ export async function verifySignInCode(email, code) {
   }
   const session = await refreshSession();
   if (session) return { configured: true, ok: true, session };
-  return { configured: true, ok: false, error: "Signed in, but this browser blocked the session. Please try again or use another browser." };
+  return { configured: true, ok: false, errorCode: "SESSION_BLOCKED", error: "Signed in, but this browser blocked the session. Please try again or use another browser." };
+}
+
+/** Load /api/me for the current session (returns null on error/401). */
+export async function fetchMe(accessToken) {
+  const token = accessToken || getAccessToken();
+  if (!token || typeof fetch !== "function") return null;
+  try {
+    const res = await fetch("/api/me", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    return await res.json().catch(() => null);
+  } catch {
+    return null;
+  }
+}
+
+/** Record acceptance of the current Terms of Use and Privacy Policy versions. */
+export async function acceptTerms(accessToken, termsVersion, privacyVersion) {
+  const token = accessToken || getAccessToken();
+  if (!token || typeof fetch !== "function") {
+    return { ok: false, error: "Not signed in." };
+  }
+  try {
+    const res = await fetch("/api/me/accept-terms", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ termsVersion, privacyVersion }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, status: res.status, error: data.message || data.error || "Could not record Terms acceptance." };
+    }
+    return { ok: true, data };
+  } catch (err) {
+    return { ok: false, error: err?.message || "Network error." };
+  }
 }
 
 /** Build Better Auth social sign-in URL (Google), or return null if unconfigured. */
