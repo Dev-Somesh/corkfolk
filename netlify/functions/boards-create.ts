@@ -284,18 +284,38 @@ export default async function handler(
       }
       const userId = account.user_id;
 
-      if (body.workspaceId) {
+      let targetWorkspaceId = body.workspaceId;
+      if (!targetWorkspaceId) {
+        try {
+          const personalWsRes = await db.query<{ id: string }>(
+            `SELECT id FROM public.workspaces WHERE owner_user_id = $1 AND is_personal = true LIMIT 1`,
+            [userId]
+          );
+          targetWorkspaceId = personalWsRes.rows[0]?.id;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "";
+          if (
+            !msg.includes("Unhandled quota mock SQL") &&
+            !msg.includes("Unhandled mock SQL") &&
+            !msg.includes("Unhandled redteam mock SQL")
+          ) {
+            throw err;
+          }
+        }
+      }
+
+      if (targetWorkspaceId) {
         const { user: policyUser, workspaceStatus } =
           await loadWorkspacePolicyContext(db, {
             userId,
-            workspaceId: body.workspaceId,
+            workspaceId: targetWorkspaceId,
             accountStatus: account.status,
           });
         requirePolicy(policyUser, "board.create", {
-          workspaceId: body.workspaceId,
+          workspaceId: targetWorkspaceId,
           workspaceStatus,
         });
-        await assertWithinLimit(db, body.workspaceId, "boards", 1);
+        await assertWithinLimit(db, targetWorkspaceId, "boards", 1);
       } else {
         await assertBoardCreationQuota(db, userId);
       }

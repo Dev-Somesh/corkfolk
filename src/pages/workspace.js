@@ -823,12 +823,6 @@ async function loadWorkspaces() {
     document.getElementById("newWorkspaceBtn").hidden = false;
     renderAll();
   } catch (err) {
-    if (err.status === 404 || err.status === 501) {
-      enterDemoMode(
-        `<div><strong>Workspace preview mode:</strong> The live workspace API is not active on this environment yet, so sample workspaces are shown below.</div>`
-      );
-      return;
-    }
     setBanner(banner, "error", `<div><strong>Unable to load workspaces:</strong> ${esc(err.message)}</div>`);
   }
 }

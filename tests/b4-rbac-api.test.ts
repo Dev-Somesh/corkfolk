@@ -14,6 +14,7 @@ import {
 } from "../netlify/functions/_lib/turnstile";
 import boardsCreateHandler from "../netlify/functions/boards-create";
 import boardsGetHandler from "../netlify/functions/boards-get";
+import storiesSubmitHandler from "../netlify/functions/stories-submit";
 import workspaceInvitesHandler from "../netlify/functions/workspace-invites";
 import workspacesHandler from "../netlify/functions/workspaces";
 
@@ -95,6 +96,10 @@ function createMockDb() {
         const ws = state.workspaces.find((w) => w.id === params[0]);
         return { rows: ws ? [{ status: ws.status }] : [], rowCount: ws ? 1 : 0 } as any;
       }
+      if (/SELECT id FROM public\.workspaces WHERE owner_user_id = \$1 AND is_personal = true/i.test(q)) {
+        const ws = state.workspaces.find((w) => w.owner_user_id === params[0] && w.is_personal);
+        return { rows: ws ? [{ id: ws.id }] : [], rowCount: ws ? 1 : 0 } as any;
+      }
       if (/SELECT wm\.role, w\.status AS workspace_status/i.test(q)) {
         const ws = state.workspaces.find((w) => w.id === params[0]);
         const mem = state.workspace_members.find((m) => m.workspace_id === params[0] && m.user_id === params[1]);
@@ -110,6 +115,16 @@ function createMockDb() {
       if (/SELECT role FROM public\.workspace_members WHERE workspace_id = \$1.*AND user_id = \$2/i.test(q)) {
         const mem = state.workspace_members.find((m) => m.workspace_id === params[0] && m.user_id === params[1]);
         return { rows: mem ? [{ role: mem.role }] : [], rowCount: mem ? 1 : 0 } as any;
+      }
+      if (/FROM public\.boards b JOIN public\.accounts a/i.test(q)) {
+        const b = state.boards.find((x) => x.slug === params[0]);
+        if (!b) return { rows: [], rowCount: 0 } as any;
+        return { rows: [{ ...b, owner_status: "active" }], rowCount: 1 } as any;
+      }
+      if (/SELECT b\.id, b\.slug, b\.status, b\.created_by, a\.status AS owner_status FROM public\.boards b/i.test(q)) {
+        const b = state.boards.find((x) => x.slug === params[0]);
+        if (!b) return { rows: [], rowCount: 0 } as any;
+        return { rows: [{ id: b.id, slug: b.slug, status: b.status, created_by: b.created_by, owner_status: "active" }], rowCount: 1 } as any;
       }
       if (/FROM public\.boards b LEFT JOIN public\.board_members bm/i.test(q)) {
         const b = state.boards.find((x) => x.slug === params[0]);
@@ -134,9 +149,9 @@ function createMockDb() {
         );
         return { rows: [], rowCount: before - state.workspace_members.length } as any;
       }
-      if (/SELECT id, (?:slug, )?workspace_id FROM public\.boards WHERE slug = \$1/i.test(q)) {
+      if (/SELECT id, (?:slug, )?(?:status, )?workspace_id FROM public\.boards WHERE slug = \$1/i.test(q)) {
         const b = state.boards.find((x) => x.slug === params[0]);
-        return { rows: b ? [{ id: b.id, slug: b.slug, workspace_id: b.workspace_id }] : [], rowCount: b ? 1 : 0 } as any;
+        return { rows: b ? [{ id: b.id, slug: b.slug, status: b.status, workspace_id: b.workspace_id }] : [], rowCount: b ? 1 : 0 } as any;
       }
       if (/SELECT role FROM public\.board_members WHERE board_id = \$1 AND user_id = \$2/i.test(q)) {
         const bm = state.board_members.find((m) => m.board_id === params[0] && m.user_id === params[1]);
@@ -272,10 +287,27 @@ describe("B4 API RBAC & lifecycle rules", () => {
     expect(archiveRes.status).toBe(200);
     expect(mock.state.boards[0].status).toBe("archived");
 
+    const ownerDeleteNoConfirm = await boardsGetHandler(
+      new Request("https://corkfolk.test/api/boards/harbor-stories", {
+        method: "DELETE",
+        headers: {
+          Authorization: "Bearer tok-owner",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ confirmSlug: "wrong-slug" }),
+      }),
+      ctx
+    );
+    expect(ownerDeleteNoConfirm.status).toBe(400);
+
     const adminDeleteRes = await boardsGetHandler(
       new Request("https://corkfolk.test/api/boards/harbor-stories", {
         method: "DELETE",
-        headers: { Authorization: "Bearer tok-admin" },
+        headers: {
+          Authorization: "Bearer tok-admin",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ confirmSlug: "harbor-stories" }),
       }),
       ctx
     );
@@ -285,7 +317,11 @@ describe("B4 API RBAC & lifecycle rules", () => {
     const ownerDeleteRes = await boardsGetHandler(
       new Request("https://corkfolk.test/api/boards/harbor-stories", {
         method: "DELETE",
-        headers: { Authorization: "Bearer tok-owner" },
+        headers: {
+          Authorization: "Bearer tok-owner",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ confirmSlug: "harbor-stories" }),
       }),
       ctx
     );
@@ -293,7 +329,118 @@ describe("B4 API RBAC & lifecycle rules", () => {
     expect(mock.state.boards.length).toBe(0);
   });
 
-  it("Removing a member with storyAction=archive archives their stories", async () => {
+  it("Admin cannot lift a board suspension (403)", async () => {
+    mock.state.boards[0].status = "suspended";
+    const res = await boardsGetHandler(
+      new Request("https://corkfolk.test/api/boards/harbor-stories", {
+        method: "PATCH",
+        headers: {
+          Authorization: "Bearer tok-admin",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ status: "active" }),
+      }),
+      ctx
+    );
+    expect(res.status).toBe(403);
+    expect(mock.state.boards[0].status).toBe("suspended");
+  });
+
+  it("Archived board is 404 to public, visible to members, and refuses submissions", async () => {
+    mock.state.boards[0].status = "archived";
+
+    const publicRes = await boardsGetHandler(
+      new Request("https://corkfolk.test/api/boards/harbor-stories"),
+      ctx
+    );
+    expect(publicRes.status).toBe(404);
+
+    const memberRes = await boardsGetHandler(
+      new Request("https://corkfolk.test/api/boards/harbor-stories", {
+        headers: { Authorization: "Bearer tok-viewer" },
+      }),
+      ctx
+    );
+    expect(memberRes.status).toBe(200);
+    expect(memberRes.headers.get("Cache-Control")).toBe("private, no-store");
+
+    const submitRes = await storiesSubmitHandler(
+      new Request("https://corkfolk.test/api/boards/harbor-stories/stories", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer tok-owner",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          roleSlug: "member",
+          quote: "Archived board test quote",
+          byline: "Tester",
+          placeName: "Lisbon",
+          region: "Europe",
+          consent: {
+            shareStory: true,
+            shareName: true,
+            shareMedia: true,
+            reviewedWording: true,
+            noPrivateDetails: true,
+          },
+        }),
+      }),
+      ctx
+    );
+    expect(submitRes.status).toBe(403);
+  });
+
+  it("boards-create without workspaceId still checks personal workspace plan policy", async () => {
+    mock.state.workspaces.push({
+      id: "40000000-0000-4000-8000-000000000099",
+      name: "Personal",
+      slug: "personal-owner",
+      owner_user_id: "owner-1",
+      plan_key: "free",
+      status: "read_only",
+      is_personal: true,
+      grace_until: null,
+      created_at: new Date().toISOString(),
+    });
+    mock.state.workspace_members.push({
+      workspace_id: "40000000-0000-4000-8000-000000000099",
+      user_id: "owner-1",
+      role: "owner",
+      invited_by: "owner-1",
+      created_at: new Date().toISOString(),
+    });
+
+    const res = await boardsCreateHandler(
+      new Request("https://corkfolk.test/api/boards", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer tok-owner",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          slug: "read-only-personal-board",
+          title: "Read Only Personal",
+        }),
+      }),
+      ctx
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it("Removing a member rejects storyAction=delete (400) and supports storyAction=archive", async () => {
+    const badRes = await workspacesHandler(
+      new Request(
+        `https://corkfolk.test/api/workspaces/${WS_ID}/members/contrib-1?storyAction=delete`,
+        {
+          method: "DELETE",
+          headers: { Authorization: "Bearer tok-owner" },
+        }
+      ),
+      ctx
+    );
+    expect(badRes.status).toBe(400);
+
     const res = await workspacesHandler(
       new Request(
         `https://corkfolk.test/api/workspaces/${WS_ID}/members/contrib-1?storyAction=archive`,

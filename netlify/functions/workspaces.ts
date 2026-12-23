@@ -377,29 +377,27 @@ export default async function handler(
             }));
           });
 
-          const boardsRes = await db
-            .query<{
-              id: string;
-              slug: string;
-              title: string;
-              tagline: string;
-              visibility: string;
-              status: string;
-              created_at: string;
-              pending_review_count: number;
-              published_count: number;
-            }>(
-              `SELECT b.id, b.slug, b.title, b.tagline, b.visibility, b.status, b.created_at,
-                      COUNT(s.id) FILTER (WHERE s.status = 'pending_review')::int AS pending_review_count,
-                      COUNT(s.id) FILTER (WHERE s.status = 'published')::int AS published_count
-               FROM public.boards b
-               LEFT JOIN public.stories s ON s.board_id = b.id
-               WHERE b.workspace_id = $1::uuid
-               GROUP BY b.id
-               ORDER BY b.created_at DESC`,
-              [ws.id]
-            )
-            .catch(() => ({ rows: [] }));
+          const boardsRes = await db.query<{
+            id: string;
+            slug: string;
+            title: string;
+            tagline: string;
+            visibility: string;
+            status: string;
+            created_at: string;
+            pending_review_count: number;
+            published_count: number;
+          }>(
+            `SELECT b.id, b.slug, b.title, b.tagline, b.visibility, b.status, b.created_at,
+                    COUNT(s.id) FILTER (WHERE s.status = 'pending_review')::int AS pending_review_count,
+                    COUNT(s.id) FILTER (WHERE s.status = 'published')::int AS published_count
+             FROM public.boards b
+             LEFT JOIN public.stories s ON s.board_id = b.id
+             WHERE b.workspace_id = $1::uuid
+             GROUP BY b.id
+             ORDER BY b.created_at DESC`,
+            [ws.id]
+          );
 
           const boards = (boardsRes?.rows ?? []).map((b) => ({
             id: b.id,
@@ -418,27 +416,25 @@ export default async function handler(
             0
           );
 
-          const myStoriesRes = await db
-            .query<{
-              id: string;
-              board_id: string;
-              board_slug: string;
-              board_title: string;
-              quote: string;
-              byline: string;
-              status: string;
-              created_at: string;
-            }>(
-              `SELECT s.id, s.board_id, b.slug AS board_slug, b.title AS board_title,
-                      s.quote, s.byline, s.status, s.created_at
-               FROM public.stories s
-               JOIN public.boards b ON b.id = s.board_id
-               WHERE b.workspace_id = $1::uuid AND s.created_by = $2
-               ORDER BY s.created_at DESC
-               LIMIT 50`,
-              [ws.id, user.userId]
-            )
-            .catch(() => ({ rows: [] }));
+          const myStoriesRes = await db.query<{
+            id: string;
+            board_id: string;
+            board_slug: string;
+            board_title: string;
+            quote: string;
+            byline: string;
+            status: string;
+            created_at: string;
+          }>(
+            `SELECT s.id, s.board_id, b.slug AS board_slug, b.title AS board_title,
+                    s.quote, s.byline, s.status, s.created_at
+             FROM public.stories s
+             JOIN public.boards b ON b.id = s.board_id
+             WHERE b.workspace_id = $1::uuid AND s.created_by = $2
+             ORDER BY s.created_at DESC
+             LIMIT 50`,
+            [ws.id, user.userId]
+          );
 
           const myStories = myStoriesRes?.rows ?? [];
 
@@ -652,7 +648,14 @@ export default async function handler(
         const body = await req.json().catch(() => ({})) as { storyAction?: string };
         storyAction = String(body?.storyAction || "");
       }
-      if (!["keep", "archive", "delete"].includes(storyAction)) {
+      if (storyAction && !["keep", "archive"].includes(storyAction)) {
+        throw new ApiError(
+          400,
+          "BAD_REQUEST",
+          "storyAction must be 'keep' or 'archive'."
+        );
+      }
+      if (!storyAction) {
         storyAction = "keep";
       }
 
@@ -689,13 +692,6 @@ export default async function handler(
             await db.query(
               `UPDATE public.stories
                SET status = 'archived'
-               WHERE created_by = $2
-                 AND board_id IN (SELECT id FROM public.boards WHERE workspace_id = $1::uuid)`,
-              [ws.id, targetUserId]
-            );
-          } else if (storyAction === "delete") {
-            await db.query(
-              `DELETE FROM public.stories
                WHERE created_by = $2
                  AND board_id IN (SELECT id FROM public.boards WHERE workspace_id = $1::uuid)`,
               [ws.id, targetUserId]

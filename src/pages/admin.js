@@ -1086,6 +1086,7 @@ async function init() {
     try {
       await apiJson(`/api/boards/${encodeURIComponent(slug)}`, {
         method: "DELETE",
+        body: JSON.stringify({ confirmSlug: expected }),
       });
       window.location.assign("/workspace.html");
     } catch (err) {

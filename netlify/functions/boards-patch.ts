@@ -35,6 +35,11 @@ const roleInputSchema = z
     }
   });
 
+const deleteBoardSchema = z.object({
+  confirmSlug: z.string().trim().min(1).optional(),
+  confirm: z.string().trim().min(1).optional(),
+});
+
 const patchBoardSchema = z
   .object({
     title: z.string().trim().min(2).max(80).optional(),
@@ -117,40 +122,80 @@ export default async function handler(
     );
 
     if (req.method.toUpperCase() === "DELETE") {
+      const body = await parseJson(req, deleteBoardSchema);
+      const confirmation = (body.confirmSlug ?? body.confirm ?? "").trim();
+
       const deleted = await withRequestAuth(
         req,
         { requireActive: true },
         async (db, user) => {
-          const bRes = await db.query<{
-            id: string;
-            slug: string;
-            workspace_id: string | null;
-          }>(
-            `SELECT id, slug, workspace_id FROM public.boards WHERE slug = $1 LIMIT 1`,
-            [slug]
-          );
-          const board = bRes.rows[0];
-          if (!board) {
-            throw new ApiError(404, "NOT_FOUND", "Board not found.");
-          }
-
-          const bmRes = await db.query<{ role: string }>(
-            `SELECT role FROM public.board_members WHERE board_id = $1 AND user_id = $2`,
-            [board.id, user.userId]
-          );
-          const isBoardOwner = bmRes.rows[0]?.role === "owner";
-
-          let isWorkspaceOwner = false;
-          if (board.workspace_id) {
-            const wsRes = await db.query<{ role: string }>(
-              `SELECT role FROM public.workspace_members WHERE workspace_id = $1 AND user_id = $2`,
-              [board.workspace_id, user.userId]
+          let board: { id: string; slug: string };
+          try {
+            const res = await requireBoardRole(
+              db,
+              slug,
+              user.userId,
+              ["owner"],
+              true
             );
-            isWorkspaceOwner = wsRes.rows[0]?.role === "owner";
+            board = res.board;
+          } catch (err) {
+            if (!(err instanceof ApiError) || err.status !== 403) {
+              throw err;
+            }
+            const bRes = await db.query<{
+              id: string;
+              slug: string;
+            }>(
+              `SELECT id, slug FROM public.boards WHERE slug = $1 LIMIT 1`,
+              [slug]
+            );
+            if (!bRes.rows[0]) {
+              throw err;
+            }
+            board = bRes.rows[0];
           }
 
-          if (!isBoardOwner && !isWorkspaceOwner && !user.isSuperAdmin) {
-            throw new ApiError(403, "FORBIDDEN", "Only the board or workspace owner can delete a board.");
+          if (confirmation !== board.slug) {
+            throw new ApiError(
+              400,
+              "BAD_REQUEST",
+              "Confirmation slug does not match this board."
+            );
+          }
+
+          const wsRowRes = await db.query<{ workspace_id: string | null }>(
+            `SELECT workspace_id FROM public.boards WHERE id = $1 LIMIT 1`,
+            [board.id]
+          );
+          const workspaceId = wsRowRes.rows[0]?.workspace_id ?? null;
+
+          if (!user.isSuperAdmin) {
+            if (workspaceId) {
+              const wsRes = await db.query<{ role: string }>(
+                `SELECT role FROM public.workspace_members WHERE workspace_id = $1 AND user_id = $2`,
+                [workspaceId, user.userId]
+              );
+              if (wsRes.rows[0]?.role !== "owner") {
+                throw new ApiError(
+                  403,
+                  "FORBIDDEN",
+                  "Only the workspace owner can delete a board."
+                );
+              }
+            } else {
+              const bmRes = await db.query<{ role: string }>(
+                `SELECT role FROM public.board_members WHERE board_id = $1 AND user_id = $2`,
+                [board.id, user.userId]
+              );
+              if (bmRes.rows[0]?.role !== "owner") {
+                throw new ApiError(
+                  403,
+                  "FORBIDDEN",
+                  "Only the board owner can delete a board."
+                );
+              }
+            }
           }
 
           await db.query(`DELETE FROM public.boards WHERE id = $1`, [board.id]);
@@ -187,6 +232,7 @@ export default async function handler(
       { requireActive: true },
       async (db, user) => {
         let boardId: string;
+        let currentStatus: string | null = null;
         try {
           const { board } = await requireBoardRole(
             db,
@@ -196,15 +242,17 @@ export default async function handler(
             true
           );
           boardId = board.id;
+          currentStatus = board.status;
         } catch (err) {
           if (!(err instanceof ApiError) || err.status !== 403) {
             throw err;
           }
           const bRes = await db.query<{
             id: string;
+            status: string;
             workspace_id: string | null;
           }>(
-            `SELECT id, workspace_id FROM public.boards WHERE slug = $1 LIMIT 1`,
+            `SELECT id, status, workspace_id FROM public.boards WHERE slug = $1 LIMIT 1`,
             [slug]
           );
           const bRow = bRes.rows[0];
@@ -224,6 +272,18 @@ export default async function handler(
             boardId: bRow.id,
           });
           boardId = bRow.id;
+          currentStatus = bRow.status;
+        }
+        if (
+          body.status === "active" &&
+          currentStatus === "suspended" &&
+          !user.isSuperAdmin
+        ) {
+          throw new ApiError(
+            403,
+            "FORBIDDEN",
+            "Only a Super Admin can lift a board suspension."
+          );
         }
         const board = { id: boardId };
 
