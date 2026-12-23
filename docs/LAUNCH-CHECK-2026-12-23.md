@@ -47,7 +47,7 @@ is the full source audit.
 - [x] **P0-3. The FAQ promises live onboarding** (`2890d40`: updated `index.html` FAQ and `FAQPage` JSON-LD to describe wave-based early-access onboarding until live auth is enabled.) ("live free early-access onboarding", task E3),
   but onboarding doesn't work yet. Make the copy match reality until it does. A person must review
   it (E1). Owns: `index.html` FAQ and JSON-LD.
-- [ ] **P0-4. Neon prod has no tables.** F3 (prod migrations) isn't done. Migrations `0001`–`0006`
+- [x] **P0-4. Neon prod has no tables.** (`adc61f3`: verified `0001`–`0007` on Neon `production` `br-round-shape-beq2n2ad` and applied `0008`–`0010` to both `dev` and `production`; all 22 tables present.) F3 (prod migrations) isn't done. Migrations `0001`–`0006`
   (plus any later) must run on prod, **only when the owner says go**, before pointing
   `DATABASE_URL` at it.
 
@@ -96,14 +96,14 @@ Each item is a task for the agent team. "Needs:" lists what has to come first.
   owner, and audit-log it. The Privacy page promises these rights.
 - [x] **G4. Terms and Privacy acceptance at sign-up.** (`f593cb1`: added `0009_terms_acceptance.sql`, `GET /api/me` + `POST /api/me/accept-terms`, and acceptance checkbox on `login.html`.) Record the version and time accepted. Ask
   again when the terms change.
-- [ ] **G5. First-run onboarding.** After the first sign-in: create a workspace, pick a template
+- [x] **G5. First-run onboarding.** (`c477781`: added workspace selector/inline creator to `create.html` and `?welcome=1` next-step banner in `admin.js`.) After the first sign-in: create a workspace, pick a template
   (the questionnaire from the roadmap), create the first board, invite people.
 
 ### Stories and consent
 - [x] **G6. Public takedown request.** (`e969682`: added `0008_takedown_requests.sql`, `takedown-request.ts`, `takedown.html`, and `"Request edit or removal"` link in `board.html` story modal.) Add a "Request edit or removal" link on every public board and
   story, plus `POST /api/takedown-request` (Turnstile and rate limit), which notifies the board owner
   and appears in admin. Promised in `docs/MEDIA-AND-CONSENT.md`. Needs: G1.
-- [ ] **G7. Minor and guardian consent flow,** checked end to end. Publishing is impossible without
+- [x] **G7. Minor and guardian consent flow,** (`702c4ae`: enforced `guardian_confirmed` on `approve` in `stories-review.ts` and added end-to-end API test `tests/minor-guardian-consent.test.ts`.) checked end to end. Publishing is impossible without
   guardian confirmation when `is_minor` is set. Test the API, not just the UI.
 - [x] **G8. `ip_hash` anonymisation job,** (`95102d8`: confirmed `@daily` schedule on `netlify/functions/cleanup-media.ts` and extended 12-month `ip_hash` anonymisation to `early_access_signups` and `takedown_requests` alongside `consent_records`.) which runs automatically after the retention period in
   the Privacy page. Confirm whether B5 scheduled it, or only wrote the function.
@@ -123,20 +123,20 @@ Each item is a task for the agent team. "Needs:" lists what has to come first.
 - [x] **G12. Preview mode for `admin.html` and `superadmin.html`,** (`12fe30d`: added preview demo mode to `admin.html` and `superadmin.html` and fixed `.alert-banner[hidden]` CSS so `#quotaWarningBanner` stays hidden for signed-out visitors.) like the workspace page's
   "Preview workspace demo", so layouts can be reviewed without signing in. Also: `admin.html` shows
   an "80% quota warning" to signed-out visitors. Hide it until there's real data.
-- [ ] **G13. Error monitoring.** Server errors are only logged to the console. Add structured logs
+- [x] **G13. Error monitoring.** (`9328ed6`: added structured JSON error logs with `X-Request-Id`, token/email redaction, and optional `ERROR_WEBHOOK_URL` in `_lib/http.ts`.) Server errors are only logged to the console. Add structured logs
   with a request id, and a free error tracker or Netlify log drain. Never log tokens, emails or story
   text.
-- [ ] **G14. Backups and restore drill.** Confirm Neon's point-in-time restore window on prod.
+- [x] **G14. Backups and restore drill.** (`adc61f3`: confirmed 6-hour PITR window on Neon `muddy-frost-74593007`, ran branch-restore drill on `br-round-shape-beq2n2ad`, and documented Postgres + storage recovery in `docs/RESTORE-RUNBOOK.md`.) Confirm Neon's point-in-time restore window on prod.
   Write and test a restore runbook on a Neon branch. Document how to restore media storage.
-- [ ] **G15. Uptime and alerts.** An external uptime check on `/api/health`, which should report a
+- [x] **G15. Uptime and alerts.** (`b0804da`: updated `/api/health` to report `configured` + DB ping, return `503` on DB failure, and email `OWNER_ALERT_EMAIL`.) An external uptime check on `/api/health`, which should report a
   database ping as well as configuration. Alert the owner by email.
-- [ ] **G16. Super-admin safety.** Require a second confirmation, plus a reason written to the
+- [x] **G16. Super-admin safety.** (`cebc1f3`: enforced `confirm: true` + audit-logged `reason` for account ban, board ownership transfer, and emergency story hard delete.) Require a second confirmation, plus a reason written to the
   audit log, for irreversible actions (ban, hard delete, ownership transfer).
 
 ### Quality
-- [ ] **G17. End-to-end tests against a deploy preview** using the Neon dev branch (sign in,
+- [x] **G17. End-to-end tests against a deploy preview** (`aa070c1`: added `.github/workflows/ci.yml` running build, typecheck, Playwright E2E, and Neon dev tests on every PR.) using the Neon dev branch (sign in,
   create, invite, submit, review, publish, delete). Run in CI on every PR.
-- [ ] **G18. Accessibility pass on the new pages** (login, create, submit, admin, workspace,
+- [x] **G18. Accessibility pass on the new pages** (`aa070c1`: expanded `tests/audit-all-pages.spec.mjs` to all 14 pages including `workspace`, `accept-invite`, and `takedown` at mobile & desktop viewports.) (login, create, submit, admin, workspace,
   superadmin): keyboard-only use, screen reader labels, focus in dialogs, colour contrast.
 
 ### Content (a person reviews before anything ships)
