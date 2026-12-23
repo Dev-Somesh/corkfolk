@@ -408,6 +408,21 @@ export default async function handler(
           }
         }
 
+        // "Ask for changes" keeps the story in pending_review, so the status alone can't tell us
+        // whether this is a repeat. Only email when the last thing that happened to this story
+        // wasn't already a changes request (asking twice in a row must not send twice).
+        let changesAlreadyRequested = false;
+        if (body.action === "request_changes") {
+          const lastRes = await db.query<{ action: string }>(
+            `SELECT action FROM public.audit_log
+             WHERE target_id = $1
+             ORDER BY created_at DESC
+             LIMIT 1`,
+            [story.id]
+          );
+          changesAlreadyRequested = lastRes.rows[0]?.action === "story.request_changes";
+        }
+
         await db.query(
           `INSERT INTO public.audit_log (board_id, actor_id, action, target_id, meta)
            VALUES ($1, $2, $3, $4, $5::jsonb)`,
@@ -426,7 +441,7 @@ export default async function handler(
 
         if (
           (body.action === "approve" && existing.status !== "published") ||
-          body.action === "request_changes" ||
+          (body.action === "request_changes" && !changesAlreadyRequested) ||
           (body.action === "reject" && existing.status !== "rejected")
         ) {
           try {

@@ -40,7 +40,7 @@ const patchBoardSchema = z
     tagline: z.string().trim().max(200).optional(),
     storyNoun: z.string().trim().min(1).max(40).optional(),
     templateKey: z
-      .enum(["school", "community", "team", "family", "event"])
+      .enum(["community", "team", "family", "event"])
       .optional(),
     visibility: z.enum(["public", "unlisted", "private"]).optional(),
     allowIndexing: z.boolean().optional(),

@@ -315,11 +315,22 @@ describe("B8: Beta transactional emails and triggers", () => {
     const boardId = "10000000-0000-4000-8000-000000000001";
 
     const updateParams: unknown[][] = [];
-    const makeDb = (newStatus: string, initialStatus = "pending_review", hasAccount = false) => ({
+    const makeDb = (
+      newStatus: string,
+      initialStatus = "pending_review",
+      hasAccount = false,
+      lastAuditAction: string | null = null
+    ) => ({
       connect: async (): Promise<DbClient & { release(): void }> => ({
         release() {},
         async query<T extends Record<string, unknown>>(sql: string, params?: unknown[]) {
           if (sql.includes("UPDATE public.stories")) updateParams.push(params ?? []);
+          if (sql.includes("SELECT action FROM public.audit_log")) {
+            return {
+              rows: (lastAuditAction ? [{ action: lastAuditAction }] : []) as unknown as T[],
+              rowCount: lastAuditAction ? 1 : 0,
+            };
+          }
           if (sql.includes("bm.role AS member_role")) {
             return {
               rows: [
@@ -462,6 +473,18 @@ describe("B8: Beta transactional emails and triggers", () => {
     // Ask for changes sends the story back to the review queue, never to draft.
     expect(updateParams.at(-1)).toContain("pending_review");
     expect(updateParams.at(-1)).not.toContain("draft");
+
+    // Asking again with nothing in between must NOT send another email.
+    setDbPoolForTests(makeDb("pending_review", "pending_review", false, "story.request_changes"));
+    const r2Repeat = await storiesReviewHandler(
+      new Request(`https://corkfolk.test/api/stories/${storyId}/review`, {
+        method: "POST",
+        headers: { Authorization: "Bearer tok", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "request_changes", note: "Add neighborhood name." }),
+      }),
+      ctx
+    );
+    expect(r2Repeat.status).toBe(200);
 
     setDbPoolForTests(makeDb("rejected"));
     const r3 = await storiesReviewHandler(

@@ -2,7 +2,7 @@
 
 > Corkfolk is a digital cork board and interactive world map for gathering and sharing your people's stories, built with digital consent and privacy first. Early access is free.
 
-Corkfolk pairs two views from one story collection: a tactile cork board (with freeform pan/zoom or responsive grid view) and a world map that pins each voice to the country and city where it happened. It works for communities, teams, schools, families, and events with configurable role labels.
+Corkfolk pairs two views from one story collection: a tactile cork board (with freeform pan/zoom or responsive grid view) and a world map that pins each voice to the country and city where it happened. It works for communities, teams, families, and events with configurable role labels.
 
 ## Public Pages
 

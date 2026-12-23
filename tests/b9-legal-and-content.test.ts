@@ -52,8 +52,14 @@ describe("B9: Legal pages and public content", () => {
     expect(html).toContain("mailto:corkfolk+safety@someshbhardwaj.dev");
   });
 
-  it("uses the safety address on guidelines, contact and cookies pages", () => {
-    for (const page of ["guidelines.html", "contact.html", "cookies.html"]) {
+  it("uses the general address for cookie questions", () => {
+    const html = readPage("cookies.html");
+    expect(html).toContain("mailto:corkfolk@someshbhardwaj.dev");
+    expect(html).not.toContain("mailto:corkfolk+safety@someshbhardwaj.dev");
+  });
+
+  it("uses the safety address on guidelines and contact pages", () => {
+    for (const page of ["guidelines.html", "contact.html"]) {
       const html = readPage(page);
       expect(html).toContain("mailto:corkfolk+safety@someshbhardwaj.dev");
       expect(html).not.toContain("mailto:corkfolk@someshbhardwaj.dev");
