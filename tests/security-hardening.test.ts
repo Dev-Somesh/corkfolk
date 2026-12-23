@@ -1,7 +1,9 @@
 import type { Context } from "@netlify/functions";
 import { afterEach, describe, expect, it } from "vitest";
 import { setDbPoolForTests, type DbClient } from "../netlify/functions/_lib/db";
+import { setEmailSenderForTests, type EmailPayload } from "../netlify/functions/_lib/email";
 import { errorResponse, redactLogText, withErrorHandling } from "../netlify/functions/_lib/http";
+import healthHandler, { resetHealthAlertCooldownForTests } from "../netlify/functions/health";
 import {
   resetRateLimitsForTests,
   setRateLimiterForTests,
@@ -195,5 +197,46 @@ describe("S6: /api/early-access insert-only, per-IP rate limit, and Turnstile fa
       executedSql.some((s) => s.includes("INSERT INTO public.rate_limits"))
     ).toBe(true);
     expect(Array.from(rateCounts.keys()).some((k) => k.startsWith("early-access:ip:"))).toBe(true);
+  });
+});
+
+describe("G15: /api/health configuration, DB ping, and owner alert", () => {
+  const savedDb = process.env.DATABASE_URL;
+  const savedOwnerEmail = process.env.OWNER_ALERT_EMAIL;
+
+  afterEach(() => {
+    setEmailSenderForTests(null);
+    resetHealthAlertCooldownForTests();
+    if (savedDb === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = savedDb;
+    if (savedOwnerEmail === undefined) delete process.env.OWNER_ALERT_EMAIL;
+    else process.env.OWNER_ALERT_EMAIL = savedOwnerEmail;
+  });
+
+  it("reports configured=false when DATABASE_URL is unset and 503 + owner email on unreachable DB", async () => {
+    delete process.env.DATABASE_URL;
+    const unconf = await healthHandler(new Request("https://corkfolk.test/api/health"), ctx);
+    expect(unconf.status).toBe(200);
+    const unconfBody = (await unconf.json()) as { ok: boolean; db: string; configured: boolean };
+    expect(unconfBody.ok).toBe(true);
+    expect(unconfBody.db).toBe("unconfigured");
+    expect(unconfBody.configured).toBe(false);
+
+    const alerts: EmailPayload[] = [];
+    setEmailSenderForTests(async (p) => {
+      alerts.push(p);
+      return { sent: true, id: "alert-1" };
+    });
+    process.env.DATABASE_URL = "postgres://invalid:invalid@127.0.0.1:1/nonexistent";
+    process.env.OWNER_ALERT_EMAIL = "owner@corkfolk.com";
+
+    const down = await healthHandler(new Request("https://corkfolk.test/api/health"), ctx);
+    expect(down.status).toBe(503);
+    const downBody = (await down.json()) as { ok: boolean; db: string; configured: boolean };
+    expect(downBody.ok).toBe(false);
+    expect(downBody.db).toBe("error");
+    expect(downBody.configured).toBe(true);
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].template).toBe("health-alert");
   });
 });
