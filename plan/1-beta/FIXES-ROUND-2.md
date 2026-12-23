@@ -11,7 +11,7 @@ main already has B0 merged. Rebase your branch on `origin/main` first.
 - Keep "We aim to respond within 48 hours" wherever it appears. Use the same wording everywhere.
 - Every page stays `noindex`. Don't add `index, follow` anywhere.
 - Beta sign-up is invite only. Open sign-up is off in Neon Auth production.
-- Don't change the safety contact address. Claude swaps it once forwarding works.
+- Safety and takedown contact is `corkfolk+safety@someshbhardwaj.dev`. Use it on the takedown page and guidelines. General contact stays `corkfolk@someshbhardwaj.dev`.
 
 ## agent1 (B1, B4): beta/agent1
 1. `boards-patch.ts`: only a Super Admin can lift a suspension. A workspace Admin setting

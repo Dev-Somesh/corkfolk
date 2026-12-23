@@ -15,3 +15,8 @@ Start these once the beta is running and people are using it. Each needs its own
 | A9 | **Terms updates and suspension** | Accept again after Terms change; suspended account screen | `02 Auth` |
 | A10 | **More emails** | Welcome, invite reminder, role changed, removed from workspace, account deleted, owner uptime alert | `13 Emails` |
 | A11 | **Maintenance page** | Planned downtime screen | `12 System States` |
+
+## Idea: receive safety mail in Corkfolk (owner, 23 Dec 2026)
+During the beta, safety and takedown mail goes to `corkfolk+safety@someshbhardwaj.dev` (labelled in the owner's inbox).
+Later, consider Resend receiving on a subdomain, passed to a Netlify function that saves each message as a takedown in
+Super Admin. Check Resend's current docs first. It must never lose a message silently: retry and alert on failure.
