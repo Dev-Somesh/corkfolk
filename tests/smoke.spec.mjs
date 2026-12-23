@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -11,12 +10,7 @@ const ROOT_DIR = path.resolve(__dirname, "..");
 const DIST_DIR = path.join(ROOT_DIR, "dist");
 
 async function loadPlaywright() {
-  try {
-    return await import("playwright");
-  } catch {
-    const require = createRequire(import.meta.url);
-    return require("/Users/someshbhardwaj/node_modules/playwright");
-  }
+  return await import("playwright");
 }
 
 const MIME_TYPES = {

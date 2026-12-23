@@ -1,6 +1,5 @@
 import crypto from "node:crypto";
 import path from "node:path";
-import { createRequire } from "node:module";
 import type { Context } from "@netlify/functions";
 import sharp from "sharp";
 import { createServer as createViteServer, type ViteDevServer } from "vite";
@@ -37,12 +36,7 @@ const ctx = {} as Context;
 const ROOT_DIR = path.resolve(__dirname, "..");
 
 async function loadPlaywright() {
-  try {
-    return await import("playwright");
-  } catch {
-    const require = createRequire(import.meta.url);
-    return require("/Users/someshbhardwaj/node_modules/playwright");
-  }
+  return await import("playwright");
 }
 
 interface RedTeamState {
@@ -1253,6 +1247,7 @@ describe("Regression tests for discovered security & boundary bugs", () => {
 
   it("[BUG-3] getMediaTokenSecret() in _lib/http.ts must fail closed in production when MEDIA_TOKEN_SECRET and IP_HASH_SALT are unset or set to the .env.example placeholder", () => {
     process.env.NODE_ENV = "production";
+    delete process.env.CORKFOLK_DEV;
     delete process.env.MEDIA_TOKEN_SECRET;
     process.env.IP_HASH_SALT = "change-me-to-a-random-32-char-secret";
 

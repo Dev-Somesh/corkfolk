@@ -31,6 +31,7 @@
     "@netlify/functions": "^3.0.0",
     "@types/node": "^22.10.0",
     "d3": "^7.9.2",
+    "playwright": "^1.47.0",
     "topojson-client": "^3.1.0",
     "typescript": "^5.7.2",
     "vite": "^5.4.0",
