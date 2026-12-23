@@ -75,6 +75,25 @@ function getRemoteJwks(jwksUrl: string): ReturnType<typeof createRemoteJWKSet> {
   return cachedJwks;
 }
 
+/**
+ * Accepted token issuers. Sign-in goes through the same-origin /auth proxy on the
+ * live site, so Neon Auth may name that address as issuer. The signature is still
+ * checked against Neon's JWKS, so this only widens which issuer name is accepted.
+ */
+function issuerOptions(): { issuer: string[] } | undefined {
+  const list = [
+    process.env.NEON_AUTH_URL,
+    process.env.NEON_AUTH_BASE_URL,
+    ...[process.env.URL, process.env.ALLOWED_ORIGIN, "https://corkfolk.com"].map((o) =>
+      o ? `${o.trim().replace(/\/+$/, "")}/auth` : ""
+    ),
+  ]
+    .map((v) => String(v || "").trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  const unique = [...new Set(list.flatMap((v) => [v, `${v}/`]))];
+  return unique.length ? { issuer: unique } : undefined;
+}
+
 export async function verifyBearerToken(
   req: Request
 ): Promise<BearerClaims | null> {
@@ -128,14 +147,7 @@ export async function verifyBearerToken(
 
   try {
     const jwks = getRemoteJwks(jwksUrl);
-    const issuer =
-      (process.env.NEON_AUTH_URL || process.env.NEON_AUTH_BASE_URL)?.trim() ||
-      undefined;
-    const { payload } = await jwtVerify(
-      token,
-      jwks,
-      issuer ? { issuer } : undefined
-    );
+    const { payload } = await jwtVerify(token, jwks, issuerOptions());
 
     const sub = typeof payload.sub === "string" ? payload.sub.trim() : "";
     const email =
@@ -152,6 +164,15 @@ export async function verifyBearerToken(
     return { userId: sub, email, emailVerified, displayName };
   } catch (err) {
     if (err instanceof ApiError) throw err;
+    // Log why (never the token) so sign-in problems can be traced.
+    const e = err as { code?: string; claim?: string; message?: string };
+    let iss = "";
+    try {
+      iss = String(JSON.parse(Buffer.from(token.split(".")[1] || "", "base64url").toString()).iss || "");
+    } catch {
+      iss = "unreadable";
+    }
+    console.warn("[auth] token rejected", { code: e?.code, claim: e?.claim, reason: e?.message, iss });
     throw new ApiError(401, "UNAUTHORIZED", "Invalid or expired token.");
   }
 }
