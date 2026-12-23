@@ -11,7 +11,7 @@ import boardsPatchHandler from "./boards-patch";
 
 export const config: Config = {
   path: "/api/boards/:slug",
-  method: ["GET", "PATCH"],
+  method: ["GET", "PATCH", "DELETE"],
 };
 
 interface PublicBoardRow extends Record<string, unknown> {
@@ -22,7 +22,8 @@ interface PublicBoardRow extends Record<string, unknown> {
   story_noun: string;
   template_key: string;
   visibility: "public" | "unlisted" | "private";
-  status: "active" | "suspended";
+  status: "active" | "suspended" | "archived";
+  workspace_id?: string | null;
   allow_indexing: boolean;
   map_active_label: string;
   map_inactive_label: string;
@@ -201,6 +202,7 @@ function buildBoardResponsePayload(
       storyNoun: board.story_noun,
       template: board.template_key,
       visibility: board.visibility,
+      status: board.status,
       allowIndexing: board.visibility === "public" && Boolean(board.allow_indexing),
       mapActiveLabel: board.map_active_label,
       mapInactiveLabel: board.map_inactive_label,
@@ -214,9 +216,10 @@ export default withErrorHandling(async function handler(
   req: Request,
   context: Context
 ): Promise<Response> {
-  requireMethod(req, ["GET", "PATCH"]);
+  requireMethod(req, ["GET", "PATCH", "DELETE"]);
 
-  if (req.method.toUpperCase() === "PATCH") {
+  const method = req.method.toUpperCase();
+  if (method === "PATCH" || method === "DELETE") {
     return boardsPatchHandler(req, context);
   }
 
@@ -258,8 +261,9 @@ export default withErrorHandling(async function handler(
           );
         }
         if (
-          rpcPayload.board.visibility === "public" ||
-          rpcPayload.board.visibility === "unlisted"
+          rpcPayload.board.status !== "archived" &&
+          (rpcPayload.board.visibility === "public" ||
+            rpcPayload.board.visibility === "unlisted")
         ) {
           return buildBoardResponsePayload(
             rpcPayload.board,
@@ -271,7 +275,7 @@ export default withErrorHandling(async function handler(
 
       const boardRes = await db.query<PublicBoardRow>(
         `SELECT b.id, b.slug, b.title, b.tagline, b.story_noun, b.template_key,
-                b.visibility, b.status, b.allow_indexing, b.map_active_label,
+                b.visibility, b.status, b.workspace_id, b.allow_indexing, b.map_active_label,
                 b.map_inactive_label, a.status AS owner_status
          FROM public.boards b
          JOIN public.accounts a ON a.user_id = b.created_by
@@ -291,6 +295,29 @@ export default withErrorHandling(async function handler(
           "This board is currently suspended.",
           { reason: "BOARD_SUSPENDED" }
         );
+      }
+
+      if (board.status === "archived") {
+        if (!user) {
+          throw new ApiError(404, "NOT_FOUND", "Board not found.");
+        }
+        if (!user.isSuperAdmin) {
+          const memberRes = await db.query<{ role: string }>(
+            `SELECT role FROM public.board_members WHERE board_id = $1 AND user_id = $2`,
+            [board.id, user.userId]
+          );
+          let isMember = memberRes.rows.length > 0;
+          if (!isMember && board.workspace_id) {
+            const wsRes = await db.query<{ role: string }>(
+              `SELECT role FROM public.workspace_members WHERE workspace_id = $1 AND user_id = $2`,
+              [board.workspace_id, user.userId]
+            );
+            isMember = wsRes.rows.length > 0;
+          }
+          if (!isMember) {
+            throw new ApiError(404, "NOT_FOUND", "Board not found.");
+          }
+        }
       }
 
       if (board.visibility === "private") {
@@ -342,7 +369,9 @@ export default withErrorHandling(async function handler(
       return buildBoardResponsePayload(board, rolesRes.rows, storiesRes.rows);
     });
 
-    const isPublic = payload.board.visibility === "public";
+    const isPublic =
+      payload.board.visibility === "public" &&
+      payload.board.status !== "archived";
     const cacheControl = isPublic
       ? "public, max-age=60, stale-while-revalidate=300"
       : "private, no-store";

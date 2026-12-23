@@ -1202,6 +1202,11 @@ function createMockDb(state: MockState): DbPoolLike {
         return { rows: [...state.platform_audit_log] as T[], rowCount: state.platform_audit_log.length };
       }
 
+      if (sql.includes("FROM public.workspaces WHERE owner_user_id") && sql.includes("is_personal")) {
+        // No personal workspace in this mock: boards-create falls back to the legacy quota path.
+        return { rows: [], rowCount: 0 };
+      }
+
       throw new Error(`Unhandled mock SQL query: ${sql}`);
     },
   };

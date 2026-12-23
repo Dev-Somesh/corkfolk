@@ -180,7 +180,7 @@ const submitStorySchema = z
 interface BoardRow extends Record<string, unknown> {
   id: string;
   slug: string;
-  status: "active" | "suspended";
+  status: "active" | "suspended" | "archived";
   created_by: string;
   owner_status: AccountStatus;
 }
@@ -466,6 +466,14 @@ async function submitViaInvite(args: {
         { reason: "BOARD_SUSPENDED" }
       );
     }
+    if (board.status === "archived") {
+      throw new ApiError(
+        403,
+        "FORBIDDEN",
+        "This board is archived and cannot accept new stories.",
+        { reason: "BOARD_ARCHIVED" }
+      );
+    }
 
     const tokenHash = sha256Hex(inviteToken);
     const inviteRes = await db.query<{ id: string }>(
@@ -591,6 +599,14 @@ export default async function handler(
           "FORBIDDEN",
           "This board is currently suspended.",
           { reason: "BOARD_SUSPENDED" }
+        );
+      }
+      if (board.status === "archived") {
+        throw new ApiError(
+          403,
+          "FORBIDDEN",
+          "This board is archived and cannot accept new stories.",
+          { reason: "BOARD_ARCHIVED" }
         );
       }
 

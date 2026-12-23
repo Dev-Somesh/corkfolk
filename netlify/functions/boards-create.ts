@@ -14,6 +14,8 @@ import {
   parseJson,
   requireMethod,
 } from "./_lib/http";
+import { assertWithinLimit } from "./_lib/entitlements";
+import { loadWorkspacePolicyContext, requirePolicy } from "./_lib/policy";
 import { assertBoardCreationQuota } from "./_lib/quotas";
 import { consumeRateLimit, verifyTurnstile } from "./_lib/turnstile";
 
@@ -205,6 +207,7 @@ const createBoardSchema = z
       .nullable()
       .optional(),
     roles: z.array(roleInputSchema).min(1).max(12).optional(),
+    workspaceId: z.string().uuid().optional(),
     turnstileToken: z.string().trim().max(4096).optional(),
   })
   .superRefine((data, ctx) => {
@@ -281,7 +284,30 @@ export default async function handler(
       }
       const userId = account.user_id;
 
-      await assertBoardCreationQuota(db, userId);
+      let targetWorkspaceId = body.workspaceId;
+      if (!targetWorkspaceId) {
+        const personalWsRes = await db.query<{ id: string }>(
+          `SELECT id FROM public.workspaces WHERE owner_user_id = $1 AND is_personal = true LIMIT 1`,
+          [userId]
+        );
+        targetWorkspaceId = personalWsRes.rows[0]?.id;
+      }
+
+      if (targetWorkspaceId) {
+        const { user: policyUser, workspaceStatus } =
+          await loadWorkspacePolicyContext(db, {
+            userId,
+            workspaceId: targetWorkspaceId,
+            accountStatus: account.status,
+          });
+        requirePolicy(policyUser, "board.create", {
+          workspaceId: targetWorkspaceId,
+          workspaceStatus,
+        });
+        await assertWithinLimit(db, targetWorkspaceId, "boards", 1);
+      } else {
+        await assertBoardCreationQuota(db, userId);
+      }
 
       const templateKey: TemplateKey = body.templateKey ?? "community";
       const template = BOARD_TEMPLATE_PRESETS[templateKey];
@@ -298,29 +324,54 @@ export default async function handler(
           ? null
           : body.contactEmail;
 
-      const boardRes = await db.query<BoardRow>(
-        `INSERT INTO public.boards (
-           slug, title, tagline, story_noun, template_key, visibility,
-           allow_indexing, map_active_label, map_inactive_label, contact_email, created_by
-         )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-         RETURNING id, slug, title, tagline, story_noun, template_key,
-                   visibility, status, allow_indexing, map_active_label,
-                   map_inactive_label, contact_email, created_at`,
-        [
-          body.slug,
-          body.title,
-          tagline,
-          storyNoun,
-          templateKey,
-          visibility,
-          allowIndexing,
-          mapActiveLabel,
-          mapInactiveLabel,
-          contactEmail,
-          userId,
-        ]
-      );
+      const boardRes = targetWorkspaceId
+        ? await db.query<BoardRow>(
+            `INSERT INTO public.boards (
+               slug, title, tagline, story_noun, template_key, visibility,
+               allow_indexing, map_active_label, map_inactive_label, contact_email, created_by, workspace_id
+             )
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::uuid)
+             RETURNING id, slug, title, tagline, story_noun, template_key,
+                       visibility, status, allow_indexing, map_active_label,
+                       map_inactive_label, contact_email, created_at`,
+            [
+              body.slug,
+              body.title,
+              tagline,
+              storyNoun,
+              templateKey,
+              visibility,
+              allowIndexing,
+              mapActiveLabel,
+              mapInactiveLabel,
+              contactEmail,
+              userId,
+              targetWorkspaceId,
+            ]
+          )
+        : await db.query<BoardRow>(
+            `INSERT INTO public.boards (
+               slug, title, tagline, story_noun, template_key, visibility,
+               allow_indexing, map_active_label, map_inactive_label, contact_email, created_by
+             )
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+             RETURNING id, slug, title, tagline, story_noun, template_key,
+                       visibility, status, allow_indexing, map_active_label,
+                       map_inactive_label, contact_email, created_at`,
+            [
+              body.slug,
+              body.title,
+              tagline,
+              storyNoun,
+              templateKey,
+              visibility,
+              allowIndexing,
+              mapActiveLabel,
+              mapInactiveLabel,
+              contactEmail,
+              userId,
+            ]
+          );
       const board = boardRes.rows[0];
 
       await db.query(

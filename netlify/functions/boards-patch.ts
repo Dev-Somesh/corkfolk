@@ -9,6 +9,47 @@ import {
   parseJson,
   requireMethod,
 } from "./_lib/http";
+import { withServiceContext } from "./_lib/db";
+import { loadWorkspacePolicyContext, requirePolicy } from "./_lib/policy";
+
+function isSuspensionError(err: unknown): boolean {
+  return (
+    err instanceof ApiError &&
+    err.status === 403 &&
+    err.details?.reason === "BOARD_SUSPENDED"
+  );
+}
+
+function suspendedError(): ApiError {
+  return new ApiError(403, "FORBIDDEN", "This board is currently suspended.", {
+    reason: "BOARD_SUSPENDED",
+  });
+}
+
+/**
+ * A suspended board (or one whose owner is banned) refuses every change
+ * (status, settings, delete) unless the caller is a Super Admin.
+ */
+async function assertBoardChangeAllowed(
+  isSuperAdmin: boolean,
+  boardId: string
+): Promise<void> {
+  if (isSuperAdmin) return;
+  const row = await withServiceContext(async (svcDb) => {
+    const res = await svcDb.query<{ status: string; owner_status: string | null }>(
+      `SELECT b.status, a.status AS owner_status
+         FROM public.boards b
+         LEFT JOIN public.accounts a ON a.user_id = b.created_by
+        WHERE b.id = $1
+        LIMIT 1`,
+      [boardId]
+    );
+    return res.rows[0];
+  });
+  if (row && (row.status === "suspended" || row.owner_status === "banned")) {
+    throw suspendedError();
+  }
+}
 
 const ROLE_SLUG_REGEX = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
@@ -34,6 +75,11 @@ const roleInputSchema = z
     }
   });
 
+const deleteBoardSchema = z.object({
+  confirmSlug: z.string().trim().min(1).optional(),
+  confirm: z.string().trim().min(1).optional(),
+});
+
 const patchBoardSchema = z
   .object({
     title: z.string().trim().min(2).max(80).optional(),
@@ -43,6 +89,7 @@ const patchBoardSchema = z
       .enum(["school", "community", "team", "family", "event"])
       .optional(),
     visibility: z.enum(["public", "unlisted", "private"]).optional(),
+    status: z.enum(["active", "archived"]).optional(),
     allowIndexing: z.boolean().optional(),
     mapActiveLabel: z.string().trim().min(1).max(60).optional(),
     mapInactiveLabel: z.string().trim().min(1).max(60).optional(),
@@ -78,7 +125,7 @@ interface BoardRow extends Record<string, unknown> {
   story_noun: string;
   template_key: string;
   visibility: "public" | "unlisted" | "private";
-  status: "active" | "suspended";
+  status: "active" | "suspended" | "archived";
   allow_indexing: boolean;
   map_active_label: string;
   map_inactive_label: string;
@@ -102,7 +149,7 @@ export default async function handler(
   context: Context
 ): Promise<Response> {
   try {
-    requireMethod(req, ["PATCH"]);
+    requireMethod(req, ["PATCH", "DELETE"]);
     const claims = await verifyBearerToken(req);
     if (!claims) {
       throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
@@ -113,6 +160,96 @@ export default async function handler(
       /^\/api\/boards\/([^/]+)\/?$/,
       ["slug"]
     );
+
+    if (req.method.toUpperCase() === "DELETE") {
+      const body = await parseJson(req, deleteBoardSchema);
+      const confirmation = (body.confirmSlug ?? body.confirm ?? "").trim();
+
+      const deleted = await withRequestAuth(
+        req,
+        { requireActive: true },
+        async (db, user) => {
+          let board: { id: string; slug: string };
+          try {
+            const res = await requireBoardRole(
+              db,
+              slug,
+              user.userId,
+              ["owner"],
+              true
+            );
+            board = res.board;
+          } catch (err) {
+            if (!(err instanceof ApiError) || err.status !== 403) {
+              throw err;
+            }
+            // Only a plain role 403 may fall back; never a suspension.
+            if (isSuspensionError(err) && !user.isSuperAdmin) {
+              throw err;
+            }
+            const bRes = await db.query<{
+              id: string;
+              slug: string;
+            }>(
+              `SELECT id, slug FROM public.boards WHERE slug = $1 LIMIT 1`,
+              [slug]
+            );
+            if (!bRes.rows[0]) {
+              throw err;
+            }
+            board = bRes.rows[0];
+          }
+          await assertBoardChangeAllowed(user.isSuperAdmin, board.id);
+
+          if (confirmation !== board.slug) {
+            throw new ApiError(
+              400,
+              "BAD_REQUEST",
+              "Confirmation slug does not match this board."
+            );
+          }
+
+          const wsRowRes = await db.query<{ workspace_id: string | null }>(
+            `SELECT workspace_id FROM public.boards WHERE id = $1 LIMIT 1`,
+            [board.id]
+          );
+          const workspaceId = wsRowRes.rows[0]?.workspace_id ?? null;
+
+          if (!user.isSuperAdmin) {
+            if (workspaceId) {
+              const wsRes = await db.query<{ role: string }>(
+                `SELECT role FROM public.workspace_members WHERE workspace_id = $1 AND user_id = $2`,
+                [workspaceId, user.userId]
+              );
+              if (wsRes.rows[0]?.role !== "owner") {
+                throw new ApiError(
+                  403,
+                  "FORBIDDEN",
+                  "Only the workspace owner can delete a board."
+                );
+              }
+            } else {
+              const bmRes = await db.query<{ role: string }>(
+                `SELECT role FROM public.board_members WHERE board_id = $1 AND user_id = $2`,
+                [board.id, user.userId]
+              );
+              if (bmRes.rows[0]?.role !== "owner") {
+                throw new ApiError(
+                  403,
+                  "FORBIDDEN",
+                  "Only the board owner can delete a board."
+                );
+              }
+            }
+          }
+
+          await db.query(`DELETE FROM public.boards WHERE id = $1`, [board.id]);
+          return { deleted: true, slug: board.slug };
+        }
+      );
+      return json(deleted, 200);
+    }
+
     const body = await parseJson(req, patchBoardSchema);
 
     const hasBoardFields =
@@ -121,6 +258,7 @@ export default async function handler(
       body.storyNoun !== undefined ||
       body.templateKey !== undefined ||
       body.visibility !== undefined ||
+      body.status !== undefined ||
       body.allowIndexing !== undefined ||
       body.mapActiveLabel !== undefined ||
       body.mapInactiveLabel !== undefined ||
@@ -138,13 +276,63 @@ export default async function handler(
       req,
       { requireActive: true },
       async (db, user) => {
-        const { board } = await requireBoardRole(
-          db,
-          slug,
-          user.userId,
-          ["owner"],
-          true
-        );
+        let boardId: string;
+        let currentStatus: string | null = null;
+        try {
+          const { board } = await requireBoardRole(
+            db,
+            slug,
+            user.userId,
+            ["owner"],
+            true
+          );
+          boardId = board.id;
+          currentStatus = board.status;
+        } catch (err) {
+          if (!(err instanceof ApiError) || err.status !== 403) {
+            throw err;
+          }
+          // Only a plain role 403 may fall back; never a suspension.
+          if (isSuspensionError(err) && !user.isSuperAdmin) {
+            throw err;
+          }
+          const bRes = await db.query<{
+            id: string;
+            status: string;
+            workspace_id: string | null;
+          }>(
+            `SELECT id, status, workspace_id FROM public.boards WHERE slug = $1 LIMIT 1`,
+            [slug]
+          );
+          const bRow = bRes.rows[0];
+          if (!bRow || !bRow.workspace_id) {
+            throw err;
+          }
+          if (bRow.status === "suspended" && !user.isSuperAdmin) {
+            throw suspendedError();
+          }
+          const { user: policyUser, workspaceStatus } =
+            await loadWorkspacePolicyContext(db, {
+              userId: user.userId,
+              workspaceId: bRow.workspace_id,
+              boardId: bRow.id,
+              accountStatus: user.account.status,
+            });
+          requirePolicy(policyUser, "board.manage_settings", {
+            workspaceId: bRow.workspace_id,
+            workspaceStatus,
+            boardId: bRow.id,
+          });
+          boardId = bRow.id;
+          currentStatus = bRow.status;
+        }
+        // Any change to a suspended board (archive, reactivate, settings) is
+        // Super Admin only. Covers the two-step archived-then-active path.
+        if (currentStatus === "suspended" && !user.isSuperAdmin) {
+          throw suspendedError();
+        }
+        await assertBoardChangeAllowed(user.isSuperAdmin, boardId);
+        const board = { id: boardId };
 
         const setClauses: string[] = [];
         const params: unknown[] = [board.id];
@@ -170,6 +358,9 @@ export default async function handler(
         }
         if (body.visibility !== undefined) {
           pushUpdate("visibility", body.visibility, "visibility");
+        }
+        if (body.status !== undefined) {
+          pushUpdate("status", body.status, "status");
         }
         if (body.allowIndexing !== undefined) {
           pushUpdate("allow_indexing", body.allowIndexing, "allowIndexing");

@@ -20,14 +20,20 @@ import {
 } from "../src/lib/upload.js";
 import { loadBoardData } from "../src/lib/board-data.js";
 import {
+  acceptTerms,
+  fetchMe,
   getAccessToken,
   getOAuthUrl,
   getSession,
   isConfigured,
+  mapNeonAuthError,
+  parseRetryAfterSeconds,
   parseSessionFromHash,
   refreshSession,
   sendMagicLink,
+  sendSignInCode,
   signOut,
+  verifySignInCode,
 } from "../src/lib/auth.js";
 
 function createMemoryStorage() {
@@ -486,5 +492,87 @@ describe("src/lib/auth.js", () => {
 
     await signOut();
     expect(getSession()).toBeNull();
+  });
+
+  it("maps Neon Auth OTP errors to designed states without fixed numbers", async () => {
+    expect(mapNeonAuthError(400, { code: "INVALID_OTP" })).toMatchObject({
+      errorCode: "WRONG_CODE",
+    });
+    expect(mapNeonAuthError(400, { code: "OTP_EXPIRED", message: "Code expired" })).toMatchObject({
+      errorCode: "CODE_EXPIRED",
+    });
+    const tooMany = mapNeonAuthError(
+      429,
+      { code: "TOO_MANY_ATTEMPTS" },
+      new Headers({ "Retry-After": "45" })
+    );
+    expect(tooMany.errorCode).toBe("TOO_MANY_ATTEMPTS");
+    expect(tooMany.retryAfterSeconds).toBe(45);
+    expect(tooMany.error).not.toMatch(/\d/);
+  });
+
+  it("parses Retry-After headers and JSON cooldown fields", () => {
+    expect(parseRetryAfterSeconds(new Headers({ "Retry-After": "30" }), null)).toBe(30);
+    expect(parseRetryAfterSeconds(null, { retryAfter: 18 })).toBe(18);
+    expect(parseRetryAfterSeconds(null, { cooldownSeconds: 25 })).toBe(25);
+    expect(parseRetryAfterSeconds(null, {})).toBe(0);
+  });
+
+  it("handles sendSignInCode, verifySignInCode error mapping, fetchMe, and acceptTerms", async () => {
+    vi.stubGlobal("window", {
+      CORKFOLK_CONFIG: { neonAuthUrl: "https://auth.example.test/neondb/auth" },
+      location: { origin: "https://corkfolk.test", hash: "" },
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/email-otp/send-verification-otp")) {
+          return new Response(JSON.stringify({ ok: true }), {
+            status: 200,
+            headers: { "Retry-After": "20" },
+          });
+        }
+        if (url.endsWith("/sign-in/email-otp")) {
+          return new Response(JSON.stringify({ code: "OTP_EXPIRED", message: "OTP expired" }), {
+            status: 400,
+          });
+        }
+        if (url === "/api/me") {
+          expect((init?.headers as Record<string, string>)?.Authorization).toBe("Bearer jwt-123");
+          return new Response(
+            JSON.stringify({
+              needsTermsAcceptance: true,
+              currentTermsVersion: "2026-12-19",
+              currentPrivacyVersion: "2026-12-19",
+            }),
+            { status: 200 }
+          );
+        }
+        if (url === "/api/me/accept-terms") {
+          const parsed = JSON.parse(String(init?.body || "{}"));
+          expect(parsed).toEqual({
+            termsVersion: "2026-12-19",
+            privacyVersion: "2026-12-19",
+          });
+          return new Response(JSON.stringify({ ok: true }), { status: 200 });
+        }
+        return new Response("", { status: 404 });
+      })
+    );
+
+    const sendRes = await sendSignInCode("host@example.com");
+    expect(sendRes.ok).toBe(true);
+    expect(sendRes.retryAfterSeconds).toBe(20);
+
+    const verifyRes = await verifySignInCode("host@example.com", "123456");
+    expect(verifyRes.ok).toBe(false);
+    expect(verifyRes.errorCode).toBe("CODE_EXPIRED");
+
+    const me = await fetchMe("jwt-123");
+    expect(me?.needsTermsAcceptance).toBe(true);
+
+    const accepted = await acceptTerms("jwt-123", "2026-12-19", "2026-12-19");
+    expect(accepted.ok).toBe(true);
   });
 });

@@ -132,7 +132,7 @@
         </div>
       </section>
 
-      <section class="cf-panel" aria-labelledby="usageHeading">
+      <section id="usageSection" class="cf-panel" aria-labelledby="usageHeading">
         <div class="cf-page-head" style="margin-bottom: 14px;">
           <div>
             <h2 id="usageHeading" style="margin-bottom: 4px;">Plan usage &amp; limits</h2>
@@ -142,7 +142,23 @@
         <div id="usageMeters" class="cf-grid-3"></div>
       </section>
 
-      <section class="cf-panel" aria-labelledby="membersHeading">
+      <section id="boardsSection" class="cf-panel" aria-labelledby="boardsHeading">
+        <div class="cf-page-head" style="margin-bottom: 14px;">
+          <div>
+            <h2 id="boardsHeading" style="margin-bottom: 4px;">Boards</h2>
+            <p id="boardsSummaryText" class="hint" style="margin: 0;"></p>
+          </div>
+          <div id="boardsHeadActions" class="cf-head-actions"></div>
+        </div>
+        <div id="boardsList"></div>
+      </section>
+
+      <section id="myStoriesSection" class="cf-panel" hidden aria-labelledby="myStoriesHeading">
+        <h2 id="myStoriesHeading">Your stories</h2>
+        <div id="myStoriesList"></div>
+      </section>
+
+      <section id="membersSection" class="cf-panel" aria-labelledby="membersHeading">
         <h2 id="membersHeading">Members &amp; roles</h2>
 
         <details class="ws-role-guide">
@@ -203,6 +219,21 @@
             <tbody id="membersTableBody"></tbody>
           </table>
         </div>
+
+        <div id="pendingInvitesWrap" hidden style="margin-top: 22px;">
+          <h3 style="margin: 0 0 10px;">Pending invitations</h3>
+          <div id="pendingInvitesList"></div>
+        </div>
+      </section>
+
+      <section id="settings" class="cf-panel" aria-labelledby="profileSettingsHeading">
+        <h2 id="profileSettingsHeading">Profile settings</h2>
+        <p id="profileSummary" class="hint" style="margin: 0 0 14px;"></p>
+        <div class="cf-actions-row">
+          <a class="btn-ghost" href="/privacy.html">Privacy Policy</a>
+          <a class="btn-ghost" href="/terms.html">Terms of Use</a>
+          <button id="profileSignOutBtn" type="button" class="btn-ghost">Sign out</button>
+        </div>
       </section>
     </div>
   </main>
@@ -251,7 +282,18 @@
 
   <dialog id="confirmActionDialog" class="ws-dialog" aria-labelledby="confirmDialogTitle">
     <h2 id="confirmDialogTitle">Confirm action</h2>
-    <p id="confirmDialogBody" style="margin: 0 0 18px; color: var(--muted);"></p>
+    <p id="confirmDialogBody" style="margin: 0 0 14px; color: var(--muted);"></p>
+    <fieldset id="removeStoryChoiceWrap" hidden style="border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 0 0 16px;">
+      <legend style="font-size: 13px; font-weight: 600; padding: 0 6px;">What should happen to their stories?</legend>
+      <label class="checkbox-row" style="margin-bottom: 8px;">
+        <input type="radio" name="removeStoryAction" value="keep" checked />
+        <span>Keep their stories on the board</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="radio" name="removeStoryAction" value="archive" />
+        <span>Archive their stories (hide from visitors)</span>
+      </label>
+    </fieldset>
     <div class="cf-actions-row" style="justify-content: flex-end;">
       <button id="confirmCancelBtn" type="button" class="btn-ghost">Cancel</button>
       <button id="confirmProceedBtn" type="button" class="btn-danger">Confirm</button>

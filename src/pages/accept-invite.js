@@ -3,6 +3,7 @@ import {
   getSession,
   isConfigured,
   refreshSession,
+  signOut,
 } from "/src/lib/auth.js";
 import { esc } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
@@ -24,15 +25,19 @@ async function init() {
   const acceptPanel = document.getElementById("acceptPanel");
   const acceptAccountLabel = document.getElementById("acceptAccountLabel");
   const acceptInviteBtn = document.getElementById("acceptInviteBtn");
+  const expiredOrUsedPanel = document.getElementById("expiredOrUsedPanel");
+  const expiredSummary = document.getElementById("expiredSummary");
+  const differentEmailPanel = document.getElementById("differentEmailPanel");
+  const differentEmailSummary = document.getElementById("differentEmailSummary");
+  const switchAccountBtn = document.getElementById("switchAccountBtn");
   const acceptedPanel = document.getElementById("acceptedPanel");
   const acceptedSummary = document.getElementById("acceptedSummary");
 
   if (!token) {
-    setBanner(
-      inviteBanner,
-      "error",
-      "<div><strong>Missing invite token:</strong> Ask a workspace owner or admin to send you a fresh invite link.</div>"
-    );
+    if (expiredSummary) {
+      expiredSummary.textContent = "This invite link is missing its token. Ask a workspace owner or admin to send you a fresh invite link.";
+    }
+    if (expiredOrUsedPanel) expiredOrUsedPanel.hidden = false;
     return;
   }
 
@@ -50,17 +55,24 @@ async function init() {
     session = await refreshSession();
   }
 
+  const nextUrl = `/accept-invite.html?token=${encodeURIComponent(token)}`;
+  const loginHref = `/login.html?next=${encodeURIComponent(nextUrl)}`;
+
   if (!session) {
-    const next = `/accept-invite.html?token=${encodeURIComponent(token)}`;
-    if (signInLink) {
-      signInLink.href = `/login.html?next=${encodeURIComponent(next)}`;
-    }
+    if (signInLink) signInLink.href = loginHref;
     signInPrompt.hidden = false;
     return;
   }
 
-  acceptAccountLabel.textContent = `Signed in as ${session.user?.email || "your account"}. Click below to accept your workspace invitation.`;
+  const signedInEmail = session.user?.email || "your account";
+  acceptAccountLabel.textContent = `Signed in as ${signedInEmail}. Click below to accept your workspace invitation.`;
   acceptPanel.hidden = false;
+
+  switchAccountBtn?.addEventListener("click", async () => {
+    switchAccountBtn.disabled = true;
+    await signOut();
+    window.location.assign(loginHref);
+  });
 
   acceptInviteBtn?.addEventListener("click", async () => {
     acceptInviteBtn.disabled = true;
@@ -78,7 +90,27 @@ async function init() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data?.error?.message || "Unable to accept invite.");
+        const msg = data?.error?.message || "Unable to accept invite.";
+        if (res.status === 403 && /different email/i.test(msg)) {
+          acceptPanel.hidden = true;
+          if (differentEmailSummary) {
+            differentEmailSummary.textContent = `You are signed in as ${signedInEmail}, but this invite was sent to another email address. Sign out and sign in with the invited email to accept.`;
+          }
+          if (differentEmailPanel) differentEmailPanel.hidden = false;
+          return;
+        }
+        if (res.status === 404 || res.status === 409 || res.status === 410) {
+          acceptPanel.hidden = true;
+          if (expiredSummary) {
+            expiredSummary.textContent =
+              res.status === 409
+                ? "This invitation has already been accepted. If you are already a member, open your workspaces below."
+                : "This invite link has expired or is no longer valid. Ask your workspace owner or admin to send a fresh invite.";
+          }
+          if (expiredOrUsedPanel) expiredOrUsedPanel.hidden = false;
+          return;
+        }
+        throw new Error(msg);
       }
       acceptPanel.hidden = true;
       acceptedSummary.textContent = `You joined ${data.workspaceName || "the workspace"} as ${data.role || "a member"}.`;
