@@ -31,12 +31,12 @@ CREATE POLICY workspace_pending_invites_manage ON public.workspace_pending_invit
   USING (
     public.has_workspace_role(
       workspace_id,
-      ARRAY['owner', 'admin']::public.workspace_role[]
+      'admin'::public.workspace_role
     )
   )
   WITH CHECK (
     public.has_workspace_role(
       workspace_id,
-      ARRAY['owner', 'admin']::public.workspace_role[]
+      'admin'::public.workspace_role
     )
   );
