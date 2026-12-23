@@ -6,6 +6,7 @@ export type ApiErrorCode =
   | "BAD_REQUEST"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
+  | "INVITE_ONLY"
   | "NOT_FOUND"
   | "CONFLICT"
   | "QUOTA_EXCEEDED"

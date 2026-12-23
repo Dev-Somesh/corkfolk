@@ -3,28 +3,42 @@ import { afterEach, describe, expect, it } from "vitest";
 import { setJwtVerifierForTests } from "../netlify/functions/_lib/auth";
 import { setDbPoolForTests, type DbClient } from "../netlify/functions/_lib/db";
 import { setEmailSenderForTests, type EmailPayload } from "../netlify/functions/_lib/email";
-import superadminEarlyAccessHandler from "../netlify/functions/superadmin-early-access";
+import meHandler, { setInviteOnlyForTests } from "../netlify/functions/me";
+import superadminEarlyAccessHandler, {
+  setNeonAuthUserCreatorForTests,
+} from "../netlify/functions/superadmin-early-access";
 
 const ctx = {} as Context;
 const SIGNUP_ID = "40000000-0000-4000-8000-000000000004";
 
-describe("B6: Super Admin early access list & invite", () => {
+describe("B6: Super Admin early access list, Neon Auth invite & invite-only gate", () => {
   const savedSuperAdmins = process.env.SUPERADMIN_USER_IDS;
 
   afterEach(() => {
     setJwtVerifierForTests(null);
     setDbPoolForTests(null);
     setEmailSenderForTests(null);
+    setNeonAuthUserCreatorForTests(null);
+    setInviteOnlyForTests(null);
     if (savedSuperAdmins === undefined) delete process.env.SUPERADMIN_USER_IDS;
     else process.env.SUPERADMIN_USER_IDS = savedSuperAdmins;
   });
 
-  it("returns 403 for non-Super-Admins, lists signups for Super Admin, and sends early-access invite email", async () => {
+  it("returns status counts, fails safely if Neon Auth/email fails, enforces 24h resend limit, and sends beta invite copy", async () => {
     process.env.SUPERADMIN_USER_IDS = "sa-1";
     const sentEmails: EmailPayload[] = [];
+    let failEmail = false;
     setEmailSenderForTests(async (p) => {
+      if (failEmail) return { sent: false, error: "SMTP unavailable" };
       sentEmails.push(p);
       return { sent: true, id: `msg-${sentEmails.length}` };
+    });
+
+    let failAuth = false;
+    const createdAuthEmails: string[] = [];
+    setNeonAuthUserCreatorForTests(async ({ email }) => {
+      if (failAuth) throw new Error("Neon Auth API error");
+      createdAuthEmails.push(email);
     });
 
     setJwtVerifierForTests(async (token) => {
@@ -49,6 +63,12 @@ describe("B6: Super Admin early access list & invite", () => {
       invited_at: null as string | null,
       invited_by: null as string | null,
       created_at: new Date().toISOString(),
+      account_user_id: null as string | null,
+      last_active_at: null as string | null,
+      company_name: null as string | null,
+      board_count: 0,
+      story_count: 0,
+      workspace_name: null as string | null,
     };
     const auditActions: string[] = [];
 
@@ -99,7 +119,7 @@ describe("B6: Super Admin early access list & invite", () => {
     );
     expect(forbiddenRes.status).toBe(403);
 
-    // 2. Super Admin lists signups
+    // 2. Super Admin lists signups with counts
     const listRes = await superadminEarlyAccessHandler(
       new Request("https://corkfolk.test/api/superadmin/early-access", {
         method: "GET",
@@ -108,10 +128,41 @@ describe("B6: Super Admin early access list & invite", () => {
       ctx
     );
     expect(listRes.status).toBe(200);
-    const listData = (await listRes.json()) as { signups: unknown[] };
+    const listData = (await listRes.json()) as {
+      signups: Array<{ status: string }>;
+      counts: { all: number; waiting: number; invited: number; joined: number; active: number };
+    };
     expect(listData.signups).toHaveLength(1);
+    expect(listData.signups[0].status).toBe("waiting");
+    expect(listData.counts).toEqual({ all: 1, waiting: 1, invited: 0, joined: 0, active: 0 });
 
-    // 3. Super Admin invites signup -> sends email + logs audit
+    // 3. If Neon Auth account creation fails, do NOT mark Invited
+    failAuth = true;
+    const authFailRes = await superadminEarlyAccessHandler(
+      new Request(`https://corkfolk.test/api/superadmin/early-access/${SIGNUP_ID}/invite`, {
+        method: "POST",
+        headers: { Authorization: "Bearer sa-jwt" },
+      }),
+      ctx
+    );
+    expect(authFailRes.status).toBe(500);
+    expect(signupRow.invited_at).toBeNull();
+    failAuth = false;
+
+    // 4. If email fails, do NOT mark Invited
+    failEmail = true;
+    const emailFailRes = await superadminEarlyAccessHandler(
+      new Request(`https://corkfolk.test/api/superadmin/early-access/${SIGNUP_ID}/invite`, {
+        method: "POST",
+        headers: { Authorization: "Bearer sa-jwt" },
+      }),
+      ctx
+    );
+    expect(emailFailRes.status).toBe(502);
+    expect(signupRow.invited_at).toBeNull();
+    failEmail = false;
+
+    // 5. Successful invite creates Neon Auth account, sends exact beta copy, marks Invited, logs audit
     const inviteRes = await superadminEarlyAccessHandler(
       new Request(`https://corkfolk.test/api/superadmin/early-access/${SIGNUP_ID}/invite`, {
         method: "POST",
@@ -120,9 +171,85 @@ describe("B6: Super Admin early access list & invite", () => {
       ctx
     );
     expect(inviteRes.status).toBe(200);
+    expect(createdAuthEmails).toContain("early@example.com");
     expect(auditActions).toContain("early_access.invite");
     expect(sentEmails).toHaveLength(1);
-    expect(sentEmails[0].to).toBe("early@example.com");
-    expect(sentEmails[0].template).toBe("early-access-invite");
+    expect(sentEmails[0].text).toContain(
+      "You're invited to the Corkfolk beta. Sign in with this email address to get started."
+    );
+    expect(sentEmails[0].text.toLowerCase()).not.toContain("your account is ready");
+
+    // 6. Resending within 24h returns 429
+    const resendRes = await superadminEarlyAccessHandler(
+      new Request(`https://corkfolk.test/api/superadmin/early-access/${SIGNUP_ID}/invite`, {
+        method: "POST",
+        headers: { Authorization: "Bearer sa-jwt" },
+      }),
+      ctx
+    );
+    expect(resendRes.status).toBe(429);
+  });
+
+  it("blocks uninvited users in GET /api/me with 403 INVITE_ONLY and allows invited users", async () => {
+    setInviteOnlyForTests(true);
+    let isInvited = false;
+
+    setJwtVerifierForTests(async () => ({
+      sub: "new-user-1",
+      email: "stranger@example.com",
+      email_verified: true,
+      name: "Stranger",
+    }));
+
+    setDbPoolForTests({
+      connect: async (): Promise<DbClient & { release(): void }> => ({
+        release() {},
+        async query<T extends Record<string, unknown>>(sql: string) {
+          const s = sql.replace(/\s+/g, " ").trim();
+          if (s.includes("FROM public.early_access_signups")) {
+            return {
+              rows: isInvited ? ([{ id: SIGNUP_ID }] as unknown as T[]) : [],
+              rowCount: isInvited ? 1 : 0,
+            };
+          }
+          if (s.startsWith("INSERT INTO public.accounts")) {
+            return {
+              rows: [
+                {
+                  user_id: "new-user-1",
+                  email: "stranger@example.com",
+                  display_name: "Stranger",
+                  plan_tier: "free",
+                  status: "active",
+                  email_verified: true,
+                } as unknown as T,
+              ],
+              rowCount: 1,
+            };
+          }
+          return { rows: [], rowCount: 0 };
+        },
+      }),
+    });
+
+    const blocked = await meHandler(
+      new Request("https://corkfolk.test/api/me", {
+        headers: { Authorization: "Bearer jwt" },
+      }),
+      ctx
+    );
+    expect(blocked.status).toBe(403);
+    const blockedBody = (await blocked.json()) as { error: { code: string; message: string } };
+    expect(blockedBody.error.code).toBe("INVITE_ONLY");
+    expect(blockedBody.error.message).toContain("Corkfolk is invite only for now");
+
+    isInvited = true;
+    const allowed = await meHandler(
+      new Request("https://corkfolk.test/api/me", {
+        headers: { Authorization: "Bearer jwt" },
+      }),
+      ctx
+    );
+    expect(allowed.status).toBe(200);
   });
 });

@@ -201,6 +201,8 @@ async function init() {
     boards: [],
     takedowns: [],
     earlyAccess: [],
+    earlyAccessCounts: { all: 0, waiting: 0, invited: 0, joined: 0, active: 0 },
+    earlyAccessFilter: "all",
     selectedBoardId: null,
     pendingTakedown: null,
   };
@@ -576,38 +578,81 @@ async function init() {
 
   function renderEarlyAccessTable() {
     const wrap = document.getElementById("earlyAccessTableWrap");
+    const filtersEl = document.getElementById("earlyAccessFilters");
+    if (filtersEl) {
+      const counts = state.earlyAccessCounts || { all: 0, waiting: 0, invited: 0, joined: 0, active: 0 };
+      const labels = {
+        all: "All",
+        waiting: "Waiting",
+        invited: "Invited",
+        joined: "Joined",
+        active: "Active",
+      };
+      filtersEl.querySelectorAll("[data-ea-filter]").forEach((btn) => {
+        const key = btn.dataset.eaFilter;
+        btn.textContent = `${labels[key] || key} (${counts[key] ?? 0})`;
+        btn.classList.toggle("active", state.earlyAccessFilter === key);
+      });
+    }
+
     if (!wrap) return;
-    const rows = Array.isArray(state.earlyAccess) ? state.earlyAccess : [];
+    const allRows = Array.isArray(state.earlyAccess) ? state.earlyAccess : [];
+    const rows = state.earlyAccessFilter === "all"
+      ? allRows
+      : allRows.filter((r) => (r.status || "waiting") === state.earlyAccessFilter);
+
     if (!rows.length) {
-      wrap.innerHTML = '<p class="hint">No early access sign-ups yet.</p>';
+      wrap.innerHTML = '<p class="hint">No early access sign-ups in this view.</p>';
       return;
     }
+
+    const statusToneMap = {
+      waiting: "info",
+      invited: "warn",
+      joined: "ok",
+      active: "ok",
+    };
+    const statusLabelMap = {
+      waiting: "Waiting",
+      invited: "Invited",
+      joined: "Joined",
+      active: "Active",
+    };
+
     wrap.innerHTML = `
       <div tabindex="0" role="region" aria-label="Early access sign-ups" class="table-wrapper">
         <table class="cf-table">
           <thead>
             <tr>
               <th>Person</th>
-              <th>Who it is for</th>
-              <th>Signed up</th>
+              <th>Date asked</th>
               <th>Status</th>
+              <th>Activity</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             ${rows.map((r) => {
-              const invited = Boolean(r.invited_at);
+              const st = r.status || (r.invited_at ? "invited" : "waiting");
+              const isJoinedOrActive = st === "joined" || st === "active";
+              const activityParts = isJoinedOrActive
+                ? [
+                    `Last sign-in: ${r.last_active_at ? new Date(r.last_active_at).toLocaleDateString() : "Unknown"}`,
+                    `${r.board_count ?? 0} boards, ${r.story_count ?? 0} stories`,
+                    ...(r.workspace_name ? [`Workspace: ${r.workspace_name}`] : []),
+                  ]
+                : [r.audience || ""].filter(Boolean);
               return `
                 <tr>
                   <th>
                     <div>${esc(r.name || r.email)}</div>
                     ${r.name ? `<div class="cf-mono">${esc(r.email)}</div>` : ""}
                   </th>
-                  <td data-label="Audience">${esc(r.audience || "")}${r.idea ? `<div class="hint">${esc(r.idea.slice(0, 100))}</div>` : ""}</td>
-                  <td data-label="Signed up">${esc(new Date(r.created_at).toLocaleDateString())}</td>
-                  <td data-label="Status"><span class="cf-pill ${invited ? "ok" : "info"}">${invited ? "Invited" : "Waiting"}</span></td>
+                  <td data-label="Date asked">${esc(new Date(r.created_at).toLocaleDateString())}</td>
+                  <td data-label="Status"><span class="cf-pill ${statusToneMap[st] || "info"}">${esc(statusLabelMap[st] || st)}</span></td>
+                  <td data-label="Activity">${activityParts.map((p) => `<div>${esc(p)}</div>`).join("")}</td>
                   <td data-label="Actions">
-                    <button type="button" class="btn-primary btn-sm" data-invite-early="${esc(r.id)}">${invited ? "Resend invite" : "Invite"}</button>
+                    <button type="button" class="btn-primary btn-sm" data-invite-early="${esc(r.id)}">${r.invited_at ? "Resend invite" : "Invite"}</button>
                   </td>
                 </tr>
               `;
@@ -619,8 +664,9 @@ async function init() {
   }
 
   async function loadEarlyAccess() {
-    const data = await apiJson("/api/superadmin/early-access").catch(() => ({ signups: [] }));
+    const data = await apiJson("/api/superadmin/early-access").catch(() => ({ signups: [], counts: { all: 0, waiting: 0, invited: 0, joined: 0, active: 0 } }));
     state.earlyAccess = data.signups || [];
+    state.earlyAccessCounts = data.counts || { all: state.earlyAccess.length, waiting: 0, invited: 0, joined: 0, active: 0 };
     renderEarlyAccessTable();
   }
 
@@ -1100,6 +1146,13 @@ async function init() {
     e.preventDefault();
     renderAuditLog();
   });
+  document.getElementById("earlyAccessFilters")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-ea-filter]");
+    if (!btn) return;
+    state.earlyAccessFilter = btn.dataset.eaFilter || "all";
+    renderEarlyAccessTable();
+  });
+
   document.getElementById("auditActionFilter")?.addEventListener("change", () => {
     renderAuditLog();
   });

@@ -285,7 +285,14 @@
 
         <section id="panelEarlyAccess" class="cf-panel" role="tabpanel" aria-labelledby="tabEarlyAccess" hidden>
           <h2>Early access sign-ups</h2>
-          <p class="hint" style="margin-bottom: 14px;">Invite people on the early access list to sign in and create their first board.</p>
+          <p class="hint" style="margin-bottom: 14px;">Invite people on the early access list to create their account and sign in to Corkfolk.</p>
+          <div id="earlyAccessFilters" class="cf-head-actions" role="group" aria-label="Filter early access by status" style="margin-bottom: 14px;">
+            <button type="button" class="chip active" data-ea-filter="all">All (0)</button>
+            <button type="button" class="chip" data-ea-filter="waiting">Waiting (0)</button>
+            <button type="button" class="chip" data-ea-filter="invited">Invited (0)</button>
+            <button type="button" class="chip" data-ea-filter="joined">Joined (0)</button>
+            <button type="button" class="chip" data-ea-filter="active">Active (0)</button>
+          </div>
           <div id="earlyAccessTableWrap"></div>
         </section>
 

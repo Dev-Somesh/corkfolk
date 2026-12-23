@@ -122,11 +122,39 @@ async function init() {
   }
 
   if (session) {
-    signedInPanel.hidden = false;
-    loginPanel.hidden = true;
-    const label = session.user?.email || session.user?.name || "Authenticated session";
-    signedInUser.textContent = `Signed in as ${label}.`;
-    continueLink.href = safeNext;
+    let inviteOnlyBlocked = false;
+    if (session.access_token) {
+      try {
+        const meRes = await fetch("/api/me", {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        if (meRes.status === 403) {
+          const meErr = await meRes.json().catch(() => ({}));
+          if (meErr?.error?.code === "INVITE_ONLY") {
+            inviteOnlyBlocked = true;
+            await signOut().catch(() => {});
+          }
+        }
+      } catch {
+        // Ignore network errors on optional invite-only check
+      }
+    }
+
+    if (inviteOnlyBlocked) {
+      signedInPanel.hidden = true;
+      loginPanel.hidden = false;
+      setBanner(
+        statusBanner,
+        "info",
+        '<div><strong>Corkfolk is invite only for now.</strong> <a href="/index.html#early">Ask for early access</a> to get your invite.</div>'
+      );
+    } else {
+      signedInPanel.hidden = false;
+      loginPanel.hidden = true;
+      const label = session.user?.email || session.user?.name || "Authenticated session";
+      signedInUser.textContent = `Signed in as ${label}.`;
+      continueLink.href = safeNext;
+    }
   }
 
   signOutBtn?.addEventListener("click", async () => {

@@ -1,6 +1,7 @@
 import type { Context } from "@netlify/functions";
 import { afterEach, describe, expect, it } from "vitest";
 import { setJwtVerifierForTests } from "../netlify/functions/_lib/auth";
+import { setCachePurgerForTests } from "../netlify/functions/_lib/cache";
 import superadminTakedownsHandler from "../netlify/functions/superadmin-takedowns";
 import { setDbPoolForTests, type DbClient } from "../netlify/functions/_lib/db";
 import { setEmailSenderForTests, type EmailPayload } from "../netlify/functions/_lib/email";
@@ -22,6 +23,7 @@ describe("G6: Public takedown request, owner notification, and admin resolution"
 
   afterEach(() => {
     setJwtVerifierForTests(null);
+    setCachePurgerForTests(null);
     if (savedSuperAdmins === undefined) delete process.env.SUPERADMIN_USER_IDS;
     else process.env.SUPERADMIN_USER_IDS = savedSuperAdmins;
     setDbPoolForTests(null);
@@ -427,7 +429,116 @@ describe("G6: Public takedown request, owner notification, and admin resolution"
     expect(storyStatus).toBe("archived");
     expect(platformAuditActions).toContain("superadmin.takedown.remove");
 
-    // 5. Owner one-click hide
+    // 4b. Second Super Admin decision gets 409
+    const secondSa = await superadminTakedownsHandler(
+      new Request(`https://corkfolk.test/api/superadmin/takedowns/${TD_ID}/decide`, {
+        method: "POST",
+        headers: { Authorization: "Bearer sa-jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ decision: "keep", reason: "Trying to decide twice." }),
+      }),
+      ctx
+    );
+    expect(secondSa.status).toBe(409);
+
+    // 5. Second owner decision on already-resolved takedown gets 409
+    const secondOwner = await takedownHandler(
+      new Request(`https://corkfolk.test/api/takedowns/${TD_ID}/resolve`, {
+        method: "POST",
+        headers: { Authorization: "Bearer owner-jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "hide" }),
+      }),
+      ctx
+    );
+    expect(secondOwner.status).toBe(409);
+  });
+
+  it("Round 2: reply keeps resolved_by null while open, hide purges CDN cache, and second decision returns 409", async () => {
+    process.env.IP_HASH_SALT = "test-salt-value-at-least-32-chars-long";
+    process.env.SUPERADMIN_USER_IDS = "sa-1";
+    const purgedTags: string[][] = [];
+    setCachePurgerForTests(async (tags) => {
+      purgedTags.push(tags);
+    });
+    setEmailSenderForTests(async () => ({ sent: true, id: "msg-1" }));
+    setJwtVerifierForTests(async (token) => {
+      if (token === "owner-jwt") {
+        return { sub: "owner-1", email: "owner@example.com", email_verified: true, name: "Owner" };
+      }
+      return null;
+    });
+
+    const tdRow: Record<string, unknown> = {
+      id: TD_ID,
+      board_id: BOARD_ID,
+      story_id: STORY_ID,
+      requester_email: "person@example.com",
+      requester_name: "Alex",
+      request_type: "removal",
+      reason: "Please remove",
+      status: "open",
+      owner_decision: null,
+      resolution_note: null,
+      resolved_role: null,
+      resolved_by: null,
+      resolved_at: null,
+      created_at: new Date().toISOString(),
+    };
+
+    setDbPoolForTests({
+      connect: async (): Promise<DbClient & { release(): void }> => ({
+        release() {},
+        async query<T extends Record<string, unknown>>(sql: string, params: unknown[] = []) {
+          const s = sql.replace(/\s+/g, " ").trim();
+          if (s.startsWith("INSERT INTO public.accounts")) {
+            return {
+              rows: [{ user_id: "owner-1", email: "owner@example.com", display_name: "Owner", plan_tier: "free", status: "active", email_verified: true } as unknown as T],
+              rowCount: 1,
+            };
+          }
+          if (s.includes("FROM public.takedown_requests tr JOIN public.boards b")) {
+            return { rows: [{ ...tdRow, board_title: "Harborview" } as unknown as T], rowCount: 1 };
+          }
+          if (s.includes("FROM public.boards WHERE") || (s.includes("FROM public.boards b") && s.includes("b.id = $1"))) {
+            return {
+              rows: [{ id: BOARD_ID, slug: "harborview", status: "active", created_by: "owner-1", owner_status: "active", member_role: "owner" } as unknown as T],
+              rowCount: 1,
+            };
+          }
+          if (s.startsWith("UPDATE public.stories SET status = 'archived'")) {
+            return { rows: [], rowCount: 1 };
+          }
+          if (s.startsWith("UPDATE public.takedown_requests SET status = $2")) {
+            const nextStatus = String(params[1]);
+            tdRow.status = nextStatus;
+            tdRow.owner_decision = params[2];
+            tdRow.resolution_note = params[3];
+            if (nextStatus !== "open") {
+              tdRow.resolved_role = params[4];
+              tdRow.resolved_by = params[5];
+              tdRow.resolved_at = new Date().toISOString();
+            }
+            return { rows: [tdRow as unknown as T], rowCount: 1 };
+          }
+          return { rows: [], rowCount: 0 };
+        },
+      }),
+    });
+
+    // 1. Reply keeps status open and resolved_by null
+    const replyRes = await takedownHandler(
+      new Request(`https://corkfolk.test/api/takedowns/${TD_ID}/resolve`, {
+        method: "POST",
+        headers: { Authorization: "Bearer owner-jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reply", reason: "We are looking into this right now." }),
+      }),
+      ctx
+    );
+    expect(replyRes.status).toBe(200);
+    const replyData = (await replyRes.json()) as { takedown: { status: string; resolved_by: string | null } };
+    expect(replyData.takedown.status).toBe("open");
+    expect(replyData.takedown.resolved_by).toBeNull();
+
+    // 2. Hide succeeds and purges CDN cache
     const hideRes = await takedownHandler(
       new Request(`https://corkfolk.test/api/takedowns/${TD_ID}/resolve`, {
         method: "POST",
@@ -437,6 +548,17 @@ describe("G6: Public takedown request, owner notification, and admin resolution"
       ctx
     );
     expect(hideRes.status).toBe(200);
-    expect(auditActions).toContain("takedown.hide");
+    expect(purgedTags).toEqual([[`board-${BOARD_ID}`]]);
+
+    // 3. Second decision gets 409
+    const dupRes = await takedownHandler(
+      new Request(`https://corkfolk.test/api/takedowns/${TD_ID}/resolve`, {
+        method: "POST",
+        headers: { Authorization: "Bearer owner-jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "keep", reason: "Should be rejected as 409" }),
+      }),
+      ctx
+    );
+    expect(dupRes.status).toBe(409);
   });
 });

@@ -6,6 +6,7 @@ import {
   verifyBearerToken,
 } from "./_lib/auth";
 import { withServiceContext } from "./_lib/db";
+import { purgeBoardCache } from "./_lib/cache";
 import { sendTakedownConfirmationEmail } from "./_lib/email";
 import {
   ApiError,
@@ -128,10 +129,13 @@ export default withErrorHandling(async function handler(
         board_id: string;
         story_id: string | null;
         requester_email: string;
+        status: string;
+        resolved_role: string | null;
         board_title: string;
         board_slug: string;
       }>(
         `SELECT tr.id, tr.board_id, tr.story_id, tr.requester_email,
+                tr.status, tr.resolved_role,
                 b.title AS board_title, b.slug AS board_slug
          FROM public.takedown_requests tr
          JOIN public.boards b ON b.id = tr.board_id
@@ -142,6 +146,12 @@ export default withErrorHandling(async function handler(
       const existing = existingRes.rows[0];
       if (!existing) {
         throw new ApiError(404, "NOT_FOUND", "Takedown request not found.");
+      }
+      if (
+        existing.status === "resolved" ||
+        (existing.status === "dismissed" && existing.resolved_role === "superadmin")
+      ) {
+        throw new ApiError(409, "CONFLICT", "This takedown request has already been decided.");
       }
 
       const nextStatus = body.decision === "remove" ? "resolved" : "dismissed";
@@ -184,12 +194,20 @@ export default withErrorHandling(async function handler(
       );
 
       return {
+        boardId: existing.board_id,
         takedown: upd.rows[0],
         boardTitle: existing.board_title,
         requesterEmail: existing.requester_email,
         note,
       };
     });
+
+    if (body.decision === "remove") {
+      await purgeBoardCache(result.boardId, {
+        req,
+        source: "superadmin-takedown-remove",
+      });
+    }
 
     await sendTakedownConfirmationEmail({
       to: result.requesterEmail,

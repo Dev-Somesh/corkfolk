@@ -410,34 +410,3 @@ export async function sendUsageAlertEmail(params: {
 
   return sendTransactionalEmail({ to: params.to, subject, text, html, template: "usage-alert" });
 }
-
-export async function sendEarlyAccessInviteEmail(params: {
-  to: string;
-  name?: string | null;
-  signInUrl: string;
-}): Promise<EmailSendResult> {
-  const greeting = params.name ? `Hi ${params.name},` : "Hi there,";
-  const subject = "Your Corkfolk early access invite is ready";
-  const heading = "You're invited to Corkfolk";
-  const cta = { label: "Sign in to Corkfolk", url: params.signInUrl };
-  const footerNote = "You got this email because you asked for early access on Corkfolk.";
-  const bodyLine = "Your account is ready for the Corkfolk beta. Use the button below to sign in with your email code and start your first board.";
-
-  const text = renderEmailText({
-    heading,
-    paragraphs: [greeting, bodyLine],
-    cta,
-    footerNote,
-  });
-  const html = renderEmailLayout({
-    preheader: "Your Corkfolk early access invite is ready.",
-    heading,
-    bodyHtml:
-      emailParagraph(escapeHtml(greeting)) +
-      emailParagraph(bodyLine),
-    cta,
-    footerNote,
-  });
-
-  return sendTransactionalEmail({ to: params.to, subject, text, html, template: "early-access-invite" });
-}

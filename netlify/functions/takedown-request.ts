@@ -284,6 +284,10 @@ export default withErrorHandling(async function handler(
 
       const { role } = await requireBoardRole(db, existing.board_id, user.userId, ["owner", "editor"], false);
 
+      if (existing.status !== "open") {
+        throw new ApiError(409, "CONFLICT", "This takedown request has already been decided.");
+      }
+
       let nextStatus: "open" | "resolved" | "dismissed" = body.status || "resolved";
       let nextDecision: "hidden" | "kept" | "replied" | null = null;
       let auditAction = `takedown.${nextStatus}`;
@@ -316,8 +320,8 @@ export default withErrorHandling(async function handler(
              SET status = $2,
                  owner_decision = $3,
                  resolution_note = $4,
-                 resolved_role = $5,
-                 resolved_by = $6,
+                 resolved_role = CASE WHEN $2 = 'open' THEN resolved_role ELSE $5 END,
+                 resolved_by = CASE WHEN $2 = 'open' THEN resolved_by ELSE $6 END,
                  resolved_at = CASE WHEN $2 = 'open' THEN resolved_at ELSE now() END
              WHERE id = $1::uuid
              RETURNING id, board_id, story_id, requester_email, requester_name, about_person, story_link,
