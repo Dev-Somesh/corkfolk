@@ -1,6 +1,6 @@
 # B9: Legal pages and public content
 
-**Status:** Not started
+**Status:** In progress
 **Depends on:** B0. The owner approves the text.
 
 ## Why it's needed on day 1
