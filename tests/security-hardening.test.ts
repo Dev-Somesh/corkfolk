@@ -1,9 +1,16 @@
 import type { Context } from "@netlify/functions";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setDbPoolForTests, type DbClient } from "../netlify/functions/_lib/db";
 import { withErrorHandling } from "../netlify/functions/_lib/http";
+import {
+  resetRateLimitsForTests,
+  setRateLimiterForTests,
+  setTurnstileVerifierForTests,
+} from "../netlify/functions/_lib/turnstile";
 import boardsCreateHandler from "../netlify/functions/boards-create";
 import boardsGetHandler from "../netlify/functions/boards-get";
 import boardsPatchHandler from "../netlify/functions/boards-patch";
+import earlyAccessHandler from "../netlify/functions/early-access";
 import invitesHandler from "../netlify/functions/invites";
 import mediaFinalizeHandler from "../netlify/functions/media-finalize";
 import mediaUploadUrlHandler from "../netlify/functions/media-upload-url";
@@ -79,5 +86,102 @@ describe("S2: Authentication runs before schema validation", () => {
       expect(body.error?.code, label).toBe(expectedCode);
       expect(body.error?.details, label).toBeUndefined();
     }
+  });
+});
+
+describe("S6: /api/early-access insert-only, per-IP rate limit, and Turnstile fail-closed", () => {
+  const savedTurnstileSecret = process.env.TURNSTILE_SECRET_KEY;
+  const savedDev = process.env.CORKFOLK_DEV;
+  const savedIpSalt = process.env.IP_HASH_SALT;
+
+  afterEach(() => {
+    setDbPoolForTests(null);
+    setRateLimiterForTests(null);
+    setTurnstileVerifierForTests(null);
+    resetRateLimitsForTests();
+    if (savedTurnstileSecret === undefined) delete process.env.TURNSTILE_SECRET_KEY;
+    else process.env.TURNSTILE_SECRET_KEY = savedTurnstileSecret;
+    if (savedDev === undefined) delete process.env.CORKFOLK_DEV;
+    else process.env.CORKFOLK_DEV = savedDev;
+    if (savedIpSalt === undefined) delete process.env.IP_HASH_SALT;
+    else process.env.IP_HASH_SALT = savedIpSalt;
+  });
+
+  it("fails closed when TURNSTILE_SECRET_KEY is missing outside dev mode, rate-limits per IP, and only inserts", async () => {
+    process.env.IP_HASH_SALT = "test-salt-value-at-least-32-chars-long";
+    delete process.env.CORKFOLK_DEV;
+    delete process.env.TURNSTILE_SECRET_KEY;
+
+    const executedSql: string[] = [];
+    const rateCounts = new Map<string, number>();
+    setDbPoolForTests({
+      connect: async (): Promise<DbClient & { release(): void }> => ({
+        release() {},
+        async query<T extends Record<string, unknown>>(sql: string, params?: unknown[]) {
+          executedSql.push(sql);
+          if (sql.includes("INSERT INTO public.rate_limits")) {
+            const key = String(params?.[0] ?? "");
+            const next = (rateCounts.get(key) ?? 0) + 1;
+            rateCounts.set(key, next);
+            return {
+              rows: [{ hits: next, retry_after: 60 } as unknown as T],
+              rowCount: 1,
+            };
+          }
+          if (sql.includes("INSERT INTO public.early_access_signups")) {
+            return {
+              rows: [{ id: "ea-1", created_at: "2026-12-23T00:00:00Z" } as unknown as T],
+              rowCount: 1,
+            };
+          }
+          return { rows: [], rowCount: 0 };
+        },
+      }),
+    });
+
+    const makeReq = (email: string, token?: string) =>
+      new Request("https://corkfolk.test/api/early-access", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-nf-client-connection-ip": "203.0.113.10",
+        },
+        body: JSON.stringify({
+          email,
+          audience: "A community or club",
+          ...(token ? { turnstileToken: token } : {}),
+        }),
+      });
+
+    // 1. Missing TURNSTILE_SECRET_KEY outside dev mode -> 503 SERVICE_UNAVAILABLE (fail closed)
+    const noSecretRes = await earlyAccessHandler(makeReq("a@example.com", "tok"), ctx);
+    expect(noSecretRes.status).toBe(503);
+    expect(executedSql.filter((s) => s.includes("early_access_signups"))).toHaveLength(0);
+
+    // 2. With verifier active: missing token fails closed (403), no insert
+    setTurnstileVerifierForTests((tok) => tok === "valid-token");
+    const missingTokRes = await earlyAccessHandler(makeReq("b@example.com"), ctx);
+    expect(missingTokRes.status).toBe(403);
+    expect(executedSql.filter((s) => s.includes("early_access_signups"))).toHaveLength(0);
+
+    // 3. Valid requests succeed up to per-IP limit (5 per hour total), 6th is 429 RATE_LIMITED
+    for (let i = 0; i < 3; i++) {
+      const okRes = await earlyAccessHandler(makeReq(`user${i}@example.com`, "valid-token"), ctx);
+      expect(okRes.status).toBe(201);
+    }
+    const rateLimitedRes = await earlyAccessHandler(makeReq("user3@example.com", "valid-token"), ctx);
+    expect(rateLimitedRes.status).toBe(429);
+
+    const insertQueries = executedSql.filter((s) =>
+      s.includes("early_access_signups")
+    );
+    expect(insertQueries).toHaveLength(3);
+    for (const q of insertQueries) {
+      expect(q.trim().toUpperCase().startsWith("INSERT INTO PUBLIC.EARLY_ACCESS_SIGNUPS")).toBe(true);
+    }
+    expect(
+      executedSql.some((s) => s.includes("INSERT INTO public.rate_limits"))
+    ).toBe(true);
+    expect(Array.from(rateCounts.keys()).some((k) => k.startsWith("early-access:ip:"))).toBe(true);
   });
 });
