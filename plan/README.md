@@ -5,7 +5,8 @@ This is where the work to launch Corkfolk is organised. It is written for the co
 **Start here:**
 1. Read [AGENT-RULES.md](AGENT-RULES.md). It applies to every task.
 2. Pick the first open workstream in [1-beta/README.md](1-beta/README.md), following the order and dependencies there.
-3. Before calling the beta done, check [BETA-CHECKLIST.md](BETA-CHECKLIST.md).
+3. Check [SYSTEM-DESIGN-FIXES.md](SYSTEM-DESIGN-FIXES.md) (SD1 to SD7). SD1, SD2 and SD6 are needed before the beta, and they overlap with B3, B4, B5 and B8.
+4. Before calling the beta done, check [BETA-CHECKLIST.md](BETA-CHECKLIST.md).
 
 ## The three phases
 

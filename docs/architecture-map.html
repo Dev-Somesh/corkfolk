@@ -178,7 +178,7 @@
       top: 0;
       left: 0;
       width: 1760px;
-      height: 1500px;
+      height: 1660px;
       transform-origin: 0 0;
     }
 
@@ -186,7 +186,7 @@
       position: absolute;
       inset: 0;
       width: 1760px;
-      height: 1500px;
+      height: 1660px;
       pointer-events: none;
       overflow: visible;
     }
@@ -206,6 +206,7 @@
     .wire.flow-neon { stroke: var(--indigo); }
     .wire.flow-rbac { stroke: #6D28D9; }
     .wire.flow-billing { stroke: var(--amber); }
+    .wire.flow-ops { stroke: var(--deep); }
 
     .wire.dimmed { opacity: 0.14; }
     .wire.highlighted {
@@ -469,10 +470,11 @@
   <header class="toolbar">
     <div class="brand-group">
       <span class="brand-title">Corkfolk Workflow Map</span>
-      <span class="badge">backend-v1</span>
+      <span class="badge">main &middot; 577b5c3 &middot; 23 Dec 2026</span>
       <div class="view-switch" role="group" aria-label="Diagram layout mode">
-        <button type="button" class="view-btn active" id="viewUnifiedBtn" data-view="unified">Unified Umbrella</button>
-        <button type="button" class="view-btn" id="viewLanesBtn" data-view="lanes">6 Lanes</button>
+        <button type="button" class="view-btn active" id="viewCategoryBtn" data-view="category">By Category</button>
+        <button type="button" class="view-btn" id="viewUnifiedBtn" data-view="unified">Unified Umbrella</button>
+        <button type="button" class="view-btn" id="viewLanesBtn" data-view="lanes">7 Lanes</button>
       </div>
     </div>
 
@@ -485,6 +487,7 @@
       <button type="button" class="pill-btn" data-flow="neon">Neon Dev &rarr; Prod</button>
       <button type="button" class="pill-btn" data-flow="rbac">Workspaces &amp; RBAC</button>
       <button type="button" class="pill-btn" data-flow="billing">Plans &amp; Billing</button>
+      <button type="button" class="pill-btn" data-flow="ops">Trust, Email &amp; Ops</button>
     </div>
 
     <div class="toolbar-actions">
@@ -495,16 +498,18 @@
   <main class="workspace">
     <section class="canvas-shell" id="canvasShell" aria-label="Interactive n8n-style workflow diagram">
       <div class="canvas-stage" id="canvasStage">
-        <svg class="wires" id="wireSvg" viewBox="0 0 1820 1500" aria-hidden="true"></svg>
+        <svg class="wires" id="wireSvg" viewBox="0 0 1820 1660" aria-hidden="true"></svg>
 
         <div class="lane-tag lane-only" style="left:28px;top:22px;">1. Auth &amp; Board Creation</div>
         <div class="lane-tag lane-only" style="left:28px;top:248px;">2. Invite Submission &amp; EXIF-Stripped Media Pipeline</div>
         <div class="lane-tag lane-only" style="left:28px;top:518px;">3. Moderation, Public Board / Map &amp; Hard Delete</div>
         <div class="lane-tag lane-only" style="left:28px;top:768px;">4. CEO Super Admin &amp; Neon Dev &rarr; Prod Promotion</div>
-        <div class="lane-tag lane-only" style="left:28px;top:978px;">5. Workspaces &amp; Roles (RBAC Launch Proposal)</div>
-        <div class="lane-tag lane-only" style="left:28px;top:1214px;">6. Plans &amp; Billing (Entitlements Launch Proposal)</div>
+        <div class="lane-tag lane-only" style="left:28px;top:978px;">5. Workspaces &amp; Roles (live: 0005 + policy.ts)</div>
+        <div class="lane-tag lane-only" style="left:28px;top:1440px;">7. Trust, Email &amp; Ops (takedowns, account rights, health, CI)</div>
+        <div class="lane-tag lane-only" style="left:28px;top:1214px;">6. Plans &amp; Billing (entitlements live, payments planned)</div>
 
         <div class="lane-tag unified-only" style="left:36px;top:14px;">Triggers &amp; UI</div>
+        <div class="lane-tag unified-only" style="left:36px;top:868px;">Trust, Email &amp; Ops</div>
         <div class="lane-tag unified-only" style="left:310px;top:14px;">Auth, Workspace &amp; Actions</div>
         <div class="lane-tag unified-only" style="left:585px;top:14px;">Gateways &amp; Media Staging</div>
         <div class="lane-tag unified-only" style="left:875px;top:14px;">Policy Engine (can + withinLimit)</div>
@@ -518,7 +523,7 @@
         <button type="button" class="zoom-btn" id="zoomInBtn" aria-label="Zoom in">+</button>
         <button type="button" class="zoom-btn" id="fitBtn" style="padding:0 8px;">Fit</button>
       </div>
-      <div class="hint-chip">Drag canvas to pan · Scroll to zoom · Click any node</div>
+      <div class="hint-chip">Drag canvas to pan · Scroll to zoom · Click any node (By Category shows its wires only)</div>
     </section>
 
     <aside class="inspector" id="inspector" aria-live="polite">
@@ -552,6 +557,7 @@
           <div class="legend-item"><span class="swatch" style="background:var(--green)"></span>S3 Storage</div>
           <div class="legend-item"><span class="swatch" style="background:var(--amber)"></span>Billing / Alert</div>
           <div class="legend-item"><span class="swatch" style="background:#6D28D9"></span>Workspaces / RBAC</div>
+          <div class="legend-item"><span class="swatch" style="background:var(--deep)"></span>Trust / Ops wires</div>
         </div>
       </div>
     </aside>
@@ -565,14 +571,16 @@
         x: 34, y: 66, w: 205, h: 74,
         flow: "auth", type: "t-ui", icon: "UI",
         title: "login.html",
-        sub: "Magic link / OAuth UI",
+        sub: "6-digit email code",
         ports: { out: true },
-        files: ["login.html", "src/pages/login.js", "src/lib/auth.js"],
+        files: ["login.html", "src/pages/login.js", "src/lib/auth.js", "tests/auth-verifier.test.ts"],
         guards: [
+          "Typed one-time code, because mail link scanners used up magic links",
+          "Google button shows only when VITE_AUTH_GOOGLE=true",
           "Sanitizes ?next= to relative path only (blocks // and external URLs)",
           "Ignores #access_token= fragments (cookies + /token only)"
         ],
-        summary: "User initiates sign-in via Neon Managed Better Auth and receives a verified session."
+        summary: "Person asks for an emailed 6-digit code, types it in, and gets a verified Neon Auth session."
       },
       {
         id: "neon_auth",
@@ -584,7 +592,8 @@
         files: ["netlify/functions/_lib/auth.ts", "src/lib/auth.js"],
         guards: [
           "Verified via NEON_AUTH_JWKS_URL (EdDSA)",
-          "Captures email_verified === true before superadmin check"
+          "Captures email_verified === true before superadmin check",
+          "Forwards neon_auth_session_verifier to get-session; JWT read from set-auth-jwt header"
         ],
         summary: "Issues short-lived EdDSA JWTs verified server-side on every authenticated API call."
       },
@@ -597,6 +606,7 @@
         ports: { in: true, out: true },
         files: ["create.html", "src/pages/create.js", "src/lib/templates.js"],
         guards: [
+          "First-run onboarding picks workspace + template (G5)",
           "noindex + X-Robots-Tag: noindex",
           "Configurable role presets from BOARD_TEMPLATES"
         ],
@@ -609,7 +619,7 @@
         title: "POST /api/boards",
         sub: "Workspace board limit + auth",
         ports: { in: true, outTop: true, outBot: true },
-        files: ["netlify/functions/boards-create.ts", "netlify/functions/_lib/quotas.ts", "docs/RBAC-AND-PLANS.md"],
+        files: ["netlify/functions/boards-create.ts", "netlify/functions/_lib/policy.ts", "netlify/functions/_lib/entitlements.ts", "netlify/functions/_lib/quotas.ts"],
         guards: [
           "Checks can(user, 'create_board', workspace) and workspace board limit via withinLimit()",
           "Syncs public.accounts (unique lower(email) index) in single transaction"
@@ -623,7 +633,7 @@
         title: "Postgres: Board Ready",
         sub: "boards, roles, members",
         ports: { in: true },
-        files: ["db/migrations/0001_init.sql", "db/migrations/0002_rls.sql"],
+        files: ["db/migrations/0001_init.sql", "db/migrations/0002_rls.sql", "db/migrations/0003_unlisted_board_rpc.sql"],
         guards: [
           "Trigger protects last board owner from removal",
           "Non-owner corkfolk_app role enforces tenant RLS"
@@ -652,7 +662,7 @@
         flow: "media", type: "t-api", icon: "fn",
         title: "Invite Generator",
         sub: "Checks role & invite limit",
-        ports: { out: true },
+        ports: { in: true, out: true },
         files: ["netlify/functions/invites.ts", "src/pages/admin.js", "docs/RBAC-AND-PLANS.md"],
         guards: [
           "Checks role permission (can()) and workspace active invite link limit (withinLimit())",
@@ -669,7 +679,7 @@
         ports: { in: true, outTop: true, outBot: true },
         files: ["submit.html", "src/pages/submit.js", "src/lib/upload.js"],
         guards: [
-          "Requires consent checklist (and guardian check for <18)",
+          "Requires consent checklist; minors need guardian confirmation, enforced again on approval (G7)",
           "Client pre-checks 5 MB limit and allowed MIME types"
         ],
         summary: "Contributor fills in quote, story, place, optional photo or YouTube URL, and consent."
@@ -684,7 +694,8 @@
         files: ["netlify/functions/media-upload-url.ts", "netlify/functions/_lib/turnstile.ts"],
         guards: [
           "Turnstile + MEDIA_TOKEN_SECRET fail closed unless CORKFOLK_DEV=1",
-          "Inserts pending row in story_media"
+          "Raw uploads go to the private bucket; fails closed if STORAGE_RAW_BUCKET is unset (S4)",
+          "Signed URL capped at 5 MB, plus HeadObject size check"
         ],
         summary: "Issues a 5-minute presigned S3 PUT URL for raw/{boardId}/{mediaId} and an HMAC finalize token."
       },
@@ -698,7 +709,7 @@
         files: ["netlify/functions/_lib/storage.ts", "neon.ts"],
         guards: [
           "Direct browser PUT avoids Netlify function payload limits",
-          "Unfinalized pending uploads purged by cleanup-media.ts"
+          "Unfinalized pending uploads purged daily by cleanup-media.ts"
         ],
         summary: "Stores temporary raw upload before server-side image sanitization."
       },
@@ -726,7 +737,8 @@
         files: ["netlify/functions/stories-submit.ts", "netlify/functions/_lib/http.ts"],
         guards: [
           "Forces status = 'pending_review' for invite submissions",
-          "Hashes IP with IP_HASH_SALT (min 32 chars, fail-closed)"
+          "Hashes IP with IP_HASH_SALT (min 32 chars, fail-closed); rate_limits table (0004)",
+          "Auth checked before schema validation on every mutation (S2)"
         ],
         summary: "Redeems invite atomically and inserts story + private consent_records row."
       },
@@ -736,7 +748,7 @@
         flow: "media", type: "t-db", icon: "DB",
         title: "Postgres: Pending Queue",
         sub: "stories + consent_records",
-        ports: { in: true },
+        ports: { in: true, out: true },
         files: ["db/migrations/0001_init.sql"],
         guards: [
           "consent_records never returned by public endpoints",
@@ -752,7 +764,7 @@
         flow: "public", type: "t-ui", icon: "UI",
         title: "admin.html",
         sub: "Review queue & settings",
-        ports: { out: true },
+        ports: { in: true, out: true },
         files: ["admin.html", "src/pages/admin.js", "netlify/functions/admin-stories.ts"],
         guards: [
           "Escapes all user fields including consentVersion via esc()",
@@ -770,9 +782,11 @@
         files: ["netlify/functions/stories-review.ts"],
         guards: [
           "Verifies cross-board ownership and logs to audit_log",
-          "Recomputes board published story_count transactionally"
+          "Recomputes board published story_count transactionally",
+          "Blocks publishing a minor's story without guardian confirmation",
+          "Sends 'story published' email to the contributor"
         ],
-        summary: "Transitions story status from pending_review to published, rejected, or archived."
+        summary: "Owner/editor (can()) transitions story status from pending_review to published, rejected, or archived."
       },
       {
         id: "api_public_get",
@@ -784,7 +798,7 @@
         files: ["netlify/functions/boards-get.ts"],
         guards: [
           "Strips consent_records, emails, ip_hash, and pending stories",
-          "Private boards require membership; unlisted via exact slug"
+          "Private boards require membership; unlisted via get_board_by_slug RPC (0003)"
         ],
         summary: "Serves board roles, config, and published stories to the Board and Map UIs."
       },
@@ -798,7 +812,8 @@
         files: ["board.html", "map.html", "src/pages/{board,map}.js", "src/lib/board-data.js"],
         guards: [
           "Falls back cleanly to public/stories.js on file://",
-          "Safe DOM banners (no raw innerHTML on error links)"
+          "Safe DOM banners (no raw innerHTML on error links)",
+          "Story modal has a public takedown link outside the owner-only controls"
         ],
         summary: "Renders interactive cork board cards and D3 world map pins from live Postgres or demo data."
       },
@@ -856,8 +871,9 @@
           "docs/RBAC-AND-PLANS.md"
         ],
         guards: [
-          "Launch model: reads staff_users (super_admin | support, keyed by sub) instead of email allowlist",
-          "Current backend-v1: SUPERADMIN_USER_IDS or email_verified + SUPERADMIN_EMAILS; logs to platform_audit_log"
+          "staff_users (super_admin | support, keyed by sub) from 0005; isSuperAdminUser checked before service context",
+          "Irreversible actions need a second confirmation and a reason, written to platform_audit_log (G16)",
+          "Preview mode lets staff view admin screens without acting (G12)"
         ],
         summary: "Platform staff endpoints for overview, account/board controls, alert acks, and takedowns."
       },
@@ -868,9 +884,10 @@
         title: "Platform Audit & Alerts",
         sub: "platform_alerts + audit",
         ports: { in: true },
-        files: ["db/migrations/0001_init.sql", "db/migrations/0002_rls.sql"],
+        files: ["db/migrations/0001_init.sql", "db/migrations/0002_rls.sql", "db/migrations/0011_app_role_grants.sql"],
         guards: [
           "Zero policies on platform_* tables -> default-deny for corkfolk_app",
+          "0011 grants app role access to tables added after 0002",
           "Accessible only via table-owner service context"
         ],
         summary: "Stores 80% quota warnings and immutable CEO Super Admin audit entries."
@@ -882,10 +899,10 @@
         title: "Neon Branch: dev",
         sub: "br-long-rain-be51f7j0 (perm)",
         ports: { out: true },
-        files: ["neon.ts", "scripts/seed-from-stories-js.mjs"],
+        files: ["neon.ts", "db/migrations/0001..0011", "scripts/seed-from-stories-js.mjs"],
         guards: [
           "Permanent branch (no TTL); isolated from production",
-          "All 11 tables + corkfolk_app RLS + demo-school seeded"
+          "Migrations 0001 to 0011 applied; corkfolk_app RLS; demo-school seeded"
         ],
         summary: "Primary development & verification database branch for testing changes safely."
       },
@@ -894,12 +911,13 @@
         x: 1144, y: 814, w: 214, h: 74,
         flow: "neon", type: "t-warn", icon: "QA",
         title: "Test & Verify Gate",
-        sub: "tsc + 9 suites + verify:live",
+        sub: "build + tsc + tests + CI",
         ports: { in: true, out: true },
-        files: ["scripts/verify-live-env.mjs", "tests/security-mustfix.test.ts", "tests/audit-all-pages.spec.mjs"],
+        files: ["scripts/verify-live-env.mjs", ".github/workflows/ci.yml", "tests/*.test.ts", "tests/audit-all-pages.spec.mjs"],
         guards: [
           "Real EdDSA JWKS verification + live Neon dev RLS test",
-          "11-page mobile + desktop Playwright audit + S3 probe"
+          "14-page mobile + desktop a11y/responsive Playwright audit (G18)",
+          "GitHub Actions runs build, typecheck and tests on push (G17)"
         ],
         summary: "Everything must pass on dev before promoting migrations or pushing to main."
       },
@@ -910,12 +928,13 @@
         title: "Neon: production",
         sub: "br-round-shape-beq2n2ad",
         ports: { in: true },
-        files: ["docs/DEPLOY-CHECKLIST.md"],
+        files: ["docs/DEPLOY-CHECKLIST.md", "docs/RESTORE-RUNBOOK.md", "scripts/make-netlify-env.sh"],
         guards: [
           "Never modified until dev tests and copy reviews pass",
+          "Restore drill done; steps in RESTORE-RUNBOOK.md (P0-4)",
           "Verify live site with --check-preview after deploy"
         ],
-        summary: "Live production database branch backing corkfolk.com once backend-v1 ships."
+        summary: "Live production database branch backing corkfolk.com (migrations 0008 to 0010 applied 23 Dec)."
       },
 
       // Lane 5: Workspaces & Roles (RBAC Launch Proposal, y ~ 1022)
@@ -925,11 +944,12 @@
         flow: "rbac", type: "t-ui", icon: "RB",
         title: "User Sign-Up",
         sub: "First Neon Auth session",
-        ports: { out: true },
-        files: ["docs/RBAC-AND-PLANS.md", "netlify/functions/_lib/auth.ts"],
+        ports: { in: true, out: true },
+        files: ["netlify/functions/_lib/auth.ts", "netlify/functions/me.ts", "terms.html", "privacy.html"],
         guards: [
           "accounts row represents the person (not the tenant)",
-          "One personal workspace created automatically on first sign-in"
+          "One personal workspace created automatically on first sign-in",
+          "Terms & Privacy version acceptance via POST /api/me/accept-terms (G4)"
         ],
         summary: "New user signs in once; Corkfolk creates their personal workspace automatically."
       },
@@ -938,9 +958,9 @@
         x: 294, y: 1024, w: 214, h: 74,
         flow: "rbac", type: "t-rbac", icon: "WS",
         title: "Personal Workspace",
-        sub: "POST /api/workspaces",
+        sub: "/api/workspaces (+ transfer)",
         ports: { in: true, out: true },
-        files: ["docs/RBAC-AND-PLANS.md"],
+        files: ["netlify/functions/workspaces.ts", "workspace.html", "db/migrations/0005_workspaces_rbac.sql"],
         guards: [
           "Exactly 1 owner per workspace enforced by DB constraint + trigger",
           "Boards attach to workspace_id instead of account_id"
@@ -952,10 +972,11 @@
         x: 564, y: 1024, w: 214, h: 74,
         flow: "rbac", type: "t-api", icon: "fn",
         title: "Invite Members",
-        sub: "POST /workspaces/:id/members",
+        sub: "/workspaces/:id/invites",
         ports: { in: true, out: true },
-        files: ["docs/RBAC-AND-PLANS.md"],
+        files: ["netlify/functions/workspace-invites.ts", "netlify/functions/members.ts", "accept-invite.html", "db/migrations/0010_workspace_pending_invites.sql"],
         guards: [
+          "Pending invites with token expiry and resend; accepted at /api/workspace-invites/accept (G2)",
           "Admin+ only; enforces seat cap via withinLimit(workspace, 'seats')",
           "Admins cannot promote to admin/owner or remove another admin"
         ],
@@ -966,9 +987,9 @@
         x: 834, y: 1024, w: 214, h: 74,
         flow: "rbac", type: "t-sec", icon: "can",
         title: "Role Check: can()",
-        sub: "Server-side policy gate",
+        sub: "_lib/policy.ts",
         ports: { in: true, out: true },
-        files: ["docs/RBAC-AND-PLANS.md"],
+        files: ["netlify/functions/_lib/policy.ts", "tests/rbac-policy.test.ts"],
         guards: [
           "Server decides, browser only hides buttons",
           "Runs can(user, action, resource) before withinLimit(workspace, metric)"
@@ -980,9 +1001,9 @@
         x: 1104, y: 1024, w: 214, h: 74,
         flow: "rbac", type: "t-rbac", icon: "GR",
         title: "Per-Board Grants",
-        sub: "POST /boards/:slug/grants",
+        sub: "board_grants table",
         ports: { in: true, out: true },
-        files: ["docs/RBAC-AND-PLANS.md"],
+        files: ["db/migrations/0005_workspaces_rbac.sql", "netlify/functions/_lib/policy.ts"],
         guards: [
           "Raises a member's role on one board only (never above admin)",
           "Stored in board_grants(board_id, user_id, role)"
@@ -996,7 +1017,7 @@
         title: "Private Board Access",
         sub: "has_workspace_role() + RLS",
         ports: { in: true },
-        files: ["docs/RBAC-AND-PLANS.md"],
+        files: ["db/migrations/0005_workspaces_rbac.sql", "db/migrations/0011_app_role_grants.sql", "tests/api-security-rls.test.ts"],
         guards: [
           "FORCE ROW LEVEL SECURITY + non-owner app role on workspace tables",
           "Viewers see private boards; Contributors submit for review"
@@ -1010,7 +1031,7 @@
         x: 34, y: 1260, w: 186, h: 74,
         flow: "billing", type: "t-ui", icon: "PL",
         title: "Choose Plan",
-        sub: "Free / Plus / Team / Org",
+        sub: "Free live; paid tiers planned",
         ports: { out: true },
         files: ["docs/RBAC-AND-PLANS.md"],
         guards: [
@@ -1024,7 +1045,7 @@
         x: 256, y: 1260, w: 196, h: 74,
         flow: "billing", type: "t-api", icon: "fn",
         title: "Hosted Checkout",
-        sub: "POST /billing/checkout",
+        sub: "PLANNED: /billing/checkout",
         ports: { in: true, out: true },
         files: ["docs/RBAC-AND-PLANS.md"],
         guards: [
@@ -1038,7 +1059,7 @@
         x: 488, y: 1260, w: 198, h: 74,
         flow: "billing", type: "t-sec", icon: "WH",
         title: "Billing Webhook",
-        sub: "POST /billing/webhook",
+        sub: "PLANNED: /billing/webhook",
         ports: { in: true, out: true },
         files: ["docs/RBAC-AND-PLANS.md"],
         guards: [
@@ -1052,7 +1073,7 @@
         x: 722, y: 1260, w: 196, h: 74,
         flow: "billing", type: "t-db", icon: "DB",
         title: "subscriptions",
-        sub: "Source of truth + plan_key",
+        sub: "PLANNED: no table yet",
         ports: { in: true, out: true },
         files: ["docs/RBAC-AND-PLANS.md"],
         guards: [
@@ -1066,9 +1087,9 @@
         x: 954, y: 1260, w: 204, h: 74,
         flow: "billing", type: "t-db", icon: "DB",
         title: "plan_entitlements",
-        sub: "Data-driven limits table",
+        sub: "plans + limits (0006)",
         ports: { in: true, out: true },
-        files: ["docs/RBAC-AND-PLANS.md"],
+        files: ["db/migrations/0006_plans_entitlements.sql", "netlify/functions/_lib/entitlements.ts"],
         guards: [
           "Limits are data, not code (no deploy needed to change caps)",
           "Metrics: boards, seats, stories, storage_bytes, invite_links"
@@ -1082,7 +1103,7 @@
         title: "withinLimit()",
         sub: "Checks usage_counters",
         ports: { in: true, outTop: true, outBot: true },
-        files: ["docs/RBAC-AND-PLANS.md"],
+        files: ["netlify/functions/_lib/entitlements.ts", "tests/api-quotas-alerts.test.ts"],
         guards: [
           "Trigger-maintained usage_counters checked on every write",
           "Consent rules stay mandatory across all plans"
@@ -1095,11 +1116,12 @@
         flow: "billing", type: "t-warn", icon: "80%",
         title: "80% / 100% Alerts",
         sub: "platform_alerts + block",
-        ports: { in: true },
+        ports: { in: true, out: true },
         files: ["docs/RBAC-AND-PLANS.md", "netlify/functions/_lib/quotas.ts"],
         guards: [
           "Warns at 80% usage; blocks new writes at 100%",
-          "Reuses existing platform_alerts pipeline"
+          "Reuses existing platform_alerts pipeline",
+          "Emails the owner a usage alert via Resend"
         ],
         summary: "Triggers early capacity warnings and enforces hard plan limits."
       },
@@ -1110,12 +1132,121 @@
         title: "Downgrade -> Read-Only",
         sub: "14d / 7d grace; never deletes",
         ports: { in: true },
-        files: ["docs/RBAC-AND-PLANS.md"],
+        files: ["netlify/functions/_lib/entitlements.ts (applyWorkspaceDowngrade)"],
         guards: [
           "14-day grace on downgrade, 7-day grace on failed payment",
           "Extra boards/seats become read-only; public boards stay viewable"
         ],
         summary: "Protects customer stories during billing lapses or plan downgrades."
+      },
+      // Lane 7: Trust, Email & Ops (y ~ 1486)
+      {
+        id: "takedown_ui", x: 34, y: 1486, w: 205, h: 74,
+        flow: "ops", type: "t-ui", icon: "UI",
+        title: "takedown.html", sub: "Public removal request",
+        ports: { out: true },
+        files: ["takedown.html", "board.html (story modal link)"],
+        guards: ["Reachable by anyone, no account needed", "Turnstile-protected form"],
+        summary: "Anyone who appears in a story can ask for it to be taken down."
+      },
+      {
+        id: "takedown_api", x: 294, y: 1486, w: 214, h: 74,
+        flow: "ops", type: "t-sec", icon: "TD",
+        title: "POST /api/takedown-request", sub: "+ /takedowns, /resolve",
+        ports: { in: true, out: true },
+        files: ["netlify/functions/takedown-request.ts", "db/migrations/0008_takedown_requests.sql"],
+        guards: ["Rate limited; ip_hash anonymised daily (G8)", "Board owners list and resolve; owner alerted by email (G6)"],
+        summary: "Stores the request, confirms to the requester and alerts the board owner."
+      },
+      {
+        id: "email_resend", x: 564, y: 1486, w: 214, h: 74,
+        flow: "ops", type: "t-api", icon: "@",
+        title: "Resend email", sub: "_lib/email.ts",
+        ports: { in: true },
+        files: ["netlify/functions/_lib/email.ts", "scripts/preview-emails.mjs", "email-previews/"],
+        guards: ["Branded HTML layout with plain-text twin; all values escaped", "EMAIL_REPLY_TO routes replies to a monitored inbox"],
+        summary: "Sends invite, story published, takedown and usage alert emails (G1)."
+      },
+      {
+        id: "early_access", x: 834, y: 1486, w: 214, h: 74,
+        flow: "ops", type: "t-ui", icon: "EA",
+        title: "POST /api/early-access", sub: "Landing form (index.html)",
+        ports: { out: true },
+        files: ["index.html", "netlify/functions/early-access.ts", "db/migrations/0007_early_access.sql"],
+        guards: ["Insert-only, per-IP rate limit, Turnstile fails closed (S6)", "Falls back to Netlify Forms if the API fails (P0-1)"],
+        summary: "Collects early-access sign-ups for wave-based onboarding."
+      },
+      {
+        id: "me_api", x: 1104, y: 1486, w: 214, h: 74,
+        flow: "ops", type: "t-sec", icon: "ME",
+        title: "/api/me", sub: "Export, delete, accept terms",
+        ports: { in: true, out: true },
+        files: ["netlify/functions/me.ts", "db/migrations/0009_terms_acceptance.sql", "src/lib/chrome.js"],
+        guards: ["GET /api/me/export returns the user's own data (G3)", "DELETE /api/me removes the account with retention rules"],
+        summary: "Returns the signed-in person and their workspaces (used by the shared header), and lets them export or delete their data."
+      },
+      {
+        id: "health_logs", x: 1374, y: 1486, w: 214, h: 74,
+        flow: "ops", type: "t-warn", icon: "HB",
+        title: "GET /api/health", sub: "DB ping + JSON error logs",
+        ports: { out: true },
+        files: ["netlify/functions/health.ts", "netlify/functions/_lib/http.ts"],
+        guards: ["Reports DB config/ping; alerts owner on DB failure (G15)", "Structured logs with X-Request-Id, PII redaction, optional ERROR_WEBHOOK_URL (G13)"],
+        summary: "Lets uptime checks and the owner see when the backend is unhealthy."
+      },
+      {
+        id: "db_early_access", x: 834, y: 1580, w: 214, h: 62,
+        flow: "ops", type: "t-db", icon: "DB",
+        title: "early_access_signups", sub: "Postgres (0007)",
+        ports: { in: true },
+        files: ["db/migrations/0007_early_access.sql"],
+        guards: ["Insert-only for the API role", "ip_hash anonymised by the daily job (G8)"],
+        summary: "Holds early-access sign-ups until each onboarding wave is invited."
+      },
+      {
+        id: "shared_chrome", x: 34, y: 1580, w: 205, h: 62,
+        flow: "ops", type: "t-ui", icon: "B0",
+        title: "Shared header & UI kit", sub: "chrome.js + ui.js + tokens",
+        ports: { out: true },
+        files: ["src/lib/chrome.js", "src/lib/ui.js", "src/styles/tokens.css", "src/styles/app.css", "styleguide.html (dev only, not built)"],
+        guards: ["One header, profile menu and footer on every page", "Hides signed-in items when /api/me returns nothing"],
+        summary: "Beta workstream B0: shared design tokens and page chrome used by all pages."
+      },
+      {
+        id: "legal_pages", x: 294, y: 1580, w: 214, h: 62,
+        flow: "ops", type: "t-ui", icon: "UI",
+        title: "guide / privacy / terms", sub: "Static public pages",
+        ports: { out: true },
+        files: ["guide.html", "privacy.html", "terms.html"],
+        guards: ["Terms & Privacy versions recorded on acceptance (0009)", "Content needs owner approval before beta (B9)"],
+        summary: "Public explainer and legal pages; the versions people accept are stored server-side."
+      },
+      {
+        id: "workspace_ui", x: 34, y: 1130, w: 205, h: 62,
+        flow: "rbac", type: "t-ui", icon: "UI",
+        title: "workspace.html", sub: "Workspace, boards, people",
+        ports: { out: true },
+        files: ["workspace.html", "src/pages/workspace.js"],
+        guards: ["Buttons hidden by role; server still checks can()"],
+        summary: "Owner/admin screen for the workspace, its boards and its members."
+      },
+      {
+        id: "boards_patch", x: 294, y: 650, w: 214, h: 62,
+        flow: "public", type: "t-api", icon: "fn",
+        title: "PATCH /api/boards/:slug", sub: "Board settings & roles",
+        ports: { in: true, out: true },
+        files: ["netlify/functions/boards-patch.ts", "netlify/functions/boards-get.ts (routes PATCH)"],
+        guards: ["Same role and slug validation as create", "Owner/admin only via can()"],
+        summary: "Updates board title, visibility, template and role labels."
+      },
+      {
+        id: "cleanup_media", x: 1104, y: 1580, w: 214, h: 62,
+        flow: "ops", type: "t-sec", icon: "CR",
+        title: "cleanup-media (@daily)", sub: "Scheduled function",
+        ports: { out: true },
+        files: ["netlify/functions/cleanup-media.ts"],
+        guards: ["Deletes stale pending/abandoned media objects from S3", "Nulls old ip_hash on consent, early access and takedown rows (G8)"],
+        summary: "Daily housekeeping so storage and personal data do not pile up."
       }
     ];
 
@@ -1163,7 +1294,19 @@
       { from: "bill_subs", to: "bill_entitlements", flow: "billing", fromPort: "out" },
       { from: "bill_entitlements", to: "bill_limit", flow: "billing", fromPort: "out" },
       { from: "bill_limit", to: "bill_alerts", flow: "billing", fromPort: "outTop", label: "80% / 100%" },
-      { from: "bill_limit", to: "bill_readonly", flow: "billing", fromPort: "outBot", label: "grace end" }
+      { from: "bill_limit", to: "bill_readonly", flow: "billing", fromPort: "outBot", label: "grace end" },
+      // Trust, Email & Ops
+      { from: "takedown_ui", to: "takedown_api", flow: "ops", fromPort: "out" },
+      { from: "takedown_api", to: "email_resend", flow: "ops", fromPort: "out", label: "owner alert" },
+      { from: "early_access", to: "db_early_access", flow: "ops", fromPort: "out" },
+      { from: "me_api", to: "db_platform", flow: "ops", fromPort: "out", label: "audit" },
+      { from: "health_logs", to: "email_resend", flow: "ops", fromPort: "out", label: "DB down" },
+      { from: "shared_chrome", to: "me_api", flow: "ops", fromPort: "out", label: "who am I" },
+      { from: "legal_pages", to: "me_api", flow: "ops", fromPort: "out", label: "accept terms" },
+      { from: "cleanup_media", to: "s3_raw", flow: "ops", fromPort: "out", label: "purge stale" },
+      { from: "workspace_ui", to: "rbac_workspace", flow: "rbac", fromPort: "out" },
+      { from: "admin_queue", to: "boards_patch", flow: "public", fromPort: "out", label: "settings" },
+      { from: "boards_patch", to: "db_board_created", flow: "public", fromPort: "out" }
     ];
 
     const UNIFIED_POS = {
@@ -1210,8 +1353,51 @@
       rbac_private:      { x: 1485, y: 222 },
       neon_dev:          { x: 1485, y: 500 },
       verify_gate:       { x: 1485, y: 620 },
-      neon_prod:         { x: 1485, y: 740 }
+      neon_prod:         { x: 1485, y: 740 },
+
+      takedown_ui:       { x: 36,   y: 910 },
+      takedown_api:      { x: 310,  y: 910 },
+      email_resend:      { x: 585,  y: 910 },
+      early_access:      { x: 875,  y: 910 },
+      me_api:            { x: 1185, y: 910 },
+      health_logs:       { x: 1485, y: 910 },
+      db_early_access:   { x: 875,  y: 1004 },
+      shared_chrome:     { x: 36,   y: 1004 },
+      legal_pages:       { x: 310,  y: 1004 },
+      cleanup_media:     { x: 1185, y: 1004 },
+      workspace_ui:      { x: 36,   y: 352 },
+      boards_patch:      { x: 310,  y: 694 }
     };
+
+    // "By Category" view: every node grouped by what kind of piece it is.
+    const CATEGORIES = [
+      { key: "pages", title: "Pages & shared UI", ids: ["login", "create_ui", "workspace_ui", "submit_ui", "admin_queue", "board_map_ui", "superadmin_ui", "takedown_ui", "legal_pages", "shared_chrome"] },
+      { key: "auth", title: "Sign-in, workspaces & roles", ids: ["neon_auth", "rbac_signup", "rbac_workspace", "rbac_members", "rbac_can", "rbac_grants", "rbac_private"] },
+      { key: "api", title: "Board, story & account APIs", ids: ["api_boards_create", "boards_patch", "api_public_get", "admin_invite", "stories_submit", "stories_review", "stories_delete", "me_api", "early_access", "takedown_api", "superadmin_api"] },
+      { key: "media", title: "Media pipeline & S3 storage", ids: ["media_upload_url", "s3_raw", "media_finalize", "s3_purge", "cleanup_media"] },
+      { key: "db", title: "Postgres tables", ids: ["db_board_created", "db_pending", "db_platform", "db_early_access", "bill_entitlements"] },
+      { key: "limits", title: "Limits, alerts, email & health", ids: ["quota_block", "bill_limit", "bill_alerts", "bill_readonly", "email_resend", "health_logs"] },
+      { key: "release", title: "Environments & release", ids: ["neon_dev", "verify_gate", "neon_prod"] },
+      { key: "planned", title: "Planned, not built yet (paid plans)", ids: ["bill_plan", "bill_checkout", "bill_webhook", "bill_subs"] }
+    ];
+    const CATEGORY_POS = {};
+    const CATEGORY_TAGS = [];
+    const CATEGORY_OF = {};
+    let CATEGORY_HEIGHT = 0;
+    (function layoutCategories() {
+      const perRow = 6, colW = 290, rowH = 96;
+      let y = 14;
+      for (const c of CATEGORIES) {
+        CATEGORY_TAGS.push({ title: `${c.title} (${c.ids.length})`, y });
+        y += 34;
+        c.ids.forEach((id, i) => {
+          CATEGORY_POS[id] = { x: 36 + (i % perRow) * colW, y: y + Math.floor(i / perRow) * rowH };
+          CATEGORY_OF[id] = c.title;
+        });
+        y += Math.ceil(c.ids.length / perRow) * rowH + 10;
+      }
+      CATEGORY_HEIGHT = y;
+    })();
 
     const CROSS_WIRES = [
       { from: "neon_auth", to: "rbac_signup", flow: "rbac", fromPort: "out", label: "first login", cross: true },
@@ -1222,7 +1408,10 @@
       { from: "bill_limit", to: "media_upload_url", flow: "billing", fromPort: "outTop", label: "storage cap", cross: true },
       { from: "bill_alerts", to: "db_platform", flow: "billing", fromPort: "out", label: "80% alert", cross: true },
       { from: "db_pending", to: "admin_queue", flow: "public", fromPort: "out", label: "review queue", cross: true },
-      { from: "superadmin_api", to: "stories_delete", flow: "admin", fromPort: "out", label: "takedown", cross: true }
+      { from: "superadmin_api", to: "stories_delete", flow: "admin", fromPort: "out", label: "takedown", cross: true },
+      { from: "rbac_members", to: "email_resend", flow: "ops", fromPort: "out", label: "invite email", cross: true },
+      { from: "stories_review", to: "email_resend", flow: "ops", fromPort: "outTop", label: "published", cross: true },
+      { from: "bill_alerts", to: "email_resend", flow: "ops", fromPort: "out", label: "usage alert", cross: true }
     ];
 
     const stage = document.getElementById("canvasStage");
@@ -1231,7 +1420,7 @@
     const zoomReadout = document.getElementById("zoomReadout");
     const nodeById = new Map(NODES.map((n) => [n.id, n]));
 
-    let viewMode = "unified";
+    let viewMode = "category";
     let activeFlow = "all";
     let selectedId = "rbac_can";
     let scale = 0.68;
@@ -1239,6 +1428,9 @@
     let panY = 16;
 
     function getNodePos(n) {
+      if (viewMode === "category" && CATEGORY_POS[n.id]) {
+        return CATEGORY_POS[n.id];
+      }
       if (viewMode === "unified" && UNIFIED_POS[n.id]) {
         return UNIFIED_POS[n.id];
       }
@@ -1252,8 +1444,8 @@
 
     function fitCanvas() {
       const rect = shell.getBoundingClientRect();
-      const targetW = viewMode === "unified" ? 1760 : 1680;
-      const targetH = viewMode === "unified" ? 920 : 1420;
+      const targetW = viewMode === "lanes" ? 1680 : 1760;
+      const targetH = viewMode === "category" ? CATEGORY_HEIGHT : viewMode === "unified" ? 1090 : 1660;
       const s = Math.min((rect.width - 28) / targetW, (rect.height - 32) / targetH, 1);
       scale = Math.max(0.32, Math.min(1.15, s || 0.65));
       panX = Math.max(10, Math.round((rect.width - targetW * scale) / 2));
@@ -1282,6 +1474,9 @@
       });
       document.querySelectorAll(".unified-only").forEach((el) => {
         el.style.display = viewMode === "unified" ? "block" : "none";
+      });
+      document.querySelectorAll(".category-only").forEach((el) => {
+        el.style.display = viewMode === "category" ? "block" : "none";
       });
     }
 
@@ -1352,7 +1547,9 @@
     function renderWires() {
       const svgNS = "http://www.w3.org/2000/svg";
       wireSvg.innerHTML = "";
-      const list = viewMode === "unified" ? [...WIRES, ...CROSS_WIRES] : WIRES;
+      let list = viewMode === "lanes" ? WIRES : [...WIRES, ...CROSS_WIRES];
+      // By Category: show only the selected node's wires so the groups stay readable.
+      if (viewMode === "category") list = list.filter((w) => w.from === selectedId || w.to === selectedId);
       for (const w of list) {
         const src = nodeById.get(w.from);
         const dst = nodeById.get(w.to);
@@ -1384,7 +1581,7 @@
     }
 
     function updateInspector(node) {
-      document.getElementById("insCategory").textContent = node.flow.toUpperCase() + " FLOW";
+      document.getElementById("insCategory").textContent = (CATEGORY_OF[node.id] || "") + " · " + node.flow.toUpperCase() + " FLOW";
       document.getElementById("insTitle").textContent = node.title;
       document.getElementById("insSummary").textContent = node.summary;
 
@@ -1436,6 +1633,7 @@
       const node = nodeById.get(id);
       if (!node) return;
       selectedId = id;
+      if (viewMode === "category") renderWires();
       updateInspector(node);
       syncVisualState();
     }
@@ -1502,6 +1700,14 @@
       });
     });
 
+    for (const t of CATEGORY_TAGS) {
+      const tag = document.createElement("div");
+      tag.className = "lane-tag category-only";
+      tag.style.left = "28px";
+      tag.style.top = `${t.y}px`;
+      tag.textContent = t.title;
+      stage.appendChild(tag);
+    }
     renderNodes();
     layoutNodesAndTags();
     renderWires();
