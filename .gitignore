@@ -12,3 +12,4 @@ archive/
 *.key
 .claude/
 email-previews/
+node_modules
