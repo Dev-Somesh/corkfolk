@@ -9,7 +9,47 @@ import {
   parseJson,
   requireMethod,
 } from "./_lib/http";
+import { withServiceContext } from "./_lib/db";
 import { loadWorkspacePolicyContext, requirePolicy } from "./_lib/policy";
+
+function isSuspensionError(err: unknown): boolean {
+  return (
+    err instanceof ApiError &&
+    err.status === 403 &&
+    err.details?.reason === "BOARD_SUSPENDED"
+  );
+}
+
+function suspendedError(): ApiError {
+  return new ApiError(403, "FORBIDDEN", "This board is currently suspended.", {
+    reason: "BOARD_SUSPENDED",
+  });
+}
+
+/**
+ * A suspended board (or one whose owner is banned) refuses every change
+ * (status, settings, delete) unless the caller is a Super Admin.
+ */
+async function assertBoardChangeAllowed(
+  isSuperAdmin: boolean,
+  boardId: string
+): Promise<void> {
+  if (isSuperAdmin) return;
+  const row = await withServiceContext(async (svcDb) => {
+    const res = await svcDb.query<{ status: string; owner_status: string | null }>(
+      `SELECT b.status, a.status AS owner_status
+         FROM public.boards b
+         LEFT JOIN public.accounts a ON a.user_id = b.created_by
+        WHERE b.id = $1
+        LIMIT 1`,
+      [boardId]
+    );
+    return res.rows[0];
+  });
+  if (row && (row.status === "suspended" || row.owner_status === "banned")) {
+    throw suspendedError();
+  }
+}
 
 const ROLE_SLUG_REGEX = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
@@ -143,6 +183,10 @@ export default async function handler(
             if (!(err instanceof ApiError) || err.status !== 403) {
               throw err;
             }
+            // Only a plain role 403 may fall back; never a suspension.
+            if (isSuspensionError(err) && !user.isSuperAdmin) {
+              throw err;
+            }
             const bRes = await db.query<{
               id: string;
               slug: string;
@@ -155,6 +199,7 @@ export default async function handler(
             }
             board = bRes.rows[0];
           }
+          await assertBoardChangeAllowed(user.isSuperAdmin, board.id);
 
           if (confirmation !== board.slug) {
             throw new ApiError(
@@ -247,6 +292,10 @@ export default async function handler(
           if (!(err instanceof ApiError) || err.status !== 403) {
             throw err;
           }
+          // Only a plain role 403 may fall back; never a suspension.
+          if (isSuspensionError(err) && !user.isSuperAdmin) {
+            throw err;
+          }
           const bRes = await db.query<{
             id: string;
             status: string;
@@ -258,6 +307,9 @@ export default async function handler(
           const bRow = bRes.rows[0];
           if (!bRow || !bRow.workspace_id) {
             throw err;
+          }
+          if (bRow.status === "suspended" && !user.isSuperAdmin) {
+            throw suspendedError();
           }
           const { user: policyUser, workspaceStatus } =
             await loadWorkspacePolicyContext(db, {
@@ -274,17 +326,12 @@ export default async function handler(
           boardId = bRow.id;
           currentStatus = bRow.status;
         }
-        if (
-          body.status === "active" &&
-          currentStatus === "suspended" &&
-          !user.isSuperAdmin
-        ) {
-          throw new ApiError(
-            403,
-            "FORBIDDEN",
-            "Only a Super Admin can lift a board suspension."
-          );
+        // Any change to a suspended board (archive, reactivate, settings) is
+        // Super Admin only. Covers the two-step archived-then-active path.
+        if (currentStatus === "suspended" && !user.isSuperAdmin) {
+          throw suspendedError();
         }
+        await assertBoardChangeAllowed(user.isSuperAdmin, boardId);
         const board = { id: boardId };
 
         const setClauses: string[] = [];

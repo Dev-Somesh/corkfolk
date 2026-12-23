@@ -696,6 +696,11 @@ function renderPendingInvites() {
 
   const actorRole = String(ws.my_role || "viewer").toLowerCase();
   const canManage = actorRole === "owner" || actorRole === "admin";
+  if (canManage && ws.pendingInvites === null) {
+    wrap.hidden = false;
+    listEl.innerHTML = `<p class="hint" role="alert">Pending invites could not be loaded. Use Refresh to try again.</p>`;
+    return;
+  }
   const invites = Array.isArray(ws.pendingInvites) ? ws.pendingInvites : [];
   wrap.hidden = !canManage || invites.length === 0;
   if (wrap.hidden) return;
@@ -757,7 +762,30 @@ function openConfirmDialog({ title, body, proceedLabel = "Confirm", danger = tru
   dialog.showModal();
 }
 
+/**
+ * Demo workspaces are sample content. They must never show to a signed-in
+ * user (signed-in pages use real data and empty states only).
+ */
+export function canEnterDemoMode(session) {
+  return !session;
+}
+
+/** Loads pending invites. Throws on failure so callers can show an error. */
+async function loadPendingInvites(workspaceId) {
+  const invRes = await apiFetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/invites`);
+  return Array.isArray(invRes?.invites) ? invRes.invites : [];
+}
+
+function showInvitesLoadError(err) {
+  setBanner(
+    document.getElementById("workspaceBanner"),
+    "error",
+    `<div><strong>Could not load pending invites:</strong> ${esc(err?.message || "Please try again.")}</div>`
+  );
+}
+
 function enterDemoMode(noticeHtml) {
+  if (!canEnterDemoMode(getSession())) return;
   state.demoMode = true;
   state.workspaces = JSON.parse(JSON.stringify(DEMO_WORKSPACES));
   const saved = getPreferredWorkspaceKey();
@@ -809,9 +837,14 @@ async function loadWorkspaces() {
     const initial = items.find((w) => w.id === preferred || w.slug === preferred) || items[0];
     const detail = await apiFetch(`/api/workspaces/${encodeURIComponent(initial.id)}`);
     let pendingInvites = [];
+    let invitesError = null;
     if (initial.my_role === "owner" || initial.my_role === "admin") {
-      const invRes = await apiFetch(`/api/workspaces/${encodeURIComponent(initial.id)}/invites`).catch(() => null);
-      pendingInvites = Array.isArray(invRes?.invites) ? invRes.invites : [];
+      try {
+        pendingInvites = await loadPendingInvites(initial.id);
+      } catch (invErr) {
+        pendingInvites = null;
+        invitesError = invErr;
+      }
     }
     const merged = items.map((item) => (item.id === initial.id ? { ...item, ...detail.workspace, ...detail, pendingInvites } : item));
     state.workspaces = merged;
@@ -822,6 +855,7 @@ async function loadWorkspaces() {
     document.getElementById("refreshWorkspaceBtn").hidden = false;
     document.getElementById("newWorkspaceBtn").hidden = false;
     renderAll();
+    if (invitesError) showInvitesLoadError(invitesError);
   } catch (err) {
     setBanner(banner, "error", `<div><strong>Unable to load workspaces:</strong> ${esc(err.message)}</div>`);
   }
@@ -836,14 +870,20 @@ async function switchWorkspace(workspaceId) {
     try {
       const detail = await apiFetch(`/api/workspaces/${encodeURIComponent(target.id)}`);
       let pendingInvites = [];
+      let invitesError = null;
       if (target.my_role === "owner" || target.my_role === "admin") {
-        const invRes = await apiFetch(`/api/workspaces/${encodeURIComponent(target.id)}/invites`).catch(() => null);
-        pendingInvites = Array.isArray(invRes?.invites) ? invRes.invites : [];
+        try {
+          pendingInvites = await loadPendingInvites(target.id);
+        } catch (invErr) {
+          pendingInvites = null;
+          invitesError = invErr;
+        }
       }
       const idx = state.workspaces.findIndex((w) => w.id === target.id);
       if (idx >= 0) {
         state.workspaces[idx] = { ...state.workspaces[idx], ...detail.workspace, ...detail, pendingInvites };
       }
+      if (invitesError) showInvitesLoadError(invitesError);
     } catch (err) {
       setBanner(
         document.getElementById("workspaceBanner"),

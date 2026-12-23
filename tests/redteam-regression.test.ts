@@ -830,6 +830,11 @@ function createRedTeamMockDb(state: RedTeamState): DbPoolLike {
         return { rows: [], rowCount: 1 };
       }
 
+      if (sql.includes("FROM public.workspaces WHERE owner_user_id") && sql.includes("is_personal")) {
+        // No personal workspace in this mock: boards-create falls back to the legacy quota path.
+        return { rows: [], rowCount: 0 };
+      }
+
       throw new Error(`Unhandled redteam mock SQL: ${sql}`);
     },
   };

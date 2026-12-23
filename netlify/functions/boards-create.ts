@@ -286,22 +286,11 @@ export default async function handler(
 
       let targetWorkspaceId = body.workspaceId;
       if (!targetWorkspaceId) {
-        try {
-          const personalWsRes = await db.query<{ id: string }>(
-            `SELECT id FROM public.workspaces WHERE owner_user_id = $1 AND is_personal = true LIMIT 1`,
-            [userId]
-          );
-          targetWorkspaceId = personalWsRes.rows[0]?.id;
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : "";
-          if (
-            !msg.includes("Unhandled quota mock SQL") &&
-            !msg.includes("Unhandled mock SQL") &&
-            !msg.includes("Unhandled redteam mock SQL")
-          ) {
-            throw err;
-          }
-        }
+        const personalWsRes = await db.query<{ id: string }>(
+          `SELECT id FROM public.workspaces WHERE owner_user_id = $1 AND is_personal = true LIMIT 1`,
+          [userId]
+        );
+        targetWorkspaceId = personalWsRes.rows[0]?.id;
       }
 
       if (targetWorkspaceId) {
@@ -335,7 +324,7 @@ export default async function handler(
           ? null
           : body.contactEmail;
 
-      const boardRes = body.workspaceId
+      const boardRes = targetWorkspaceId
         ? await db.query<BoardRow>(
             `INSERT INTO public.boards (
                slug, title, tagline, story_noun, template_key, visibility,
@@ -357,7 +346,7 @@ export default async function handler(
               mapInactiveLabel,
               contactEmail,
               userId,
-              body.workspaceId,
+              targetWorkspaceId,
             ]
           )
         : await db.query<BoardRow>(
