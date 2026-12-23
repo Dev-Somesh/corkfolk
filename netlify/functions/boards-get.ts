@@ -2,10 +2,10 @@ import type { Config, Context } from "@netlify/functions";
 import { withOptionalRequestAuth, type AccountStatus } from "./_lib/auth";
 import {
   ApiError,
-  errorResponse,
   extractRouteParams,
   json,
   requireMethod,
+  withErrorHandling,
 } from "./_lib/http";
 import boardsPatchHandler from "./boards-patch";
 
@@ -210,16 +210,15 @@ function buildBoardResponsePayload(
   };
 }
 
-export default async function handler(
+export default withErrorHandling(async function handler(
   req: Request,
   context: Context
 ): Promise<Response> {
-  try {
-    requireMethod(req, ["GET", "PATCH"]);
+  requireMethod(req, ["GET", "PATCH"]);
 
-    if (req.method.toUpperCase() === "PATCH") {
-      return boardsPatchHandler(req, context);
-    }
+  if (req.method.toUpperCase() === "PATCH") {
+    return boardsPatchHandler(req, context);
+  }
 
     const { slug } = extractRouteParams(
       req,
@@ -355,7 +354,4 @@ export default async function handler(
       "Cache-Control": cacheControl,
       "Netlify-CDN-Cache-Control": cdnCacheControl,
     });
-  } catch (err) {
-    return errorResponse(err);
-  }
-}
+});

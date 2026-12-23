@@ -148,6 +148,51 @@ export function errorResponse(err: unknown): Response {
   );
 }
 
+export function withErrorHandling<Args extends unknown[]>(
+  fn: (...args: Args) => Promise<Response>
+): (...args: Args) => Promise<Response> {
+  return async (...args: Args): Promise<Response> => {
+    try {
+      const req = args[0];
+      if (req instanceof Request) {
+        const method = req.method.toUpperCase();
+        if (method === "GET" || method === "HEAD") {
+          const cl = req.headers.get("content-length");
+          const te = req.headers.get("transfer-encoding");
+          if ((cl !== null && Number(cl) > 0) || Boolean(te)) {
+            throw new ApiError(
+              400,
+              "BAD_REQUEST",
+              `${method} requests must not include a request body.`
+            );
+          }
+        }
+      }
+      return await fn(...args);
+    } catch (err) {
+      try {
+        return errorResponse(err);
+      } catch {
+        return new Response(
+          JSON.stringify({
+            error: {
+              code: "INTERNAL_ERROR" satisfies ApiErrorCode,
+              message: "Internal server error.",
+            },
+          }),
+          {
+            status: 500,
+            headers: {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "no-store",
+            },
+          }
+        );
+      }
+    }
+  };
+}
+
 export function requireMethod(req: Request, allowed: string[]): void {
   const method = req.method.toUpperCase();
   const normalized = allowed.map((m) => m.toUpperCase());
@@ -157,6 +202,17 @@ export function requireMethod(req: Request, allowed: string[]): void {
       "METHOD_NOT_ALLOWED",
       `Method ${method} is not allowed. Allowed: ${normalized.join(", ")}.`
     );
+  }
+  if (method === "GET" || method === "HEAD") {
+    const cl = req.headers.get("content-length");
+    const te = req.headers.get("transfer-encoding");
+    if ((cl !== null && Number(cl) > 0) || Boolean(te)) {
+      throw new ApiError(
+        400,
+        "BAD_REQUEST",
+        `${method} requests must not include a request body.`
+      );
+    }
   }
 }
 

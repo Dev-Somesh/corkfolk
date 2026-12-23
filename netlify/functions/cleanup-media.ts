@@ -1,5 +1,6 @@
 import type { Config } from "@netlify/functions";
 import { withServiceContext, type DbClient } from "./_lib/db";
+import { withErrorHandling } from "./_lib/http";
 import { getStorageAdapter, type StorageAdapter } from "./_lib/storage";
 import { pruneExpiredRateLimits } from "./_lib/turnstile";
 
@@ -95,7 +96,7 @@ export async function runCleanupMedia(
   return { cleaned: updateRes.rowCount ?? updateRes.rows.length };
 }
 
-export default async function handler(): Promise<Response> {
+export default withErrorHandling(async function handler(): Promise<Response> {
   const result = await withServiceContext((db) =>
     runCleanupMedia(db, getStorageAdapter())
   );
@@ -103,4 +104,4 @@ export default async function handler(): Promise<Response> {
     status: 200,
     headers: { "Content-Type": "application/json; charset=utf-8" },
   });
-}
+});
