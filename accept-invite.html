@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Accept workspace invite : Corkfolk</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/forms.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+</head>
+<body class="cf-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="cf-header">
+    <div class="cf-header-inner">
+      <a class="cf-brand" href="/index.html" aria-label="Corkfolk home">
+        <img src="/brand/corkfolk-wordmark.svg" alt="Corkfolk" width="113" height="28" />
+      </a>
+      <nav class="cf-nav" aria-label="Primary navigation">
+        <a class="cf-nav-link" href="/board.html">Demo board</a>
+        <a class="cf-nav-link" href="/map.html">Demo map</a>
+        <a class="cf-nav-link" href="/guide.html">Guide</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="cf-main auth-narrow">
+    <div class="cf-page-head">
+      <div>
+        <span class="cf-eyebrow">Workspace invitation</span>
+        <h1>Join a Corkfolk workspace</h1>
+        <p class="cf-lede">Accept your invitation to collaborate on boards, moderate stories, or contribute to your group.</p>
+      </div>
+    </div>
+
+    <div id="inviteBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
+
+    <section id="signInPrompt" class="cf-panel" hidden aria-labelledby="signInPromptHeading">
+      <h2 id="signInPromptHeading">Sign in to accept your invite</h2>
+      <p class="cf-lede">Sign in with the email address your invite was sent to, and we will connect you to the workspace right away.</p>
+      <div class="cf-actions-row">
+        <a id="signInLink" class="btn-primary" href="/login.html">Sign in to accept</a>
+        <a class="btn-ghost" href="/index.html">Back home</a>
+      </div>
+    </section>
+
+    <section id="acceptPanel" class="cf-panel" hidden aria-labelledby="acceptHeading">
+      <h2 id="acceptHeading">Ready to join</h2>
+      <p id="acceptAccountLabel" class="cf-lede"></p>
+      <div class="cf-actions-row">
+        <button id="acceptInviteBtn" type="button" class="btn-primary">Accept invitation</button>
+        <a class="btn-ghost" href="/workspace.html">Go to workspaces</a>
+      </div>
+    </section>
+
+    <section id="acceptedPanel" class="cf-panel" hidden aria-labelledby="acceptedHeading">
+      <h2 id="acceptedHeading">Welcome to the workspace</h2>
+      <p id="acceptedSummary" class="cf-lede"></p>
+      <div class="cf-actions-row">
+        <a class="btn-primary" href="/workspace.html">Open workspace</a>
+        <a class="btn-ghost" href="/board.html">Explore demo board</a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/pages/accept-invite.js"></script>
+</body>
+</html>

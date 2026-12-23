@@ -20,6 +20,7 @@ export default defineConfig({
         admin: resolve(__dirname, 'admin.html'),
         workspace: resolve(__dirname, 'workspace.html'),
         superadmin: resolve(__dirname, 'superadmin.html'),
+        acceptInvite: resolve(__dirname, 'accept-invite.html'),
       },
     },
   },
