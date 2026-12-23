@@ -169,12 +169,14 @@ export default async function handler(
       byline: string;
       boardTitle: string;
       note: string;
+      storyUrl?: string;
     } | null;
     let notifyDeclined = null as {
       to: string;
       byline: string;
       boardTitle: string;
       reason: string;
+      storyUrl?: string;
     } | null;
 
     const updated = await withRequestAuth(
@@ -333,7 +335,8 @@ export default async function handler(
           pushField("reviewed_by", user.userId);
           pushField("reviewed_at", nowIso);
         } else if (body.action === "request_changes") {
-          pushField("status", "draft", "::public.story_status");
+          // Back to the review queue so it doesn't get stuck as a draft.
+          pushField("status", "pending_review", "::public.story_status");
           pushField("reviewed_by", user.userId);
           pushField("reviewed_at", nowIso);
         } else if (body.action === "archive") {
@@ -423,7 +426,7 @@ export default async function handler(
 
         if (
           (body.action === "approve" && existing.status !== "published") ||
-          (body.action === "request_changes" && existing.status !== "draft") ||
+          body.action === "request_changes" ||
           (body.action === "reject" && existing.status !== "rejected")
         ) {
           try {
@@ -431,10 +434,13 @@ export default async function handler(
               contact_email: string | null;
               board_title: string;
               board_slug: string;
+              has_account: boolean;
             }>(
-              `SELECT cr.contact_email, b.title AS board_title, b.slug AS board_slug
+              `SELECT cr.contact_email, b.title AS board_title, b.slug AS board_slug,
+                      (s.created_by IS NOT NULL) AS has_account
                FROM public.boards b
                LEFT JOIN public.consent_records cr ON cr.story_id = $1
+               LEFT JOIN public.stories s ON s.id = $1
                WHERE b.id = $2
                LIMIT 1`,
               [story.id, existing.board_id]
@@ -454,6 +460,7 @@ export default async function handler(
                   byline: story.byline,
                   boardTitle: row.board_title,
                   note: body.note || body.reason || "",
+                  storyUrl: row.has_account ? contributorStoryUrl(row.board_slug, story.id) : undefined,
                 };
               } else if (body.action === "reject") {
                 notifyDeclined = {
@@ -461,6 +468,7 @@ export default async function handler(
                   byline: story.byline,
                   boardTitle: row.board_title,
                   reason: body.reason || body.note || "",
+                  storyUrl: row.has_account ? contributorStoryUrl(row.board_slug, story.id) : undefined,
                 };
               }
             }
@@ -525,6 +533,7 @@ export default async function handler(
         byline: notifyChangesRequested.byline,
         boardTitle: notifyChangesRequested.boardTitle,
         note: notifyChangesRequested.note,
+        storyUrl: notifyChangesRequested.storyUrl,
       }).catch(() => {});
     }
     if (notifyDeclined) {
@@ -533,6 +542,7 @@ export default async function handler(
         byline: notifyDeclined.byline,
         boardTitle: notifyDeclined.boardTitle,
         reason: notifyDeclined.reason,
+        storyUrl: notifyDeclined.storyUrl,
       }).catch(() => {});
     }
 
@@ -540,4 +550,9 @@ export default async function handler(
   } catch (err) {
     return errorResponse(err);
   }
+}
+
+/** Link a contributor with an account can use to open and edit their own story. */
+export function contributorStoryUrl(boardSlug: string, storyId: string): string {
+  return `${getAppBaseUrl()}/b/${encodeURIComponent(boardSlug)}/submit?edit=${encodeURIComponent(storyId)}`;
 }

@@ -49,6 +49,19 @@ describe("B9: Legal pages and public content", () => {
     const html = readPage("contact.html");
     expect(html).toContain("A person reads every message");
     expect(html).toContain("/takedown.html");
-    expect(html).toContain("mailto:corkfolk@someshbhardwaj.dev");
+    expect(html).toContain("mailto:corkfolk+safety@someshbhardwaj.dev");
+  });
+
+  it("uses the safety address on guidelines, contact and cookies pages", () => {
+    for (const page of ["guidelines.html", "contact.html", "cookies.html"]) {
+      const html = readPage(page);
+      expect(html).toContain("mailto:corkfolk+safety@someshbhardwaj.dev");
+      expect(html).not.toContain("mailto:corkfolk@someshbhardwaj.dev");
+    }
+  });
+
+  it("guide.html roles table never mentions schools or students", () => {
+    const html = readPage("guide.html");
+    expect(html).not.toMatch(/school|student|educator/i);
   });
 });

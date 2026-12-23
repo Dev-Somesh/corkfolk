@@ -43,3 +43,4 @@ Anything marked `[After beta]` or `[Later]` in Pen, even if it's on the same pag
 ## Log
 
 - 2026-12-23: Added `guidelines.html`, `cookies.html`, `contact.html` (with `src/pages/guidelines.js`, `src/pages/cookies.js`, `src/pages/contact.js`, registered in `vite.config.js`), added side contents TOC + `Draft, pending owner review` pill to `privacy.html` and `terms.html`, added printable consent form to `guide.html`, and added `tests/b9-legal-and-content.test.ts`. Pending owner approval of legal copy.
+- 2026-12-23 (round 3 fixes): Safety address `corkfolk+safety@someshbhardwaj.dev` on guidelines, contact and cookies pages; removed the School row from the guide roles table; rebased on main (Privacy and Terms wording from main). Tests in `tests/b9-legal-and-content.test.ts`.

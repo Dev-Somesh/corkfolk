@@ -324,10 +324,6 @@ async function init() {
 
   if (restoreStoryDraft(slug, form)) {
     quoteCount.textContent = String(quoteInput.value.length);
-    if (isMinorCheck.checked) {
-      guardianRow.hidden = false;
-      guardianCheck.required = true;
-    }
     showToast({ type: "info", message: "Draft restored from your last session." });
   }
 

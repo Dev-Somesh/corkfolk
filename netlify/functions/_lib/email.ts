@@ -468,7 +468,9 @@ export async function sendChangesRequestedEmail(params: {
   const cta = params.storyUrl ? { label: "View your story", url: params.storyUrl } : undefined;
   const footerNote = `You got this email because you submitted a story to ${params.boardTitle} on Corkfolk.`;
   const noteText = params.note.trim() || "An editor asked for a small update before publishing.";
-  const replyLine = "Reply to this email with your updated wording or details, and an editor will update your submission.";
+  const replyLine = params.storyUrl
+    ? "Use the link below to open your story and make the change. It will go back to the editors for another look."
+    : "Reply to this email with your updated wording or details, and an editor will update your submission.";
   const text = renderEmailText({
     heading,
     paragraphs: [
@@ -502,6 +504,7 @@ export async function sendStoryDeclinedEmail(params: {
   byline: string;
   boardTitle: string;
   reason?: string;
+  storyUrl?: string;
 }): Promise<EmailSendResult> {
   const subject = `Update on your story for ${params.boardTitle}`;
   const heading = "Your story was not published";
@@ -512,11 +515,16 @@ export async function sendStoryDeclinedEmail(params: {
     `Thank you for taking the time to share your story for "${params.boardTitle}". The board editors decided not to publish this submission.`,
   ];
   if (reasonText) paragraphs.push(`Note from the editor: ${reasonText}`);
-  paragraphs.push("If you have questions, just reply to this email.");
+  const followUp = params.storyUrl
+    ? "You can still open your story with the link below. If you have questions, just reply to this email."
+    : "If you have questions, just reply to this email.";
+  paragraphs.push(followUp);
+  const cta = params.storyUrl ? { label: "View your story", url: params.storyUrl } : undefined;
 
   const text = renderEmailText({
     heading,
     paragraphs,
+    cta,
     footerNote,
   });
   const html = renderEmailLayout({
@@ -528,7 +536,8 @@ export async function sendStoryDeclinedEmail(params: {
         `Thank you for taking the time to share your story for ${strong(params.boardTitle)}. The board editors decided not to publish this submission.`
       ) +
       (reasonText ? emailQuote(escapeHtml(reasonText)) : "") +
-      emailParagraph("If you have questions, just reply to this email."),
+      emailParagraph(escapeHtml(followUp)),
+    cta,
     footerNote,
   });
 
@@ -572,29 +581,28 @@ export async function sendEarlyAccessInviteEmail(params: {
   name?: string | null;
   signInUrl: string;
 }): Promise<EmailSendResult> {
-  const subject = "Your Corkfolk early access invite is ready";
+  const subject = "You're invited to the Corkfolk beta";
   const heading = "Welcome to Corkfolk";
   const greeting = params.name?.trim() ? `Hi ${params.name.trim()},` : "Hi there,";
-  const cta = { label: "Sign in to start your board", url: params.signInUrl };
+  const cta = { label: "Sign in to Corkfolk", url: params.signInUrl };
   const footerNote = "You got this email because you requested early access to Corkfolk.";
   const text = renderEmailText({
     heading,
     paragraphs: [
       greeting,
-      "Your spot is ready. Use the link below to sign in with this email address and create your first workspace and board.",
+      "You're invited to the Corkfolk beta. Sign in with this email address to get started.",
       "Not expecting this? You can safely ignore this email.",
     ],
     cta,
     footerNote,
   });
   const html = renderEmailLayout({
-    preheader: "Your Corkfolk early access invite is ready.",
+    preheader: "You're invited to the Corkfolk beta.",
     heading,
     bodyHtml:
       emailParagraph(escapeHtml(greeting)) +
-      emailParagraph(
-        "Your spot is ready. Use the button below to sign in with this email address and create your first workspace and board."
-      ),
+      emailParagraph(escapeHtml("You're invited to the Corkfolk beta. Sign in with this email address to get started.")) +
+      emailParagraph("Not expecting this? You can safely ignore this email."),
     cta,
     footerNote,
   });

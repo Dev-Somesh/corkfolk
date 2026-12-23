@@ -314,10 +314,12 @@ describe("B8: Beta transactional emails and triggers", () => {
     const storyId = "20000000-0000-4000-8000-000000000001";
     const boardId = "10000000-0000-4000-8000-000000000001";
 
-    const makeDb = (newStatus: string, initialStatus = "pending_review") => ({
+    const updateParams: unknown[][] = [];
+    const makeDb = (newStatus: string, initialStatus = "pending_review", hasAccount = false) => ({
       connect: async (): Promise<DbClient & { release(): void }> => ({
         release() {},
-        async query<T extends Record<string, unknown>>(sql: string) {
+        async query<T extends Record<string, unknown>>(sql: string, params?: unknown[]) {
+          if (sql.includes("UPDATE public.stories")) updateParams.push(params ?? []);
           if (sql.includes("bm.role AS member_role")) {
             return {
               rows: [
@@ -425,6 +427,7 @@ describe("B8: Beta transactional emails and triggers", () => {
                   contact_email: "samir@example.com",
                   board_title: "Oak Block Stories",
                   board_slug: "oak-block",
+                  has_account: hasAccount,
                 },
               ] as unknown as T[],
               rowCount: 1,
@@ -446,7 +449,7 @@ describe("B8: Beta transactional emails and triggers", () => {
     );
     expect(r1.status).toBe(200);
 
-    setDbPoolForTests(makeDb("draft"));
+    setDbPoolForTests(makeDb("pending_review"));
     const r2 = await storiesReviewHandler(
       new Request(`https://corkfolk.test/api/stories/${storyId}/review`, {
         method: "POST",
@@ -456,18 +459,9 @@ describe("B8: Beta transactional emails and triggers", () => {
       ctx
     );
     expect(r2.status).toBe(200);
-
-    // Repeating request_changes when status is already draft must NOT send another email.
-    setDbPoolForTests(makeDb("draft", "draft"));
-    const r2Repeat = await storiesReviewHandler(
-      new Request(`https://corkfolk.test/api/stories/${storyId}/review`, {
-        method: "POST",
-        headers: { Authorization: "Bearer tok", "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "request_changes", note: "Add neighborhood name." }),
-      }),
-      ctx
-    );
-    expect(r2Repeat.status).toBe(200);
+    // Ask for changes sends the story back to the review queue, never to draft.
+    expect(updateParams.at(-1)).toContain("pending_review");
+    expect(updateParams.at(-1)).not.toContain("draft");
 
     setDbPoolForTests(makeDb("rejected"));
     const r3 = await storiesReviewHandler(
@@ -486,6 +480,51 @@ describe("B8: Beta transactional emails and triggers", () => {
       ["story-declined", "samir@example.com"],
     ]);
     expect(sent[1].text).toContain("Add neighborhood name.");
+    expect(sent[1].text).toContain("Reply to this email");
+    expect(sent[1].text).not.toContain("/submit?edit=");
     expect(sent[2].text).toContain("Duplicate story.");
+    expect(sent[2].text).toContain("reply to this email");
+    expect(sent[2].text).not.toContain("/submit?edit=");
+
+    // Contributors with an account get a link to their own story instead.
+    sent.length = 0;
+    setDbPoolForTests(makeDb("pending_review", "pending_review", true));
+    await storiesReviewHandler(
+      new Request(`https://corkfolk.test/api/stories/${storyId}/review`, {
+        method: "POST",
+        headers: { Authorization: "Bearer tok", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "request_changes", note: "Add a date." }),
+      }),
+      ctx
+    );
+    setDbPoolForTests(makeDb("rejected", "pending_review", true));
+    await storiesReviewHandler(
+      new Request(`https://corkfolk.test/api/stories/${storyId}/review`, {
+        method: "POST",
+        headers: { Authorization: "Bearer tok", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reject", reason: "Off topic." }),
+      }),
+      ctx
+    );
+    expect(sent.map((m) => m.template)).toEqual(["changes-requested", "story-declined"]);
+    for (const msg of sent) {
+      expect(msg.text).toContain(`/b/oak-block/submit?edit=${storyId}`);
+      expect(msg.html).toContain(`/b/oak-block/submit?edit=${storyId}`);
+    }
+  });
+
+  it("early-access invite uses the agreed beta wording", async () => {
+    const sent: EmailPayload[] = [];
+    setEmailSenderForTests(async (p) => {
+      sent.push(p);
+      return { sent: true, id: "id-1" };
+    });
+    await sendEarlyAccessInviteEmail({ to: "waitlist@example.com", signInUrl: "https://corkfolk.com/login.html" });
+    const msg = sent[0];
+    expect(msg.text).toContain("You're invited to the Corkfolk beta. Sign in with this email address to get started.");
+    for (const body of [msg.text, msg.html, msg.subject]) {
+      expect(body.toLowerCase()).not.toContain("spot is ready");
+      expect(body.toLowerCase()).not.toContain("first workspace");
+    }
   });
 });
