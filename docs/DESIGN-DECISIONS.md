@@ -76,8 +76,13 @@ Decided 23 Dec 2026, from the review of the Pen designs (`design/corkfolk.pen`).
 - **Only promise what the product does today.** Say "a few minutes" for code expiry, not a fixed number, unless it's confirmed in Neon Auth settings. Say "we aim to respond within 48 hours" for takedowns.
 - **Never let copy look like real data:** sample names, emails (example.com) and figures stay clearly sample.
 
+## Owner decisions, 23 Dec 2026
+- **Reply time:** "We aim to respond within 48 hours" stays, everywhere it appears (takedowns, guidelines, contact). Template answers or a bot may help later.
+- **Search engines:** every page stays noindex until the launch decision.
+- **Beta sign-up is invite only.** Neon Auth open sign-up is off. Anyone who asks for early access is listed in Super Admin, where the owner sends invites and sees who has joined.
+- **Safety contact:** safety@corkfolk.com, forwarded to the owner's inbox, replacing the personal address once forwarding is confirmed working. A dedicated mailbox may come later.
+- **Legal and policy pages** were reviewed by the owner and are fine for the beta.
+
 ## Still the owner's call (not decided here)
-- **Legal text** for Privacy, Terms and Takedown: currently marked "Draft, pending legal review".
-- **A real safety contact email** for the takedown form.
 - **Final plan limits and prices.**
 - **Public-facing copy:** a person reads it before it goes live.

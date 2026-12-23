@@ -282,7 +282,7 @@ describe("G3, G4 & G5: GoatCounter events, SEO metadata, robots, sitemap, and ll
 
     for (const page of pages) {
       const html = readRootFile(page.file);
-      expect(html).toContain('<meta name="robots" content="index, follow" />');
+      expect(html).toContain('<meta name="robots" content="noindex, nofollow" />');
       expect(html).toContain(`<link rel="canonical" href="${page.url}" />`);
       expect(html).toContain('property="og:title"');
       expect(html).toContain('property="og:description"');
