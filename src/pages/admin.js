@@ -684,7 +684,7 @@ async function init() {
             <span class="cf-tag">${esc(typeLabel)}</span>
             ${dueText ? `<span class="cf-tag">${esc(dueText)}</span>` : ""}
             <span>About: <strong>${esc(about)}</strong></span>
-            <span>Requester: ${esc(td.requester_email)}</span>
+            ${td.requester_email ? `<span>Requester: ${esc(td.requester_email)}</span>` : ""}
             <span>${esc(new Date(td.created_at).toLocaleString())}</span>
           </div>
           ${td.story_quote ? `<p class="cf-story-quote">"${esc(td.story_quote)}" <span class="hint">by ${esc(td.story_byline || "Unknown")} (${esc(td.story_status || "")})</span></p>` : ""}
@@ -695,7 +695,8 @@ async function init() {
       `;
 
       const actionsEl = card.querySelector(".cf-story-actions");
-      if (isOpen) {
+      // Only Owners and Admins decide takedowns; the API says so with canDecide.
+      if (isOpen && state.takedownsCanDecide) {
         const hideBtn = document.createElement("button");
         hideBtn.type = "button";
         hideBtn.className = "btn-danger btn-sm";
@@ -807,6 +808,7 @@ async function init() {
       state.invites = adminData.invites || [];
       state.members = membersData.members?.length ? membersData.members : (adminData.members || []);
       state.takedowns = takedownsData.takedowns || [];
+      state.takedownsCanDecide = takedownsData.canDecide !== false;
       state.quota = adminData.quota || null;
       state.alerts = adminData.alerts || [];
 

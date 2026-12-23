@@ -2,7 +2,7 @@ import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import { requireBoardRole, verifyBearerToken, withRequestAuth } from "./_lib/auth";
 import { purgeBoardCache } from "./_lib/cache";
-import { withServiceContext } from "./_lib/db";
+import { withServiceContext, type DbClient } from "./_lib/db";
 import {
   getAppBaseUrl,
   sendTakedownConfirmationEmail,
@@ -96,6 +96,32 @@ interface TakedownRow extends Record<string, unknown> {
   resolved_at: string | null;
   due_at?: string | null;
   created_at: string;
+}
+
+/**
+ * Only board Owners and workspace Owners/Admins (or an Admin board grant) see the
+ * requester's email and decide takedowns. Editors can see the list, not decide.
+ */
+async function canDecideTakedowns(
+  db: DbClient,
+  boardId: string,
+  userId: string,
+  boardRole: string
+): Promise<boolean> {
+  if (boardRole === "owner") return true;
+  const res = await db.query<{ ok: number }>(
+    `SELECT 1 AS ok
+     FROM public.boards b
+     LEFT JOIN public.workspace_members wm
+       ON wm.workspace_id = b.workspace_id AND wm.user_id = $2
+     LEFT JOIN public.board_grants bg
+       ON bg.board_id = b.id AND bg.user_id = $2
+     WHERE b.id = $1::uuid
+       AND (wm.role IN ('owner', 'admin') OR bg.role = 'admin')
+     LIMIT 1`,
+    [boardId, userId]
+  );
+  return res.rows.length > 0;
 }
 
 export default withErrorHandling(async function handler(
@@ -211,7 +237,8 @@ export default withErrorHandling(async function handler(
     }
     const slug = decodeURIComponent(listMatch[1]);
     const data = await withRequestAuth(req, { requireActive: true }, async (db, user) => {
-      const { board } = await requireBoardRole(db, slug, user.userId, ["owner", "editor"], true);
+      const { board, role } = await requireBoardRole(db, slug, user.userId, ["owner", "editor"], true);
+      const canDecide = await canDecideTakedowns(db, board.id, user.userId, role);
       const res = await db.query<TakedownRow>(
         `SELECT id, board_id, story_id, requester_email, requester_name, about_person, story_link,
                 request_type, reason, status, owner_decision, resolution_note, resolved_role,
@@ -240,13 +267,15 @@ export default withErrorHandling(async function handler(
           storyMap.set(s.id, { quote: s.quote, byline: s.byline, status: s.status });
         }
       }
-      const takedowns = res.rows.map((row) => {
+      const takedowns = res.rows.map((raw) => {
+        // Editors never see who asked.
+        const row = canDecide ? raw : { ...raw, requester_email: null, requester_name: null };
         const story = row.story_id ? storyMap.get(row.story_id) : undefined;
         return story
           ? { ...row, story_quote: story.quote, story_byline: story.byline, story_status: story.status }
           : row;
       });
-      return { takedowns };
+      return { takedowns, canDecide };
     });
     return json(data, 200);
   }
@@ -283,6 +312,9 @@ export default withErrorHandling(async function handler(
       }
 
       const { role } = await requireBoardRole(db, existing.board_id, user.userId, ["owner", "editor"], false);
+      if (!(await canDecideTakedowns(db, existing.board_id, user.userId, role))) {
+        throw new ApiError(403, "FORBIDDEN", "Only board Owners and Admins can decide takedown requests.");
+      }
 
       if (existing.status !== "open") {
         throw new ApiError(409, "CONFLICT", "This takedown request has already been decided.");
@@ -296,14 +328,6 @@ export default withErrorHandling(async function handler(
         nextStatus = "resolved";
         nextDecision = "hidden";
         auditAction = "takedown.hide";
-        if (existing.story_id) {
-          await db.query(
-            `UPDATE public.stories
-             SET status = 'archived', updated_at = now()
-             WHERE id = $1::uuid AND board_id = $2::uuid`,
-            [existing.story_id, existing.board_id]
-          );
-        }
       } else if (body.action === "keep") {
         nextStatus = "dismissed";
         nextDecision = "kept";
@@ -323,7 +347,7 @@ export default withErrorHandling(async function handler(
                  resolved_role = CASE WHEN $2 = 'open' THEN resolved_role ELSE $5 END,
                  resolved_by = CASE WHEN $2 = 'open' THEN resolved_by ELSE $6 END,
                  resolved_at = CASE WHEN $2 = 'open' THEN resolved_at ELSE now() END
-             WHERE id = $1::uuid
+             WHERE id = $1::uuid AND status = 'open'
              RETURNING id, board_id, story_id, requester_email, requester_name, about_person, story_link,
                        request_type, reason, status, owner_decision, resolution_note, resolved_role,
                        resolved_by, resolved_at, COALESCE(due_at, created_at + interval '48 hours') AS due_at, created_at`,
@@ -331,12 +355,28 @@ export default withErrorHandling(async function handler(
           )
         : await db.query<TakedownRow>(
             `UPDATE public.takedown_requests
-             SET status = $2, resolved_by = $3, resolved_at = now()
-             WHERE id = $1::uuid
+             SET status = $2,
+                 resolved_by = CASE WHEN $2 = 'open' THEN NULL ELSE $3 END,
+                 resolved_at = CASE WHEN $2 = 'open' THEN NULL ELSE now() END
+             WHERE id = $1::uuid AND status = 'open'
              RETURNING id, board_id, story_id, requester_email, requester_name,
                        request_type, reason, status, resolved_by, resolved_at, created_at`,
             [takedownId, nextStatus, user.userId]
           );
+
+      // Conditional UPDATE: if someone else decided first, nothing comes back.
+      if (upd.rows.length === 0) {
+        throw new ApiError(409, "CONFLICT", "This takedown request has already been decided.");
+      }
+
+      if (body.action === "hide" && existing.story_id) {
+        await db.query(
+          `UPDATE public.stories
+           SET status = 'archived', updated_at = now()
+           WHERE id = $1::uuid AND board_id = $2::uuid`,
+          [existing.story_id, existing.board_id]
+        );
+      }
 
       await db.query(
         `INSERT INTO public.audit_log (board_id, actor_id, action, target_id, meta)

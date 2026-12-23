@@ -158,15 +158,6 @@ export default withErrorHandling(async function handler(
       const nextDecision = body.decision === "remove" ? "removed" : "kept";
       const note = reasonText || (body.decision === "remove" ? "Removed by Super Admin" : null);
 
-      if (body.decision === "remove" && existing.story_id) {
-        await db.query(
-          `UPDATE public.stories
-           SET status = 'archived', updated_at = now()
-           WHERE id = $1::uuid AND board_id = $2::uuid`,
-          [existing.story_id, existing.board_id]
-        );
-      }
-
       const upd = await db.query(
         `UPDATE public.takedown_requests
          SET status = $2,
@@ -176,9 +167,24 @@ export default withErrorHandling(async function handler(
              resolved_by = $5,
              resolved_at = now()
          WHERE id = $1::uuid
+           AND status <> 'resolved'
+           AND NOT (status = 'dismissed' AND COALESCE(resolved_role, '') = 'superadmin')
          RETURNING id, board_id, story_id, status, owner_decision, resolution_note, resolved_role, resolved_by, resolved_at`,
         [takedownId, nextStatus, nextDecision, note, actor.user_id]
       );
+      // Conditional UPDATE: a parallel decision that won first leaves nothing to update.
+      if (upd.rows.length === 0) {
+        throw new ApiError(409, "CONFLICT", "This takedown request has already been decided.");
+      }
+
+      if (body.decision === "remove" && existing.story_id) {
+        await db.query(
+          `UPDATE public.stories
+           SET status = 'archived', updated_at = now()
+           WHERE id = $1::uuid AND board_id = $2::uuid`,
+          [existing.story_id, existing.board_id]
+        );
+      }
 
       await db.query(
         `INSERT INTO public.platform_audit_log (actor_id, actor_email, action, target_type, target_id, reason, meta)

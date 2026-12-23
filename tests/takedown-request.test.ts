@@ -561,4 +561,149 @@ describe("G6: Public takedown request, owner notification, and admin resolution"
     );
     expect(dupRes.status).toBe(409);
   });
+  it("Round 3: editors can't see requester email or decide; workspace admins can; decisions are race-safe", async () => {
+    setEmailSenderForTests(async () => ({ sent: true, id: "msg-1" }));
+    setCachePurgerForTests(async () => {});
+    setJwtVerifierForTests(async (token) => ({
+      sub: token,
+      email: `${token}@example.com`,
+      email_verified: true,
+      name: token,
+    }));
+
+    const tdRow: Record<string, unknown> = {
+      id: TD_ID, board_id: BOARD_ID, story_id: STORY_ID,
+      requester_email: "person@example.com", requester_name: "Alex",
+      request_type: "removal", reason: "Please remove", status: "open",
+      owner_decision: null, resolution_note: null, resolved_role: null,
+      resolved_by: null, resolved_at: null, created_at: new Date().toISOString(),
+    };
+    let wsAdmins = new Set<string>();
+    let stealDecision = false;
+    let storyArchives = 0;
+
+    setDbPoolForTests({
+      connect: async (): Promise<DbClient & { release(): void }> => ({
+        release() {},
+        async query<T extends Record<string, unknown>>(sql: string, params: unknown[] = []) {
+          const s = sql.replace(/\s+/g, " ").trim();
+          if (s.startsWith("INSERT INTO public.accounts")) {
+            return { rows: [{ user_id: String(params[0]), email: "e@example.com", status: "active" } as unknown as T], rowCount: 1 };
+          }
+          if (s.startsWith("SELECT 1 AS ok")) {
+            const ok = wsAdmins.has(String(params[1]));
+            return { rows: ok ? ([{ ok: 1 }] as unknown as T[]) : [], rowCount: ok ? 1 : 0 };
+          }
+          if (s.includes("FROM public.takedown_requests tr JOIN public.boards b")) {
+            return { rows: [{ ...tdRow, board_title: "Harborview" } as unknown as T], rowCount: 1 };
+          }
+          if (s.includes("FROM public.takedown_requests WHERE board_id")) {
+            return { rows: [{ ...tdRow } as unknown as T], rowCount: 1 };
+          }
+          if (s.includes("FROM public.boards b") && s.includes("bm.role AS member_role")) {
+            return {
+              rows: [{ id: BOARD_ID, slug: "harborview", status: "active", created_by: "owner-1", owner_status: "active", member_role: "editor" } as unknown as T],
+              rowCount: 1,
+            };
+          }
+          if (s.startsWith("UPDATE public.stories SET status = 'archived'")) {
+            storyArchives++;
+            return { rows: [], rowCount: 1 };
+          }
+          if (s.startsWith("UPDATE public.takedown_requests")) {
+            if (stealDecision) tdRow.status = "resolved";
+            if (!s.includes("AND status = 'open'") || tdRow.status !== "open") return { rows: [], rowCount: 0 };
+            const nextStatus = String(params[1]);
+            tdRow.status = nextStatus;
+            if (s.includes("resolved_by = CASE WHEN $2 = 'open' THEN NULL ELSE $3 END")) {
+              tdRow.resolved_by = nextStatus === "open" ? null : params[2];
+            }
+            return { rows: [{ ...tdRow } as unknown as T], rowCount: 1 };
+          }
+          return { rows: [], rowCount: 0 };
+        },
+      }),
+    });
+
+    const resolve = (who: string, body: unknown) =>
+      takedownHandler(
+        new Request(`https://corkfolk.test/api/takedowns/${TD_ID}/resolve`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${who}`, "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+        ctx
+      );
+    const list = (who: string) =>
+      takedownHandler(
+        new Request("https://corkfolk.test/api/boards/harborview/takedowns", {
+          headers: { Authorization: `Bearer ${who}` },
+        }),
+        ctx
+      );
+
+    // Plain editor: email hidden, cannot decide.
+    const edList = (await (await list("editor-1")).json()) as {
+      takedowns: Array<{ requester_email: string | null }>;
+      canDecide: boolean;
+    };
+    expect(edList.canDecide).toBe(false);
+    expect(edList.takedowns[0].requester_email).toBeNull();
+    expect((await resolve("editor-1", { action: "hide" })).status).toBe(403);
+    expect(tdRow.status).toBe("open");
+
+    // Workspace admin (board role editor): sees email and can decide.
+    wsAdmins = new Set(["admin-1"]);
+    const adList = (await (await list("admin-1")).json()) as {
+      takedowns: Array<{ requester_email: string | null }>;
+    };
+    expect(adList.takedowns[0].requester_email).toBe("person@example.com");
+
+    // Race: someone else decides between our read and our write -> 409, story untouched.
+    stealDecision = true;
+    expect((await resolve("admin-1", { action: "hide" })).status).toBe(409);
+    expect(storyArchives).toBe(0);
+  });
+  it("Round 3: Super Admin decision is a conditional UPDATE; a lost race returns 409 and leaves the story alone", async () => {
+    process.env.SUPERADMIN_USER_IDS = "sa-1";
+    setEmailSenderForTests(async () => ({ sent: true, id: "msg-1" }));
+    setCachePurgerForTests(async () => {});
+    setJwtVerifierForTests(async () => ({ sub: "sa-1", email: "sa@example.com", email_verified: true, name: "SA" }));
+    let storyArchives = 0;
+    let sawGuard = false;
+    setDbPoolForTests({
+      connect: async (): Promise<DbClient & { release(): void }> => ({
+        release() {},
+        async query<T extends Record<string, unknown>>(sql: string) {
+          const s = sql.replace(/\s+/g, " ").trim();
+          if (s.startsWith("INSERT INTO public.accounts")) {
+            return { rows: [{ user_id: "sa-1", email: "sa@example.com", status: "active" } as unknown as T], rowCount: 1 };
+          }
+          if (s.includes("FROM public.takedown_requests tr JOIN public.boards b")) {
+            return {
+              rows: [{ id: TD_ID, board_id: BOARD_ID, story_id: STORY_ID, requester_email: "person@example.com", status: "open", resolved_role: null, board_title: "Harborview", board_slug: "harborview" } as unknown as T],
+              rowCount: 1,
+            };
+          }
+          if (s.startsWith("UPDATE public.takedown_requests")) {
+            sawGuard = s.includes("AND status <> 'resolved'");
+            return { rows: [], rowCount: 0 }; // someone else decided first
+          }
+          if (s.startsWith("UPDATE public.stories")) storyArchives++;
+          return { rows: [], rowCount: 0 };
+        },
+      }),
+    });
+    const res = await superadminTakedownsHandler(
+      new Request(`https://corkfolk.test/api/superadmin/takedowns/${TD_ID}/decide`, {
+        method: "POST",
+        headers: { Authorization: "Bearer sa", "Content-Type": "application/json" },
+        body: JSON.stringify({ decision: "remove" }),
+      }),
+      ctx
+    );
+    expect(res.status).toBe(409);
+    expect(sawGuard).toBe(true);
+    expect(storyArchives).toBe(0);
+  });
 });

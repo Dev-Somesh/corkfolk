@@ -1,4 +1,4 @@
--- Corkfolk B5: Takedown workflow extensions (0012_takedown_b5.sql)
+-- Corkfolk B5: Takedown workflow extensions (0014_takedown_b5.sql)
 -- Adds about_person, story_link, owner_decision, resolution_note, resolved_role, and due_at (48h target).
 
 ALTER TABLE public.takedown_requests

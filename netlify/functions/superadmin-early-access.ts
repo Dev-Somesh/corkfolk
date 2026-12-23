@@ -231,76 +231,97 @@ export default withErrorHandling(async function handler(
         throw new ApiError(404, "NOT_FOUND", "Early access signup not found.");
       }
 
-      if (signup.invited_at) {
-        const elapsed = Date.now() - new Date(signup.invited_at).getTime();
-        if (Number.isFinite(elapsed) && elapsed < RESEND_COOLDOWN_MS) {
-          throw new ApiError(
-            429,
-            "RATE_LIMITED",
-            "You can resend an invite once every 24 hours."
-          );
-        }
-      }
+      const previous = { invitedAt: signup.invited_at, invitedBy: signup.invited_by };
 
-      return { actor, signup };
-    });
-
-    // 1. Create Neon Auth account first (open sign-up is off).
-    await ensureNeonAuthUser({
-      email: prep.signup.email,
-      name: prep.signup.name,
-    });
-
-    // 2. Send the invite email before marking Invited.
-    // TODO(agent4): replace this inline email with sendEarlyAccessInviteEmail from
-    // _lib/email.ts once agent4's branch is on main. Keep the exact wording:
-    // "You're invited to the Corkfolk beta. Sign in with this email address to get started."
-    const signInUrl = `${getAppBaseUrl()}/login.html?email=${encodeURIComponent(prep.signup.email)}`;
-    const greeting = prep.signup.name ? `Hi ${prep.signup.name},` : "Hi there,";
-    const subject = "You're invited to the Corkfolk beta";
-    const heading = "You're invited to Corkfolk";
-    const bodyLine =
-      "You're invited to the Corkfolk beta. Sign in with this email address to get started.";
-    const cta = { label: "Sign in to Corkfolk", url: signInUrl };
-    const footerNote =
-      "You got this email because you asked for early access on Corkfolk.";
-
-    const emailRes = await sendTransactionalEmail({
-      to: prep.signup.email,
-      subject,
-      text: renderEmailText({
-        heading,
-        paragraphs: [greeting, bodyLine],
-        cta,
-        footerNote,
-      }),
-      html: renderEmailLayout({
-        preheader: "You're invited to the Corkfolk beta.",
-        heading,
-        bodyHtml: `<p style="margin:0 0 14px 0;">${greeting}</p><p style="margin:0 0 14px 0;">${bodyLine}</p>`,
-        cta,
-        footerNote,
-      }),
-      template: "early-access-invite",
-    });
-
-    if (!emailRes.sent) {
-      throw new ApiError(
-        502,
-        "SERVICE_UNAVAILABLE",
-        emailRes.error || "Could not send invite email."
-      );
-    }
-
-    // 3. Only now mark as Invited and log to platform_audit_log.
-    const updated = await withServiceContext(async (db) => {
-      const upd = await db.query<EarlyAccessSignupRow>(
+      // Race-safe resend limit: claim the invite slot with a conditional UPDATE.
+      // Two clicks at once can't both pass; only one row comes back.
+      const claim = await db.query<{ id: string }>(
         `UPDATE public.early_access_signups
          SET invited_at = now(), invited_by = $2
          WHERE id = $1::uuid
-         RETURNING id, email, name, audience, roles, size, timing, idea,
-                   invited_at, invited_by, created_at`,
-        [signupId, prep.actor.user_id]
+           AND (invited_at IS NULL OR invited_at < now() - interval '24 hours')
+         RETURNING id`,
+        [signupId, actor.user_id]
+      );
+      if (claim.rows.length === 0) {
+        throw new ApiError(
+          429,
+          "RATE_LIMITED",
+          "You can resend an invite once every 24 hours."
+        );
+      }
+
+      return { actor, signup, previous };
+    });
+
+    try {
+      // 1. Create Neon Auth account first (open sign-up is off).
+      await ensureNeonAuthUser({
+        email: prep.signup.email,
+        name: prep.signup.name,
+      });
+
+      // 2. Send the invite email. The slot is already claimed; it is released on failure.
+      // TODO(agent4): replace this inline email with sendEarlyAccessInviteEmail from
+      // _lib/email.ts once agent4's branch is on main. Keep the exact wording:
+      // "You're invited to the Corkfolk beta. Sign in with this email address to get started."
+      const signInUrl = `${getAppBaseUrl()}/login.html?email=${encodeURIComponent(prep.signup.email)}`;
+      const greeting = prep.signup.name ? `Hi ${prep.signup.name},` : "Hi there,";
+      const subject = "You're invited to the Corkfolk beta";
+      const heading = "You're invited to Corkfolk";
+      const bodyLine =
+        "You're invited to the Corkfolk beta. Sign in with this email address to get started.";
+      const cta = { label: "Sign in to Corkfolk", url: signInUrl };
+      const footerNote =
+        "You got this email because you asked for early access on Corkfolk.";
+
+      const emailRes = await sendTransactionalEmail({
+        to: prep.signup.email,
+        subject,
+        text: renderEmailText({
+          heading,
+          paragraphs: [greeting, bodyLine],
+          cta,
+          footerNote,
+        }),
+        html: renderEmailLayout({
+          preheader: "You're invited to the Corkfolk beta.",
+          heading,
+          bodyHtml: `<p style="margin:0 0 14px 0;">${greeting}</p><p style="margin:0 0 14px 0;">${bodyLine}</p>`,
+          cta,
+          footerNote,
+        }),
+        template: "early-access-invite",
+      });
+
+      if (!emailRes.sent) {
+        throw new ApiError(
+          502,
+          "SERVICE_UNAVAILABLE",
+          emailRes.error || "Could not send invite email."
+        );
+      }
+    } catch (err) {
+      // Release the claimed slot so a failed send doesn't count as Invited.
+      await withServiceContext((db) =>
+        db.query(
+          `UPDATE public.early_access_signups
+           SET invited_at = $2, invited_by = $3
+           WHERE id = $1::uuid AND invited_by = $4`,
+          [signupId, prep.previous.invitedAt, prep.previous.invitedBy, prep.actor.user_id]
+        )
+      ).catch(() => {});
+      throw err;
+    }
+
+    // 3. Sent: log to platform_audit_log and return the fresh row.
+    const updated = await withServiceContext(async (db) => {
+      const upd = await db.query<EarlyAccessSignupRow>(
+        `SELECT id, email, name, audience, roles, size, timing, idea,
+                invited_at, invited_by, created_at
+         FROM public.early_access_signups
+         WHERE id = $1::uuid`,
+        [signupId]
       );
 
       await db.query(

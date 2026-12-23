@@ -93,12 +93,23 @@ describe("B6: Super Admin early access list, Neon Auth invite & invite-only gate
               rowCount: 1,
             };
           }
-          if (s.includes("FROM public.early_access_signups")) {
-            return { rows: [signupRow as unknown as T], rowCount: 1 };
-          }
-          if (s.startsWith("UPDATE public.early_access_signups")) {
+          if (s.startsWith("UPDATE public.early_access_signups") && s.includes("invited_at IS NULL OR")) {
+            // Conditional claim: only one caller wins inside the 24h window.
+            const last = signupRow.invited_at ? new Date(signupRow.invited_at).getTime() : 0;
+            if (signupRow.invited_at && Date.now() - last < 24 * 3600 * 1000) {
+              return { rows: [], rowCount: 0 };
+            }
             signupRow.invited_at = new Date().toISOString();
             signupRow.invited_by = String(params[1]);
+            return { rows: [{ id: SIGNUP_ID } as unknown as T], rowCount: 1 };
+          }
+          if (s.startsWith("UPDATE public.early_access_signups")) {
+            // Release on failure.
+            signupRow.invited_at = (params[1] as string | null) ?? null;
+            signupRow.invited_by = (params[2] as string | null) ?? null;
+            return { rows: [], rowCount: 1 };
+          }
+          if (s.includes("FROM public.early_access_signups")) {
             return { rows: [signupRow as unknown as T], rowCount: 1 };
           }
           if (s.startsWith("INSERT INTO public.platform_audit_log")) {
@@ -189,6 +200,22 @@ describe("B6: Super Admin early access list, Neon Auth invite & invite-only gate
       ctx
     );
     expect(resendRes.status).toBe(429);
+
+    // 7. Two simultaneous resends after the window: exactly one wins.
+    signupRow.invited_at = new Date(Date.now() - 25 * 3600 * 1000).toISOString();
+    const both = await Promise.all(
+      [1, 2].map(() =>
+        superadminEarlyAccessHandler(
+          new Request(`https://corkfolk.test/api/superadmin/early-access/${SIGNUP_ID}/invite`, {
+            method: "POST",
+            headers: { Authorization: "Bearer sa-jwt" },
+          }),
+          ctx
+        )
+      )
+    );
+    expect(both.map((r) => r.status).sort()).toEqual([200, 429]);
+    expect(sentEmails).toHaveLength(2);
   });
 
   it("blocks uninvited users in GET /api/me with 403 INVITE_ONLY and allows invited users", async () => {
