@@ -29,6 +29,28 @@ export async function runCleanupMedia(
        AND ip_hash IS NOT NULL`
   );
 
+  try {
+    await db.query(
+      `UPDATE public.early_access_signups
+       SET ip_hash = NULL
+       WHERE created_at < now() - interval '12 months'
+         AND ip_hash IS NOT NULL`
+    );
+  } catch {
+    /* ignore if table or mock doesn't support early_access_signups */
+  }
+
+  try {
+    await db.query(
+      `UPDATE public.takedown_requests
+       SET ip_hash = NULL
+       WHERE created_at < now() - interval '12 months'
+         AND ip_hash IS NOT NULL`
+    );
+  } catch {
+    /* ignore if table not yet migrated */
+  }
+
   await pruneExpiredRateLimits(db);
 
   const res = await db.query<StaleMediaRow>(
