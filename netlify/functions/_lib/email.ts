@@ -29,7 +29,7 @@ export function getAppBaseUrl(): string {
   return raw.replace(/\/+$/, "");
 }
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -100,6 +100,117 @@ export async function sendTransactionalEmail(
   }
 }
 
+// ---------------------------------------------------------------------------
+// Shared branded layout. Email-safe: tables, inline styles, explicit colours,
+// no web fonts, no background images, no tracking pixels.
+// ---------------------------------------------------------------------------
+
+const C = {
+  paper: "#FCFAF5",
+  card: "#FFFFFF",
+  ink: "#1E2A30",
+  deep: "#0B4A5E",
+  ocean: "#0E7490",
+  muted: "#5B6A72",
+  line: "#E7ECEE", // rgba(11,74,94,.1) flattened on white, for clients without rgba
+};
+const SERIF = "Georgia, 'Newsreader', 'Times New Roman', serif";
+const SANS = "Arial, Helvetica, 'Inter', sans-serif";
+export const EMAIL_LOGO_URL = "https://corkfolk.com/email/corkfolk-wordmark.png";
+export const EMAIL_CONTACT = "corkfolk@someshbhardwaj.dev";
+export const EMAIL_PRIVACY_URL = "https://corkfolk.com/privacy.html";
+const TAGLINE = "Corkfolk, stories pinned where they happened";
+
+export interface EmailLayoutOptions {
+  preheader: string;
+  heading: string;
+  /** Already-safe HTML. Escape every dynamic value before building it. */
+  bodyHtml: string;
+  cta?: { label: string; url: string };
+  /** Why the person got this email. Plain text; escaped here. */
+  footerNote: string;
+}
+
+/** A paragraph of body copy. Pass already-escaped HTML. */
+export function emailParagraph(html: string): string {
+  return `<p style="margin:0 0 16px 0;font-family:${SANS};font-size:16px;line-height:24px;color:${C.ink};">${html}</p>`;
+}
+
+/** A soft quoted box, e.g. for a reason someone gave. Pass already-escaped HTML. */
+export function emailQuote(html: string): string {
+  return (
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;">` +
+    `<tr><td style="padding:12px 16px;background-color:${C.paper};border-left:3px solid ${C.ocean};font-family:${SANS};font-size:15px;line-height:22px;color:${C.ink};">${html}</td></tr></table>`
+  );
+}
+
+function strong(value: string): string {
+  return `<strong style="color:${C.deep};">${escapeHtml(value)}</strong>`;
+}
+
+export function renderEmailLayout(opts: EmailLayoutOptions): string {
+  const cta = opts.cta
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;">` +
+      `<tr><td align="center" bgcolor="${C.ocean}" style="background-color:${C.ocean};border-radius:6px;padding:12px 24px;">` +
+      `<a href="${escapeHtml(opts.cta.url)}" target="_blank" style="font-family:${SANS};font-size:16px;font-weight:bold;line-height:20px;color:#FFFFFF;text-decoration:none;display:inline-block;">${escapeHtml(opts.cta.label)}</a>` +
+      `</td></tr></table>` +
+      `<p style="margin:0 0 8px 0;font-family:${SANS};font-size:13px;line-height:19px;color:${C.muted};">If the button does not work, copy this link into your browser:<br>` +
+      `<a href="${escapeHtml(opts.cta.url)}" style="color:${C.ocean};word-break:break-all;">${escapeHtml(opts.cta.url)}</a></p>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>${escapeHtml(opts.heading)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:${C.paper};color:${C.ink};">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:${C.paper};opacity:0;">${escapeHtml(opts.preheader)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.paper}" style="background-color:${C.paper};">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;">
+<tr><td align="left" style="padding:0 8px 20px 8px;">
+<img src="${EMAIL_LOGO_URL}" width="160" height="40" alt="Corkfolk" style="display:block;border:0;outline:none;text-decoration:none;height:40px;width:160px;font-family:${SERIF};font-size:24px;color:${C.deep};">
+</td></tr>
+<tr><td bgcolor="${C.card}" style="background-color:${C.card};border:1px solid ${C.line};border-radius:10px;padding:32px;">
+<h1 style="margin:0 0 20px 0;font-family:${SERIF};font-size:26px;line-height:32px;font-weight:normal;color:${C.deep};">${escapeHtml(opts.heading)}</h1>
+${opts.bodyHtml}
+${cta}
+</td></tr>
+<tr><td style="padding:24px 8px 0 8px;font-family:${SANS};font-size:12px;line-height:18px;color:${C.muted};">
+<p style="margin:0 0 8px 0;font-family:${SERIF};font-size:14px;color:${C.deep};">${TAGLINE}</p>
+<p style="margin:0 0 8px 0;">${escapeHtml(opts.footerNote)}</p>
+<p style="margin:0;">Questions? Write to <a href="mailto:${EMAIL_CONTACT}" style="color:${C.ocean};">${EMAIL_CONTACT}</a>. <a href="${EMAIL_PRIVACY_URL}" style="color:${C.ocean};">Privacy</a></p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>`;
+}
+
+/** Plain-text twin of the layout. */
+export function renderEmailText(opts: {
+  heading: string;
+  paragraphs: string[];
+  cta?: { label: string; url: string };
+  footerNote: string;
+}): string {
+  const parts = [opts.heading, "", ...opts.paragraphs.flatMap((p) => [p, ""])];
+  if (opts.cta) parts.push(`${opts.cta.label}: ${opts.cta.url}`, "");
+  parts.push(
+    "--",
+    TAGLINE,
+    opts.footerNote,
+    `Questions? Write to ${EMAIL_CONTACT}`,
+    `Privacy: ${EMAIL_PRIVACY_URL}`
+  );
+  return parts.join("\n") + "\n";
+}
+
 export async function sendWorkspaceInviteEmail(params: {
   to: string;
   inviterName: string;
@@ -108,22 +219,30 @@ export async function sendWorkspaceInviteEmail(params: {
   acceptUrl: string;
 }): Promise<EmailSendResult> {
   const subject = `You're invited to ${params.workspaceName} on Corkfolk`;
-  const text =
-    `${params.inviterName} invited you to join "${params.workspaceName}" as ${params.role} on Corkfolk.\n\n` +
-    `Accept your invite: ${params.acceptUrl}\n\n` +
-    `If you weren't expecting this invite, you can ignore this email.`;
-  const html =
-    `<p><strong>${escapeHtml(params.inviterName)}</strong> invited you to join <strong>${escapeHtml(params.workspaceName)}</strong> as <strong>${escapeHtml(params.role)}</strong> on Corkfolk.</p>` +
-    `<p><a href="${escapeHtml(params.acceptUrl)}">Accept invite</a></p>` +
-    `<p style="color:#5b6a72;font-size:13px">If you weren't expecting this invite, you can ignore this email.</p>`;
-
-  return sendTransactionalEmail({
-    to: params.to,
-    subject,
-    text,
-    html,
-    template: "workspace-invite",
+  const heading = "You're invited";
+  const cta = { label: "Accept the invite", url: params.acceptUrl };
+  const footerNote = `You got this email because ${params.inviterName} invited this address to a Corkfolk workspace.`;
+  const ignore = "Not expecting this? You can safely ignore it and nothing will change.";
+  const text = renderEmailText({
+    heading,
+    paragraphs: [
+      `${params.inviterName} would like you to join "${params.workspaceName}" on Corkfolk as ${params.role}.`,
+      ignore,
+    ],
+    cta,
+    footerNote,
   });
+  const html = renderEmailLayout({
+    preheader: `${params.inviterName} invited you to join ${params.workspaceName}.`,
+    heading,
+    bodyHtml: emailParagraph(
+      `${strong(params.inviterName)} would like you to join ${strong(params.workspaceName)} on Corkfolk as ${strong(params.role)}.`
+    ),
+    cta,
+    footerNote: `${footerNote} ${ignore}`,
+  });
+
+  return sendTransactionalEmail({ to: params.to, subject, text, html, template: "workspace-invite" });
 }
 
 export async function sendStoryPublishedEmail(params: {
@@ -133,22 +252,31 @@ export async function sendStoryPublishedEmail(params: {
   boardUrl: string;
 }): Promise<EmailSendResult> {
   const subject = `Your story was published on ${params.boardTitle}`;
-  const text =
-    `Hi ${params.byline},\n\n` +
-    `Good news: your story on "${params.boardTitle}" has been reviewed and published.\n\n` +
-    `View the board: ${params.boardUrl}\n`;
-  const html =
-    `<p>Hi ${escapeHtml(params.byline)},</p>` +
-    `<p>Good news: your story on <strong>${escapeHtml(params.boardTitle)}</strong> has been reviewed and published.</p>` +
-    `<p><a href="${escapeHtml(params.boardUrl)}">View the board</a></p>`;
-
-  return sendTransactionalEmail({
-    to: params.to,
-    subject,
-    text,
-    html,
-    template: "story-published",
+  const heading = "Your story is up";
+  const cta = { label: "See it on the board", url: params.boardUrl };
+  const footerNote = "You got this email because you shared a story on a Corkfolk board.";
+  const text = renderEmailText({
+    heading,
+    paragraphs: [
+      `Hi ${params.byline},`,
+      `Good news. Your story on "${params.boardTitle}" has been reviewed and is now pinned for everyone to read. Thank you for sharing it.`,
+    ],
+    cta,
+    footerNote,
   });
+  const html = renderEmailLayout({
+    preheader: `Your story on ${params.boardTitle} is now published.`,
+    heading,
+    bodyHtml:
+      emailParagraph(`Hi ${escapeHtml(params.byline)},`) +
+      emailParagraph(
+        `Good news. Your story on ${strong(params.boardTitle)} has been reviewed and is now pinned for everyone to read. Thank you for sharing it.`
+      ),
+    cta,
+    footerNote,
+  });
+
+  return sendTransactionalEmail({ to: params.to, subject, text, html, template: "story-published" });
 }
 
 export async function sendTakedownConfirmationEmail(params: {
@@ -160,20 +288,29 @@ export async function sendTakedownConfirmationEmail(params: {
   const subject = isCompleted
     ? `Your edit or removal request on ${params.boardTitle} is complete`
     : `We received your edit or removal request for ${params.boardTitle}`;
-  const text = isCompleted
-    ? `Your requested edit or removal on "${params.boardTitle}" has been completed.\n`
-    : `We received your edit or removal request for "${params.boardTitle}". The board owner has been notified and will review it promptly.\n`;
-  const html = isCompleted
-    ? `<p>Your requested edit or removal on <strong>${escapeHtml(params.boardTitle)}</strong> has been completed.</p>`
-    : `<p>We received your edit or removal request for <strong>${escapeHtml(params.boardTitle)}</strong>. The board owner has been notified and will review it promptly.</p>`;
-
-  return sendTransactionalEmail({
-    to: params.to,
-    subject,
-    text,
-    html,
-    template: "takedown-confirmation",
+  const heading = isCompleted ? "Your request is done" : "We got your request";
+  const footerNote = "You got this email because you asked for a story to be edited or removed on Corkfolk.";
+  const line = (title: string) =>
+    isCompleted
+      ? `The edit or removal you asked for on ${title} has been made.`
+      : `Thanks for letting us know. We have passed your edit or removal request for ${title} to the board owner, and they will look at it soon.`;
+  const text = renderEmailText({
+    heading,
+    paragraphs: [line(`"${params.boardTitle}"`), "If anything still looks wrong, just reply or write to us."],
+    footerNote,
   });
+  const html = renderEmailLayout({
+    preheader: isCompleted
+      ? `Your request for ${params.boardTitle} is complete.`
+      : `Your request for ${params.boardTitle} is with the board owner.`,
+    heading,
+    bodyHtml:
+      emailParagraph(line(strong(params.boardTitle))) +
+      emailParagraph("If anything still looks wrong, just reply or write to us."),
+    footerNote,
+  });
+
+  return sendTransactionalEmail({ to: params.to, subject, text, html, template: "takedown-confirmation" });
 }
 
 export async function sendTakedownNoticeToOwnerEmail(params: {
@@ -183,22 +320,32 @@ export async function sendTakedownNoticeToOwnerEmail(params: {
   reason: string;
 }): Promise<EmailSendResult> {
   const subject = `Edit or removal request received for ${params.boardTitle}`;
-  const text =
-    `Someone submitted an edit or removal request for a story on "${params.boardTitle}".\n\n` +
-    `Reason: ${params.reason}\n\n` +
-    `Review in Board admin: ${params.adminUrl}\n`;
-  const html =
-    `<p>Someone submitted an edit or removal request for a story on <strong>${escapeHtml(params.boardTitle)}</strong>.</p>` +
-    `<p><strong>Reason:</strong> ${escapeHtml(params.reason)}</p>` +
-    `<p><a href="${escapeHtml(params.adminUrl)}">Review in Board admin</a></p>`;
-
-  return sendTransactionalEmail({
-    to: params.to,
-    subject,
-    text,
-    html,
-    template: "takedown-owner-notice",
+  const heading = "Someone asked for a change";
+  const cta = { label: "Review in Board admin", url: params.adminUrl };
+  const footerNote = "You got this email because you look after this board on Corkfolk.";
+  const please = "Please take a look soon. The person who asked is waiting to hear back.";
+  const text = renderEmailText({
+    heading,
+    paragraphs: [
+      `Someone has asked for a story on "${params.boardTitle}" to be edited or removed.`,
+      `Their reason: ${params.reason}`,
+      please,
+    ],
+    cta,
+    footerNote,
   });
+  const html = renderEmailLayout({
+    preheader: `A story on ${params.boardTitle} needs your review.`,
+    heading,
+    bodyHtml:
+      emailParagraph(`Someone has asked for a story on ${strong(params.boardTitle)} to be edited or removed. Here is their reason:`) +
+      emailQuote(escapeHtml(params.reason)) +
+      emailParagraph(please),
+    cta,
+    footerNote,
+  });
+
+  return sendTransactionalEmail({ to: params.to, subject, text, html, template: "takedown-owner-notice" });
 }
 
 export async function sendUsageAlertEmail(params: {
@@ -211,19 +358,29 @@ export async function sendUsageAlertEmail(params: {
 }): Promise<EmailSendResult> {
   const pctLabel = params.thresholdPct >= 100 ? "100% limit reached" : `${params.thresholdPct}% usage alert`;
   const subject = `Corkfolk ${pctLabel}: ${params.scopeLabel}`;
-  const text =
-    `${params.scopeLabel} has reached ${params.thresholdPct}% of its ${params.metric} limit ` +
-    `(${params.currentValue} / ${params.limitValue}).\n\n` +
-    `Open your workspace or board admin to review usage.\n`;
-  const html =
-    `<p><strong>${escapeHtml(params.scopeLabel)}</strong> has reached <strong>${params.thresholdPct}%</strong> of its ${escapeHtml(params.metric)} limit (${params.currentValue} / ${params.limitValue}).</p>` +
-    `<p>Open your workspace or board admin to review usage.</p>`;
-
-  return sendTransactionalEmail({
-    to: params.to,
-    subject,
-    text,
-    html,
-    template: "usage-alert",
+  const full = params.thresholdPct >= 100;
+  const heading = full ? "You've reached your limit" : "Heads up on usage";
+  const pct = Number(params.thresholdPct);
+  const counts = `${Number(params.currentValue)} of ${Number(params.limitValue)}`;
+  const footerNote = "You got this email because you manage this workspace or board on Corkfolk.";
+  const next = "You can check usage any time in your workspace or board admin.";
+  const text = renderEmailText({
+    heading,
+    paragraphs: [
+      `${params.scopeLabel} has used ${pct}% of its ${params.metric} limit (${counts}).`,
+      next,
+    ],
+    footerNote,
   });
+  const html = renderEmailLayout({
+    preheader: `${params.scopeLabel} is at ${pct}% of its ${params.metric} limit.`,
+    heading,
+    bodyHtml:
+      emailParagraph(
+        `${strong(params.scopeLabel)} has used <strong>${pct}%</strong> of its ${escapeHtml(params.metric)} limit (${counts}).`
+      ) + emailParagraph(next),
+    footerNote,
+  });
+
+  return sendTransactionalEmail({ to: params.to, subject, text, html, template: "usage-alert" });
 }
