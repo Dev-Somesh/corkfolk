@@ -122,17 +122,31 @@ function mountTurnstile(tokenInput) {
     (typeof import.meta !== "undefined" && import.meta.env?.VITE_TURNSTILE_SITE_KEY) ||
     "";
   const widgetEl = document.getElementById("turnstileWidget");
+  const statusEl = document.getElementById("turnstileStatus");
   if (!siteKey || !widgetEl) return;
+
+  const setStatus = (msg) => {
+    if (statusEl) statusEl.textContent = msg || "";
+  };
+
+  setStatus("Checking that you are human...");
 
   const render = () => {
     if (window.turnstile && typeof window.turnstile.render === "function") {
+      setStatus("");
       window.turnstile.render(widgetEl, {
         sitekey: siteKey,
         callback: (t) => {
           tokenInput.value = t || "";
+          setStatus("");
         },
         "expired-callback": () => {
           tokenInput.value = "";
+          setStatus("Verification expired. Please check the box again.");
+        },
+        "error-callback": () => {
+          tokenInput.value = "";
+          setStatus("Bot check failed. Please try again.");
         },
       });
     }
@@ -146,6 +160,9 @@ function mountTurnstile(tokenInput) {
     script.async = true;
     script.defer = true;
     script.onload = render;
+    script.onerror = () => {
+      setStatus("Bot verification service is unavailable right now. Please try again shortly.");
+    };
     document.head.append(script);
   }
 }
@@ -183,6 +200,21 @@ async function init() {
   const isMinorCheck = document.getElementById("isMinor");
   const guardianRow = document.getElementById("guardianRow");
   const guardianCheck = document.getElementById("guardianConfirmed");
+  const guardianName = document.getElementById("guardianName");
+  const guardianRelationship = document.getElementById("guardianRelationship");
+  const personConsentStatus = document.getElementById("personConsentStatus");
+  const personConsentWarning = document.getElementById("personConsentWarning");
+  const photoProgressWrap = document.getElementById("photoProgressWrap");
+  const photoProgressBar = document.getElementById("photoProgressBar");
+  const photoProgressPct = document.getElementById("photoProgressPct");
+  const cancelUploadBtn = document.getElementById("cancelUploadBtn");
+  const photoUploadErrorBox = document.getElementById("photoUploadErrorBox");
+  const photoUploadErrorText = document.getElementById("photoUploadErrorText");
+  const retryUploadBtn = document.getElementById("retryUploadBtn");
+  const inviteDeadPanel = document.getElementById("inviteDeadPanel");
+  const boardFullPanel = document.getElementById("boardFullPanel");
+  const saveDraftBtn = document.getElementById("saveDraftBtn");
+  const editDeniedPanel = document.getElementById("editDeniedPanel");
   const turnstileTokenInput = document.getElementById("turnstileToken");
   const submitBtn = document.getElementById("submitStoryBtn");
 
@@ -191,6 +223,8 @@ async function init() {
 
   let uploadedMedia = null;
   let localObjectUrl = null;
+  let uploadAbortController = null;
+  let lastSelectedFile = null;
 
   if (slug) {
     const boardHref = `/b/${encodeURIComponent(slug)}`;
@@ -212,11 +246,20 @@ async function init() {
       renderRoles(roleSelect, board.roles);
     } catch (err) {
       renderRoles(roleSelect, getTemplates().community.roles);
-      setBanner(
-        submitBanner,
-        "error",
-        `<div><strong>Could not load board settings:</strong> ${esc(err?.message || "Unknown error.")}</div>`
-      );
+      if (err && (err.status === 403 || err.status === 404)) {
+        form.hidden = true;
+        if (inviteDeadPanel) {
+          inviteDeadPanel.hidden = false;
+          const deadLink = document.getElementById("inviteDeadBoardLink");
+          if (deadLink && slug) deadLink.href = `/b/${encodeURIComponent(slug)}`;
+        }
+      } else {
+        setBanner(
+          submitBanner,
+          "error",
+          `<div><strong>Could not load board settings:</strong> ${esc(err?.message || "Unknown error.")}</div>`
+        );
+      }
     }
   } else {
     renderRoles(roleSelect, getTemplates().community.roles);
@@ -243,8 +286,21 @@ async function init() {
     const checked = isMinorCheck.checked;
     guardianRow.hidden = !checked;
     guardianCheck.required = checked;
-    if (!checked) guardianCheck.checked = false;
+    if (guardianName) guardianName.required = checked;
+    if (guardianRelationship) guardianRelationship.required = checked;
+    if (!checked) {
+      guardianCheck.checked = false;
+      if (guardianName) guardianName.value = "";
+      if (guardianRelationship) guardianRelationship.value = "";
+    }
   });
+
+  if (personConsentStatus) {
+    personConsentStatus.addEventListener("change", () => {
+      const ok = personConsentStatus.value === "yes";
+      if (personConsentWarning) personConsentWarning.hidden = ok;
+    });
+  }
 
   youtubeInput.addEventListener("input", () => {
     const raw = youtubeInput.value.trim();
@@ -260,6 +316,11 @@ async function init() {
   });
 
   function clearPhoto() {
+    if (uploadAbortController) {
+      uploadAbortController.abort();
+      uploadAbortController = null;
+    }
+    lastSelectedFile = null;
     uploadedMedia = null;
     if (localObjectUrl) {
       URL.revokeObjectURL(localObjectUrl);
@@ -269,23 +330,37 @@ async function init() {
     photoPreviewWrap.hidden = true;
     photoPreviewImg.removeAttribute("src");
     photoUploadStatus.textContent = "";
+    if (photoProgressWrap) photoProgressWrap.hidden = true;
+    if (photoUploadErrorBox) photoUploadErrorBox.hidden = true;
   }
 
   removePhotoBtn.addEventListener("click", clearPhoto);
 
-  photoFileInput.addEventListener("change", async () => {
-    const file = photoFileInput.files?.[0];
-    if (!file) {
-      clearPhoto();
-      return;
-    }
+  if (cancelUploadBtn) {
+    cancelUploadBtn.addEventListener("click", () => {
+      if (uploadAbortController) {
+        uploadAbortController.abort();
+        uploadAbortController = null;
+      }
+      if (photoProgressWrap) photoProgressWrap.hidden = true;
+      photoUploadStatus.textContent = "Photo upload cancelled.";
+      submitBtn.disabled = false;
+    });
+  }
+
+  async function startPhotoUpload(file) {
+    if (!file) return;
+    lastSelectedFile = file;
+    if (photoUploadErrorBox) photoUploadErrorBox.hidden = true;
 
     const check = validateImageFile(file);
     if (!check.ok) {
       photoFileInput.setCustomValidity(check.error);
       photoFileInput.classList.add("user-invalid-fallback");
       photoFileInput.setAttribute("aria-invalid", "true");
-      photoUploadStatus.textContent = check.error;
+      photoUploadStatus.textContent = "";
+      if (photoUploadErrorText) photoUploadErrorText.textContent = check.error;
+      if (photoUploadErrorBox) photoUploadErrorBox.hidden = false;
       uploadedMedia = null;
       return;
     }
@@ -302,14 +377,26 @@ async function init() {
       return;
     }
 
+    if (uploadAbortController) uploadAbortController.abort();
+    uploadAbortController = new AbortController();
+
+    if (photoProgressWrap) photoProgressWrap.hidden = false;
+    if (photoProgressBar) photoProgressBar.value = 5;
+    if (photoProgressPct) photoProgressPct.textContent = "5%";
     photoUploadStatus.textContent = "Uploading and stripping EXIF metadata...";
     submitBtn.disabled = true;
+
     try {
       const result = await uploadStoryImage(file, {
         boardSlug: slug,
         inviteToken: inviteToken || undefined,
         turnstileToken: turnstileTokenInput.value || undefined,
         accessToken: accessToken || undefined,
+        signal: uploadAbortController.signal,
+        onProgress: (pct) => {
+          if (photoProgressBar) photoProgressBar.value = pct;
+          if (photoProgressPct) photoProgressPct.textContent = `${pct}%`;
+        },
       });
       uploadedMedia = result;
       const safeThumb = safeImgUrl(result.thumbUrl || result.displayUrl);
@@ -322,12 +409,34 @@ async function init() {
       photoUploadStatus.textContent = "Photo uploaded and ready.";
     } catch (err) {
       uploadedMedia = null;
-      photoUploadStatus.textContent = err?.message || "Photo upload failed.";
-      setBanner(submitBanner, "error", `<div><strong>Photo upload failed:</strong> ${esc(err?.message || "Unknown error.")}</div>`);
+      if (err && err.name === "AbortError") {
+        photoUploadStatus.textContent = "Photo upload cancelled.";
+      } else {
+        photoUploadStatus.textContent = "";
+        if (photoUploadErrorText) photoUploadErrorText.textContent = err?.message || "Photo upload failed. Please retry.";
+        if (photoUploadErrorBox) photoUploadErrorBox.hidden = false;
+      }
     } finally {
+      uploadAbortController = null;
+      if (photoProgressWrap) photoProgressWrap.hidden = true;
       submitBtn.disabled = false;
     }
+  }
+
+  photoFileInput.addEventListener("change", () => {
+    const file = photoFileInput.files?.[0];
+    if (!file) {
+      clearPhoto();
+      return;
+    }
+    startPhotoUpload(file);
   });
+
+  if (retryUploadBtn) {
+    retryUploadBtn.addEventListener("click", () => {
+      if (lastSelectedFile) startPhotoUpload(lastSelectedFile);
+    });
+  }
 
   submitAnotherBtn.addEventListener("click", () => {
     form.reset();
@@ -355,6 +464,13 @@ async function init() {
       youtubeInput.setCustomValidity("Please enter a valid YouTube link.");
     } else {
       youtubeInput.setCustomValidity("");
+    }
+
+    if (personConsentStatus && personConsentStatus.value !== "yes") {
+      if (personConsentWarning) personConsentWarning.hidden = false;
+      personConsentStatus.focus();
+      setBanner(submitBanner, "error", "<div>Everyone named or pictured must agree before sending this story for review.</div>");
+      return;
     }
 
     if (!form.checkValidity()) {
@@ -419,10 +535,28 @@ async function init() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        const errCode = data?.error?.code || "";
+        const errMsg = data?.error?.message || `Error (${res.status})`;
+        if (res.status === 403 && /invite/i.test(errMsg)) {
+          form.hidden = true;
+          if (inviteDeadPanel) {
+            inviteDeadPanel.hidden = false;
+            document.getElementById("inviteDeadDetail").textContent = errMsg;
+          }
+          return;
+        }
+        if (res.status === 402 || errCode === "QUOTA_EXCEEDED" || /limit|full/i.test(errMsg)) {
+          form.hidden = true;
+          if (boardFullPanel) {
+            boardFullPanel.hidden = false;
+            document.getElementById("boardFullDetail").textContent = errMsg;
+          }
+          return;
+        }
         setBanner(
           submitBanner,
           "error",
-          `<div><strong>Could not submit story:</strong> ${esc(data?.error?.message || `Error (${res.status})`)}</div>`
+          `<div><strong>Could not submit story:</strong> ${esc(errMsg)}</div>`
         );
         return;
       }
@@ -446,6 +580,26 @@ async function init() {
       submitBtn.textContent = "Submit story for review";
     }
   });
+
+  if (saveDraftBtn) {
+    saveDraftBtn.addEventListener("click", () => {
+      try {
+        const draft = {
+          quote: quoteInput.value,
+          fullStory: document.getElementById("fullStory").value,
+          byline: document.getElementById("byline").value,
+          placeName: document.getElementById("placeName").value,
+          region: document.getElementById("region").value,
+          savedAt: new Date().toISOString(),
+        };
+        localStorage.setItem(`corkfolk_draft_${slug || "default"}`, JSON.stringify(draft));
+        saveDraftBtn.textContent = "Draft saved on this device";
+        saveDraftBtn.disabled = true;
+      } catch {
+        /* ignore storage errors */
+      }
+    });
+  }
 }
 
 if (typeof document !== "undefined") {

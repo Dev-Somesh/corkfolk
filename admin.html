@@ -79,9 +79,9 @@
         <div class="cf-page-head" style="margin-bottom: 14px;">
           <h2>Story review queue</h2>
           <div class="cf-head-actions" id="storyStatusFilters" role="group" aria-label="Filter stories by status">
-            <button type="button" class="chip active" data-status-filter="pending_review">Pending review</button>
-            <button type="button" class="chip" data-status-filter="published">Published</button>
-            <button type="button" class="chip" data-status-filter="rejected">Rejected</button>
+            <button type="button" class="chip active" data-status-filter="pending_review">Waiting</button>
+            <button type="button" class="chip" data-status-filter="published">Approved</button>
+            <button type="button" class="chip" data-status-filter="rejected">Declined</button>
             <button type="button" class="chip" data-status-filter="archived">Archived</button>
             <button type="button" class="chip" data-status-filter="all">All</button>
           </div>
@@ -289,7 +289,7 @@
 
   <dialog id="consentDialog" class="cf-dialog" aria-labelledby="consentHeading">
     <div class="cf-dialog-head">
-      <h2 id="consentHeading">Digital consent record</h2>
+      <h2 id="consentHeading">Private consent record</h2>
       <button type="button" class="cf-close-btn" data-close-dialog="consentDialog" aria-label="Close consent dialog">×</button>
     </div>
     <div id="consentDialogBody" class="cf-dialog-body"></div>
@@ -300,16 +300,20 @@
 
   <dialog id="deleteStoryDialog" class="cf-dialog" aria-labelledby="deleteStoryHeading">
     <div class="cf-dialog-head">
-      <h2 id="deleteStoryHeading">Hard-delete story?</h2>
+      <h2 id="deleteStoryHeading">Delete this story?</h2>
       <button type="button" class="cf-close-btn" data-close-dialog="deleteStoryDialog" aria-label="Close delete confirmation">×</button>
     </div>
     <form method="dialog" id="deleteStoryForm">
       <div class="cf-dialog-body">
-        <p id="deleteStoryPrompt">This permanently removes the story, its consent record, and any uploaded photo from storage. This cannot be undone.</p>
+        <p id="deleteStoryPrompt">This story, its consent record, and any uploaded photo will be deleted. This cannot be undone.</p>
+        <div class="field" style="margin-top:12px;">
+          <label for="deleteConfirmInput">Type <strong>DELETE</strong> to confirm</label>
+          <input type="text" id="deleteConfirmInput" autocomplete="off" placeholder="DELETE" />
+        </div>
       </div>
       <div class="cf-dialog-foot">
         <button type="submit" value="cancel" class="btn-ghost" autofocus>Cancel</button>
-        <button type="submit" value="confirm" class="btn-danger">Delete permanently</button>
+        <button type="submit" value="confirm" id="confirmDeleteStoryBtn" class="btn-danger" disabled>Delete story</button>
       </div>
     </form>
   </dialog>
