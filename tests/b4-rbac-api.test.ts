@@ -383,6 +383,7 @@ describe("B4 API RBAC & lifecycle rules", () => {
             shareMedia: true,
             reviewedWording: true,
             noPrivateDetails: true,
+            personConsentStatus: "yes",
           },
         }),
       }),

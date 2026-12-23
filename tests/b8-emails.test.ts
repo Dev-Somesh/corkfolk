@@ -283,6 +283,7 @@ describe("B8: Beta transactional emails and triggers", () => {
             shareMedia: true,
             reviewedWording: true,
             noPrivateDetails: true,
+            personConsentStatus: "yes",
             contactEmail: "samir@example.com",
           },
         }),

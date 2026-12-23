@@ -7,9 +7,7 @@ import {
 import { withServiceContext } from "./_lib/db";
 import {
   getAppBaseUrl,
-  renderEmailLayout,
-  renderEmailText,
-  sendTransactionalEmail,
+  sendEarlyAccessInviteEmail,
 } from "./_lib/email";
 import { ApiError, json, requireMethod, withErrorHandling } from "./_lib/http";
 
@@ -262,36 +260,11 @@ export default withErrorHandling(async function handler(
       });
 
       // 2. Send the invite email. The slot is already claimed; it is released on failure.
-      // TODO(agent4): replace this inline email with sendEarlyAccessInviteEmail from
-      // _lib/email.ts once agent4's branch is on main. Keep the exact wording:
-      // "You're invited to the Corkfolk beta. Sign in with this email address to get started."
       const signInUrl = `${getAppBaseUrl()}/login.html?email=${encodeURIComponent(prep.signup.email)}`;
-      const greeting = prep.signup.name ? `Hi ${prep.signup.name},` : "Hi there,";
-      const subject = "You're invited to the Corkfolk beta";
-      const heading = "You're invited to Corkfolk";
-      const bodyLine =
-        "You're invited to the Corkfolk beta. Sign in with this email address to get started.";
-      const cta = { label: "Sign in to Corkfolk", url: signInUrl };
-      const footerNote =
-        "You got this email because you asked for early access on Corkfolk.";
-
-      const emailRes = await sendTransactionalEmail({
+      const emailRes = await sendEarlyAccessInviteEmail({
         to: prep.signup.email,
-        subject,
-        text: renderEmailText({
-          heading,
-          paragraphs: [greeting, bodyLine],
-          cta,
-          footerNote,
-        }),
-        html: renderEmailLayout({
-          preheader: "You're invited to the Corkfolk beta.",
-          heading,
-          bodyHtml: `<p style="margin:0 0 14px 0;">${greeting}</p><p style="margin:0 0 14px 0;">${bodyLine}</p>`,
-          cta,
-          footerNote,
-        }),
-        template: "early-access-invite",
+        name: prep.signup.name,
+        signInUrl,
       });
 
       if (!emailRes.sent) {

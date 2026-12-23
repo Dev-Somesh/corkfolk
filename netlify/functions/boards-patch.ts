@@ -312,13 +312,20 @@ export default async function handler(
           if (bRow.status === "suspended" && !user.isSuperAdmin) {
             throw suspendedError();
           }
-          const { user: policyUser, workspaceStatus } =
-            await loadWorkspacePolicyContext(db, {
+          let policyCtx: Awaited<ReturnType<typeof loadWorkspacePolicyContext>>;
+          try {
+            policyCtx = await loadWorkspacePolicyContext(db, {
               userId: user.userId,
               workspaceId: bRow.workspace_id,
               boardId: bRow.id,
               accountStatus: user.account.status,
             });
+          } catch (wsErr) {
+            // A workspace hidden by RLS means no access: keep the original 403.
+            if (wsErr instanceof ApiError && wsErr.status === 404) throw err;
+            throw wsErr;
+          }
+          const { user: policyUser, workspaceStatus } = policyCtx;
           requirePolicy(policyUser, "board.manage_settings", {
             workspaceId: bRow.workspace_id,
             workspaceStatus,

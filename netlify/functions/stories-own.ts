@@ -1,6 +1,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import { requireBoardRole, withRequestAuth } from "./_lib/auth";
+import { purgeBoardCache } from "./_lib/cache";
 import {
   ApiError,
   errorResponse,
@@ -178,6 +179,7 @@ export default async function handler(
 
     // PATCH
     const updates = await parseJson(req, patchStorySchema);
+    let purgeBoardId: string | null = null;
     const updated = await withRequestAuth(
       req,
       { requireActive: true },
@@ -295,14 +297,18 @@ export default async function handler(
         );
 
         if (story.status === "published") {
-          // TODO(agent3 cache): once _lib/cache.ts is on main, purge the board cache here,
-          // e.g. await purgeBoardCache(story.board_slug). A contributor edit takes a published
-          // story off the board, so the cached board must not keep serving it.
+          // Purge after the transaction commits (below) so the CDN refetches committed data.
+          purgeBoardId = story.board_id;
         }
 
         return row;
       }
     );
+
+    if (purgeBoardId) {
+      // A contributor edit takes a published story off the board; the cached board must not keep serving it.
+      await purgeBoardCache(purgeBoardId, { req, source: "stories-own" });
+    }
 
     return json({ story: updated }, 200);
   } catch (err) {
