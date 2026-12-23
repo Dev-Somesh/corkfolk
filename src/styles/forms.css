@@ -101,6 +101,10 @@
   border: 1px solid transparent;
 }
 
+.alert-banner[hidden] {
+  display: none;
+}
+
 .alert-banner.error {
   background: rgba(217, 56, 56, 0.08);
   border-color: rgba(217, 56, 56, 0.25);

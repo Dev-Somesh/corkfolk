@@ -147,17 +147,16 @@ async function init() {
   if (!session) {
     if (!isConfigured() && authPrompt) {
       authPrompt.innerHTML =
-        '<div><strong>Accounts open soon:</strong> Hosted accounts are not enabled in this environment yet.<div class="cf-actions-row"><a class="btn-primary" href="/index.html">Back home</a><a class="btn-ghost" href="/board.html">Demo board</a></div></div>';
+        '<div><strong>Accounts open soon:</strong> Hosted accounts are not enabled in this environment yet. Preview the Super Admin console below or return home.<div class="cf-actions-row"><a class="btn-primary" href="/index.html">Back home</a><button id="previewSuperAdminDemoBtn" type="button" class="btn-ghost">Preview superadmin demo</button><a class="btn-ghost" href="/board.html">Demo board</a></div></div>';
     }
     authPrompt.hidden = false;
-    return;
+  } else {
+    signOutBtn.hidden = false;
+    signOutBtn.addEventListener("click", async () => {
+      await signOut();
+      window.location.assign("/login.html?next=/superadmin.html");
+    });
   }
-
-  signOutBtn.hidden = false;
-  signOutBtn.addEventListener("click", async () => {
-    await signOut();
-    window.location.assign("/login.html?next=/superadmin.html");
-  });
 
   // Tab switching
   const tabs = [
@@ -692,6 +691,76 @@ async function init() {
       setBanner(saBanner, "error", `<div><strong>Takedown failed:</strong> ${esc(err.message)}</div>`);
     }
   });
+
+  function enterSuperAdminDemoMode() {
+    authPrompt.hidden = true;
+    forbiddenPanel.hidden = true;
+    state.overview = {
+      totals: {
+        accountsTotal: 14,
+        boardsTotal: 9,
+        storiesTotal: 84,
+        pendingStories: 6,
+        boardsByPlan: { free: 9, pro: 0, custom: 0 },
+      },
+      capacity: {
+        db: { usedBytes: 184 * 1024 * 1024, capBytes: 1073741824, pct: 17.1 },
+        storage: { usedBytes: 620 * 1024 * 1024, capBytes: 5368709120, pct: 11.5 },
+        egress: { usedBytes: 410 * 1024 * 1024, capBytes: 5368709120, pct: 7.6 },
+      },
+      alerts: [],
+      auditLog: [
+        {
+          id: "demo-audit-1",
+          action: "platform.preview",
+          actor_id: "demo-admin",
+          created_at: new Date().toISOString(),
+          meta: { note: "Demo telemetry loaded" },
+        },
+      ],
+    };
+    state.users = [
+      {
+        userId: "demo-u1",
+        email: "host@example.com",
+        displayName: "Demo Host",
+        planTier: "free",
+        status: "active",
+        boardsCount: 2,
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    state.boards = [
+      {
+        id: "demo-b1",
+        slug: "harborview-voices",
+        title: "Harborview Community Voices",
+        visibility: "public",
+        status: "active",
+        storiesCount: 18,
+        ownerEmail: "host@example.com",
+      },
+    ];
+    setBanner(
+      saBanner,
+      "info",
+      "<div><strong>Preview mode:</strong> Exploring sample platform capacity, alerts, users, and boards. Actions are not saved to a server.</div>"
+    );
+    saWorkspace.hidden = false;
+    renderCapacityAndTotals();
+    renderAlerts();
+    renderAuditLog();
+    renderUsersTable();
+    renderBoardsTable();
+  }
+
+  document.getElementById("previewSuperAdminDemoBtn")?.addEventListener("click", enterSuperAdminDemoMode);
+
+  const wantsDemo = new URLSearchParams(window.location.search).get("demo") === "1";
+  if (!session) {
+    if (wantsDemo) enterSuperAdminDemoMode();
+    return;
+  }
 
   await loadOverviewAndAll();
 }

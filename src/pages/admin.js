@@ -273,35 +273,34 @@ async function init() {
   if (!session) {
     if (!isConfigured() && authPrompt) {
       authPrompt.innerHTML =
-        '<div><strong>Accounts open soon:</strong> Board admin opens once hosted accounts are enabled. <a href="/index.html#early">Request early access</a> on the home page, or explore the <a href="/board.html">demo board</a>.<div class="cf-actions-row"><a class="btn-primary" href="/index.html#early">Get early access</a><a class="btn-ghost" href="/board.html">Demo board</a></div></div>';
+        '<div><strong>Accounts open soon:</strong> Board admin opens once hosted accounts are enabled. <a href="/index.html#early">Request early access</a> on the home page, or preview the moderation console below.<div class="cf-actions-row"><a class="btn-primary" href="/index.html#early">Get early access</a><button id="previewAdminDemoBtn" type="button" class="btn-ghost">Preview admin demo</button><a class="btn-ghost" href="/board.html">Demo board</a></div></div>';
     }
     authPrompt.hidden = false;
-    return;
-  }
-
-  signOutBtn.hidden = false;
-  signOutBtn.addEventListener("click", async () => {
-    await signOut();
-    window.location.assign(`/login.html?next=${encodeURIComponent(nextUrl || "/admin.html")}`);
-  });
-
-  if (!slug) {
-    slugPromptPanel.hidden = false;
-    slugPickerForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const chosen = slugPickerInput.value.trim();
-      if (chosen) {
-        window.location.assign(`/b/${encodeURIComponent(chosen)}/admin`);
-      }
+  } else {
+    signOutBtn.hidden = false;
+    signOutBtn.addEventListener("click", async () => {
+      await signOut();
+      window.location.assign(`/login.html?next=${encodeURIComponent(nextUrl || "/admin.html")}`);
     });
-    return;
+
+    if (!slug) {
+      slugPromptPanel.hidden = false;
+      slugPickerForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const chosen = slugPickerInput.value.trim();
+        if (chosen) {
+          window.location.assign(`/b/${encodeURIComponent(chosen)}/admin`);
+        }
+      });
+      return;
+    }
+
+    document.getElementById("navViewBoard").href = `/b/${encodeURIComponent(slug)}`;
+    document.getElementById("navViewMap").href = `/b/${encodeURIComponent(slug)}/map`;
+    document.getElementById("navSubmitStory").href = `/b/${encodeURIComponent(slug)}/submit`;
+
+    refreshAdminBtn.hidden = false;
   }
-
-  document.getElementById("navViewBoard").href = `/b/${encodeURIComponent(slug)}`;
-  document.getElementById("navViewMap").href = `/b/${encodeURIComponent(slug)}/map`;
-  document.getElementById("navSubmitStory").href = `/b/${encodeURIComponent(slug)}/submit`;
-
-  refreshAdminBtn.hidden = false;
 
   const editCardShape = document.getElementById("editCardShape");
   Array.from(ALLOWED_SHAPES).forEach((shape) => {
@@ -1023,6 +1022,124 @@ async function init() {
       setBanner(adminBanner, "error", `<div><strong>Settings update failed:</strong> ${esc(err.message)}</div>`);
     }
   });
+
+  function enterAdminDemoMode() {
+    authPrompt.hidden = true;
+    quotaWarningBanner.hidden = true;
+    state.board = {
+      slug: "harborview-voices",
+      title: "Harborview Community Voices (Demo)",
+      tagline: "stories from the people who make our neighbourhood",
+      storyNoun: "story",
+      visibility: "public",
+      allowIndexing: true,
+      mapActiveLabel: "Has stories",
+      mapInactiveLabel: "No stories yet",
+    };
+    state.roles = [
+      { slug: "member", label: "Member", plural: "Members", formLabel: "Member", icon: "🙂", tone: 0 },
+      { slug: "volunteer", label: "Volunteer", plural: "Volunteers", formLabel: "Volunteer", icon: "🤝", tone: 1 },
+      { slug: "neighbour", label: "Neighbour", plural: "Neighbours", formLabel: "Neighbour", icon: "🏡", tone: 2 },
+    ];
+    state.stories = [
+      {
+        id: "demo-story-1",
+        status: "pending_review",
+        roleSlug: "volunteer",
+        quote: "Saturday cleanups turned an empty lot into our favourite gathering spot.",
+        teaser: "Twelve neighbours showed up with wheelbarrows and thermoses of tea.",
+        fullStory: "Twelve neighbours showed up with wheelbarrows and thermoses of tea. By noon we had planted four raised beds that still feed the block.",
+        byline: "Maya Lin",
+        placeName: "Harborview Garden",
+        countryName: "Canada",
+        countryIso: "CA",
+        region: "North America",
+        cardShape: "shape-notebook",
+        cardTape: "t0",
+        consent: {
+          subjectName: "Maya Lin",
+          subjectEmail: "maya@example.com",
+          consentType: "adult_self",
+          isMinor: false,
+          hasStoryPermission: true,
+          hasPhotoPermission: true,
+          hasLocationPermission: true,
+          hasEditRightPermission: true,
+          hasNoViolationPermission: true,
+          verifiedAt: new Date().toISOString(),
+        },
+      },
+      {
+        id: "demo-story-2",
+        status: "published",
+        roleSlug: "neighbour",
+        quote: "The corner book box survived three winters thanks to whoever keeps varnishing the roof.",
+        teaser: "Kids leave notes inside the front covers for the next reader.",
+        fullStory: "Kids leave notes inside the front covers for the next reader. It has become our quietest community bulletin board.",
+        byline: "Samir Patel",
+        placeName: "Oak & 4th",
+        countryName: "Canada",
+        countryIso: "CA",
+        region: "North America",
+        cardShape: "shape-card",
+        cardTape: "t1",
+        consent: {
+          subjectName: "Samir Patel",
+          consentType: "adult_self",
+          isMinor: false,
+          hasStoryPermission: true,
+          hasPhotoPermission: true,
+          hasLocationPermission: true,
+          hasEditRightPermission: true,
+          hasNoViolationPermission: true,
+          verifiedAt: new Date().toISOString(),
+        },
+      },
+    ];
+    state.invites = [
+      {
+        id: "demo-invite-1",
+        label: "Autumn block party contributors",
+        is_active: true,
+        submission_count: 4,
+        max_submissions: 25,
+        expires_at: null,
+      },
+    ];
+    state.members = [
+      { userId: "demo-owner", email: "host@example.com", displayName: "Board Host", role: "owner", status: "active" },
+      { userId: "demo-editor", email: "editor@example.com", displayName: "Co-Editor", role: "editor", status: "active" },
+    ];
+    state.quota = {
+      stories: { used: 2, limit: 25, pct: 8 },
+      media: { used: 0, limit: 25, pct: 0 },
+      storageBytes: { used: 0, limit: 26214400, pct: 0 },
+      editors: { used: 1, limit: 2, pct: 50 },
+    };
+    state.alerts = [];
+
+    document.getElementById("adminEyebrow").textContent = "Preview mode : /b/harborview-voices";
+    document.getElementById("adminTitle").textContent = state.board.title;
+    setBanner(
+      adminBanner,
+      "info",
+      "<div><strong>Preview mode:</strong> Exploring sample board moderation, consent records, invites, and settings. Changes are local to this tab.</div>"
+    );
+    adminWorkspace.hidden = false;
+    renderQuotaMeters();
+    renderStories();
+    renderInvites();
+    renderMembers();
+    populateSettingsForm();
+  }
+
+  document.getElementById("previewAdminDemoBtn")?.addEventListener("click", enterAdminDemoMode);
+
+  const wantsDemo = new URLSearchParams(window.location.search).get("demo") === "1";
+  if (!session) {
+    if (wantsDemo) enterAdminDemoMode();
+    return;
+  }
 
   await loadAll();
 }
