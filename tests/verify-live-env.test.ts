@@ -211,12 +211,13 @@ describe("verify-live-env contract and checks", () => {
     expect(csp).toContain("https://i.ytimg.com");
     expect(csp).toContain("https://img.youtube.com");
     expect(csp).toContain("https://cdn.corkfolk.com");
-    expect(csp).toContain("https://*.storage.*.aws.neon.tech");
+    expect(csp).toContain("https://*.aws.neon.tech");
+    // Browsers only allow a wildcard at the start of a host; "*.x.*.y" is ignored and blocks requests.
+    expect(csp).not.toMatch(/\*\.[a-z0-9-]+\.\*/);
     expect(csp).toContain("https://drive.google.com");
     expect(csp).toContain("https://lh3.googleusercontent.com");
     expect(csp).toContain("connect-src 'self'");
     expect(csp).toContain("https://corkfolk.goatcounter.com");
-    expect(csp).toContain("https://*.neonauth.*.aws.neon.tech");
     expect(csp).toContain("https://*.r2.cloudflarestorage.com");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("base-uri 'none'");
