@@ -19,8 +19,14 @@ function readConfig() {
     envUrl ||
     "";
 
+  // On the live site, go through the same-origin /auth proxy (netlify.toml).
+  // Cross-site, the browser hides the set-auth-jwt header and blocks the cookie.
+  const host = win?.location?.hostname || "";
+  const useProxy =
+    url && win?.location?.protocol === "https:" && /(^|\.)corkfolk\.com$/.test(host);
+
   return {
-    url: String(url || "").trim().replace(/\/+$/, ""),
+    url: useProxy ? `${win.location.origin}/auth` : String(url || "").trim().replace(/\/+$/, ""),
   };
 }
 

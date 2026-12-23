@@ -8,6 +8,14 @@
   external_node_modules = ["sharp"]
 
 [[redirects]]
+  # Neon Auth through our own domain, so the browser can read the sign-in token
+  # and keep the session cookie first-party.
+  from = "/auth/*"
+  to = "https://ep-old-haze-bezyamvt.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/health"
   to = "/.netlify/functions/health"
   status = 200

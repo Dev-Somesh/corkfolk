@@ -32,6 +32,7 @@ export function sanitizeNextPath(rawNext, fallback = "/create.html") {
 
 function resolveDestination(hasExplicitNext, safeNext, meData) {
   if (hasExplicitNext) return safeNext;
+  if (meData?.isSuperAdmin) return "/superadmin.html";
   if (meData && Array.isArray(meData.workspaces) && meData.workspaces.length > 0) {
     return "/workspace.html";
   }
