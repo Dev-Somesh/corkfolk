@@ -332,7 +332,7 @@ export default async function handler(
                 guardianRelationship: s.guardian_relationship ?? null,
                 guardianMethod: s.guardian_method ?? null,
                 peopleNamed: s.people_named ?? null,
-                personConsentStatus: s.person_consent_status ?? "yes",
+                personConsentStatus: s.person_consent_status ?? null,
                 consentMethod: s.consent_method ?? null,
                 checklist: s.checklist,
                 consentVersion: s.consent_version,

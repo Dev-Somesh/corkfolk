@@ -740,41 +740,6 @@ function showPicker(entries) {
   if (!pinPicker.open) pinPicker.showModal();
 }
 
-function isFiniteCoordValue(v) {
-  return v != null && v !== "" && Number.isFinite(Number(v));
-}
-
-function resolveCoordsForProgramKey(k) {
-  const entry = hasProgramKey(k) ? program[k] : null;
-  if (!entry) return null;
-  if (
-    Array.isArray(entry.coords) &&
-    entry.coords.length === 2 &&
-    isFiniteCoordValue(entry.coords[0]) &&
-    isFiniteCoordValue(entry.coords[1])
-  ) {
-    return [Number(entry.coords[0]), Number(entry.coords[1])];
-  }
-  if (entry.lng != null && entry.lat != null && isFiniteCoordValue(entry.lng) && isFiniteCoordValue(entry.lat)) {
-    return [Number(entry.lng), Number(entry.lat)];
-  }
-  const stories = entry.stories || [];
-  for (const s of stories) {
-    if (
-      Array.isArray(s.coords) &&
-      s.coords.length === 2 &&
-      isFiniteCoordValue(s.coords[0]) &&
-      isFiniteCoordValue(s.coords[1])
-    ) {
-      return [Number(s.coords[0]), Number(s.coords[1])];
-    }
-    if (s.lng != null && s.lat != null && isFiniteCoordValue(s.lng) && isFiniteCoordValue(s.lat)) {
-      return [Number(s.lng), Number(s.lat)];
-    }
-  }
-  return null;
-}
-
 function buildIsoLookup() {
   const isoLookup = Object.create(null);
   Object.keys(program || {}).forEach((k) => {

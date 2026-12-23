@@ -655,7 +655,7 @@ describe("Plan defaults, overrides & quota limits", () => {
       shareName: true,
       shareMedia: true,
       reviewedWording: true,
-      noPrivateDetails: true,
+      noPrivateDetails: true, personConsentStatus: "yes",
     };
 
     for (let i = 1; i <= 5; i++) {

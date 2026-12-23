@@ -578,7 +578,7 @@ async function init() {
             }
           : {}),
         peopleNamed: document.getElementById("peopleNamed")?.value.trim() || undefined,
-        personConsentStatus: personConsentStatus ? personConsentStatus.value : "yes",
+        personConsentStatus: personConsentStatus ? personConsentStatus.value : "",
         consentMethod: document.getElementById("consentMethod")?.value || undefined,
         subjectName: document.getElementById("subjectName").value.trim() || undefined,
         contactEmail: document.getElementById("contactEmail").value.trim() || undefined,

@@ -91,8 +91,9 @@ describe("B3 Round 2: Server consent validation & contributor ownership", () => 
     expect(res2.status).toBe(400);
   });
 
-  it("allows contributors to GET/PATCH/DELETE only their own stories and returns 403 NOT_STORY_OWNER otherwise", async () => {
+  it("allows contributors to GET/PATCH only their own stories, never DELETE, and returns 403 NOT_STORY_OWNER otherwise", async () => {
     let activeUser = "contrib-1";
+    const auditActions: unknown[] = [];
     setJwtVerifierForTests(async () => ({
       sub: activeUser,
       email: `${activeUser}@example.com`,
@@ -103,7 +104,7 @@ describe("B3 Round 2: Server consent validation & contributor ownership", () => 
     setDbPoolForTests({
       connect: async (): Promise<DbClient & { release(): void }> => ({
         release() {},
-        async query<T extends Record<string, unknown>>(sql: string) {
+        async query<T extends Record<string, unknown>>(sql: string, params?: unknown[]) {
           const s = sql.replace(/\s+/g, " ").trim();
           if (s.startsWith("INSERT INTO public.accounts")) {
             return {
@@ -145,6 +146,10 @@ describe("B3 Round 2: Server consent validation & contributor ownership", () => 
           if (s.includes("FROM public.board_members")) {
             return { rows: [], rowCount: 0 };
           }
+          if (s.startsWith("INSERT INTO public.audit_log")) {
+            auditActions.push(params?.[2]);
+            return { rows: [], rowCount: 1 };
+          }
           if (s.includes("UPDATE public.stories")) {
             return { rows: [{ id: STORY_ID, status: "pending_review" } as unknown as T], rowCount: 1 };
           }
@@ -180,6 +185,17 @@ describe("B3 Round 2: Server consent validation & contributor ownership", () => 
     expect(patchOwn.status).toBe(200);
     const patchBody = await patchOwn.json();
     expect(patchBody.story.status).toBe("pending_review");
+    expect(auditActions).toContain("story.contributor_edit");
+
+    const badIso = await storiesOwnHandler(
+      new Request(`https://corkfolk.test/api/stories/${STORY_ID}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer tok" },
+        body: JSON.stringify({ countryIso: "Portugal" }),
+      }),
+      ctx
+    );
+    expect(badIso.status).toBe(400);
 
     // Different contributor (contrib-2) gets 403 NOT_STORY_OWNER on GET, PATCH, and 403 on DELETE
     activeUser = "contrib-2";
@@ -193,6 +209,12 @@ describe("B3 Round 2: Server consent validation & contributor ownership", () => 
     expect(getOther.status).toBe(403);
     const getOtherBody = await getOther.json();
     expect(getOtherBody.error.code).toBe("NOT_STORY_OWNER");
+    // The refusal must not leak any story details.
+    const leaked = JSON.stringify(getOtherBody);
+    for (const secret of ["Original quote", "Original story", "Ada", "Lisbon", "Portugal", "Europe", "Test Board", "test-board"]) {
+      expect(leaked).not.toContain(secret);
+    }
+    expect(getOtherBody.error.details).toBeUndefined();
 
     const patchOther = await storiesOwnHandler(
       new Request(`https://corkfolk.test/api/stories/${STORY_ID}`, {
@@ -213,7 +235,7 @@ describe("B3 Round 2: Server consent validation & contributor ownership", () => 
     );
     expect([403, 404]).toContain(delOther.status);
 
-    // Owner of story (contrib-1) can DELETE
+    // Contributors cannot delete, even their own story (managers only).
     activeUser = "contrib-1";
     const delOwn = await storiesDeleteHandler(
       new Request(`https://corkfolk.test/api/stories/${STORY_ID}`, {
@@ -222,6 +244,6 @@ describe("B3 Round 2: Server consent validation & contributor ownership", () => 
       }),
       ctx
     );
-    expect(delOwn.status).toBe(200);
+    expect([403, 404]).toContain(delOwn.status);
   });
 });

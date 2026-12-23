@@ -58,10 +58,13 @@ const patchStorySchema = z.object({
   countryIso: z
     .string()
     .trim()
-    .max(16)
+    .max(2)
     .nullable()
     .optional()
-    .transform((v) => (v === "" ? null : v)),
+    .transform((v) => (v === "" ? null : typeof v === "string" ? v.toUpperCase() : v))
+    .refine((v) => v == null || /^[A-Z]{2}$/.test(v), {
+      message: "countryIso must be a 2 letter country code.",
+    }),
   region: z.enum(ALLOWED_REGIONS).optional(),
   photoCaption: z
     .string()
@@ -144,16 +147,7 @@ export default async function handler(
               throw new ApiError(
                 403,
                 "NOT_STORY_OWNER",
-                "You can only edit stories you submitted.",
-                {
-                  story: {
-                    id: story.id,
-                    quote: story.quote,
-                    byline: story.byline,
-                    placeName: story.place_name,
-                    region: story.region,
-                  },
-                }
+                "You can only edit stories you submitted."
               );
             }
           }
@@ -197,7 +191,7 @@ export default async function handler(
            FROM public.stories s
            JOIN public.boards b ON b.id = s.board_id
            WHERE s.id = $1
-           FOR UPDATE`,
+           FOR UPDATE OF s`,
           [storyId]
         );
         const story = res.rows[0];
@@ -278,7 +272,35 @@ export default async function handler(
           ]
         );
 
-        return updRes.rows[0];
+        const row = updRes.rows[0];
+        if (!row) {
+          // RLS filtered the update (for example the contributor lost their board role).
+          throw new ApiError(409, "CONFLICT", "This story could not be updated.");
+        }
+
+        await db.query(
+          `INSERT INTO public.audit_log (board_id, actor_id, action, target_id, meta)
+           VALUES ($1, $2, $3, $4, $5::jsonb)`,
+          [
+            story.board_id,
+            user.userId,
+            isManager ? "story.manager_edit" : "story.contributor_edit",
+            story.id,
+            JSON.stringify({
+              fields: Object.keys(updates),
+              previousStatus: story.status,
+              status: row.status,
+            }),
+          ]
+        );
+
+        if (story.status === "published") {
+          // TODO(agent3 cache): once _lib/cache.ts is on main, purge the board cache here,
+          // e.g. await purgeBoardCache(story.board_slug). A contributor edit takes a published
+          // story off the board, so the cached board must not keep serving it.
+        }
+
+        return row;
       }
     );
 

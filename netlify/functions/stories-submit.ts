@@ -78,7 +78,7 @@ const consentSchema = z
     guardianRelationship: optionalNullableTrimmed(60),
     guardianMethod: optionalNullableTrimmed(32),
     peopleNamed: optionalNullableTrimmed(200),
-    personConsentStatus: z.enum(["yes", "no", "not_sure"]).optional().default("yes"),
+    personConsentStatus: z.enum(["yes", "no", "not_sure"]),
     consentMethod: optionalNullableTrimmed(32),
     subjectName: optionalNullableTrimmed(120),
     contactEmail: z

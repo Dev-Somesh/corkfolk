@@ -245,7 +245,8 @@
         <div class="cf-grid-2">
           <div class="field">
             <label for="personConsentStatus">Did everyone named or pictured agree?</label>
-            <select id="personConsentStatus" name="personConsentStatus">
+            <select id="personConsentStatus" name="personConsentStatus" required>
+              <option value="" selected disabled>Choose an answer</option>
               <option value="yes">Yes, everyone agreed</option>
               <option value="not_sure">Not sure yet</option>
               <option value="no">No</option>
