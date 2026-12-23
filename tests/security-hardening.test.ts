@@ -1,7 +1,7 @@
 import type { Context } from "@netlify/functions";
 import { afterEach, describe, expect, it } from "vitest";
 import { setDbPoolForTests, type DbClient } from "../netlify/functions/_lib/db";
-import { withErrorHandling } from "../netlify/functions/_lib/http";
+import { errorResponse, redactLogText, withErrorHandling } from "../netlify/functions/_lib/http";
 import {
   resetRateLimitsForTests,
   setRateLimiterForTests,
@@ -53,8 +53,20 @@ describe("S1: Top-level error envelope & malformed GET handling", () => {
     expect(res.status).toBe(500);
     const text = await res.text();
     expect(text).not.toContain("secret internal stack detail");
-    const body = JSON.parse(text) as { error?: { code?: string; message?: string } };
+    const body = JSON.parse(text) as { error?: { code?: string; message?: string; requestId?: string } };
     expect(body.error?.code).toBe("INTERNAL_ERROR");
+    expect(body.error?.requestId).toBeTruthy();
+    expect(res.headers.get("x-request-id")).toBeTruthy();
+  });
+
+  it("G13: redacts Bearer tokens and email addresses from structured error logs", () => {
+    const cleaned = redactLogText("Failed for alice@example.com with Bearer secret.jwt.token");
+    expect(cleaned).not.toContain("alice@example.com");
+    expect(cleaned).not.toContain("secret.jwt.token");
+    expect(cleaned).toContain("[REDACTED_EMAIL]");
+    expect(cleaned).toContain("Bearer [REDACTED]");
+    const res = errorResponse(new Error("boom"), "req-123");
+    expect(res.headers.get("x-request-id")).toBe("req-123");
   });
 });
 

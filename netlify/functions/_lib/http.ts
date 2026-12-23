@@ -54,7 +54,14 @@ interface PgErrorLike {
   detail?: unknown;
 }
 
-export function errorResponse(err: unknown): Response {
+export function redactLogText(raw: string): string {
+  return String(raw || "")
+    .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, "Bearer [REDACTED]")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[REDACTED_EMAIL]")
+    .slice(0, 300);
+}
+
+export function errorResponse(err: unknown, requestId?: string): Response {
   if (err instanceof ApiError) {
     const payload: {
       error: {
@@ -135,16 +142,44 @@ export function errorResponse(err: unknown): Response {
     }
   }
 
-  console.error("[api] Internal error:", err);
+  const reqId = requestId || crypto.randomUUID();
+  const errName = err instanceof Error ? err.name : typeof err;
+  const errMsg = redactLogText(err instanceof Error ? err.message : String(err));
+  console.error(
+    JSON.stringify({
+      level: "error",
+      ts: new Date().toISOString(),
+      requestId: reqId,
+      event: "api.internal_error",
+      errorName: errName,
+      message: errMsg,
+    })
+  );
+
+  const webhookUrl = process.env.ERROR_WEBHOOK_URL?.trim();
+  if (webhookUrl) {
+    fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: `[corkfolk] 500 ${errName} (requestId=${reqId})`,
+        requestId: reqId,
+        errorName: errName,
+        ts: new Date().toISOString(),
+      }),
+    }).catch(() => {});
+  }
 
   return json(
     {
       error: {
         code: "INTERNAL_ERROR" satisfies ApiErrorCode,
         message: "Internal server error.",
+        requestId: reqId,
       },
     },
-    500
+    500,
+    { "X-Request-Id": reqId }
   );
 }
 
@@ -152,8 +187,11 @@ export function withErrorHandling<Args extends unknown[]>(
   fn: (...args: Args) => Promise<Response>
 ): (...args: Args) => Promise<Response> {
   return async (...args: Args): Promise<Response> => {
+    const req = args[0];
+    const requestId =
+      (req instanceof Request ? req.headers.get("x-nf-request-id")?.trim() : "") ||
+      crypto.randomUUID();
     try {
-      const req = args[0];
       if (req instanceof Request) {
         const method = req.method.toUpperCase();
         if (method === "GET" || method === "HEAD") {
@@ -168,10 +206,18 @@ export function withErrorHandling<Args extends unknown[]>(
           }
         }
       }
-      return await fn(...args);
+      const res = await fn(...args);
+      if (!res.headers.has("X-Request-Id")) {
+        res.headers.set("X-Request-Id", requestId);
+      }
+      return res;
     } catch (err) {
       try {
-        return errorResponse(err);
+        const res = errorResponse(err, requestId);
+        if (!res.headers.has("X-Request-Id")) {
+          res.headers.set("X-Request-Id", requestId);
+        }
+        return res;
       } catch {
         return new Response(
           JSON.stringify({
