@@ -1,6 +1,6 @@
 # B4: Workspaces, boards and people
 
-**Status:** Not started
+**Status:** In progress
 **Depends on:** B0, B1
 
 ## Why it's needed on day 1
