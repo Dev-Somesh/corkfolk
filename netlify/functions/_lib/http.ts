@@ -216,11 +216,10 @@ export function requireMethod(req: Request, allowed: string[]): void {
   }
 }
 
-export async function parseJson<T>(
+export async function parseRawJson(
   req: Request,
-  schema: z.ZodType<T>,
   maxBytes = 262144
-): Promise<T> {
+): Promise<unknown> {
   const contentLengthHeader = req.headers.get("content-length");
   if (contentLengthHeader) {
     const declared = Number(contentLengthHeader);
@@ -253,13 +252,19 @@ export async function parseJson<T>(
     throw new ApiError(400, "BAD_REQUEST", "Request body must be valid JSON.");
   }
 
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(rawText);
+    return JSON.parse(rawText);
   } catch {
     throw new ApiError(400, "BAD_REQUEST", "Malformed JSON request body.");
   }
+}
 
+export async function parseJson<T>(
+  req: Request,
+  schema: z.ZodType<T>,
+  maxBytes = 262144
+): Promise<T> {
+  const parsed = await parseRawJson(req, maxBytes);
   return schema.parse(parsed);
 }
 

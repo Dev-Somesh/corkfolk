@@ -13,6 +13,7 @@ import {
   hashIp,
   json,
   parseJson,
+  parseRawJson,
   requireMethod,
   sha256Hex,
   signMediaFinalizeToken,
@@ -201,7 +202,27 @@ export default async function handler(
 ): Promise<Response> {
   try {
     requireMethod(req, ["POST"]);
-    const body = await parseJson(req, uploadUrlSchema);
+
+    // Verify Bearer JWT or contributor inviteToken BEFORE schema validation.
+    const claims = await verifyBearerToken(req);
+    let body: z.infer<typeof uploadUrlSchema>;
+    if (claims) {
+      body = await parseJson(req, uploadUrlSchema);
+    } else {
+      const raw = await parseRawJson(req);
+      const tokenVal =
+        raw && typeof raw === "object" && "inviteToken" in raw
+          ? (raw as { inviteToken?: unknown }).inviteToken
+          : undefined;
+      if (typeof tokenVal !== "string" || !tokenVal.trim()) {
+        throw new ApiError(
+          401,
+          "UNAUTHORIZED",
+          "Authentication or a valid contributor invite token is required."
+        );
+      }
+      body = uploadUrlSchema.parse(raw);
+    }
 
     if (body.byteSize > MAX_UPLOAD_BYTES) {
       throw new ApiError(
@@ -220,9 +241,6 @@ export default async function handler(
     }
 
     const clientIp = getClientIp(req);
-
-    // Always verify Bearer JWT before opening a DB transaction.
-    const claims = await verifyBearerToken(req);
 
     if (!claims) {
       if (!body.inviteToken) {

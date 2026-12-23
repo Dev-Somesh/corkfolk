@@ -8,6 +8,7 @@ import {
   errorResponse,
   json,
   parseJson,
+  parseRawJson,
   requireMethod,
   sha256Hex,
   verifyMediaFinalizeToken,
@@ -97,10 +98,27 @@ export default async function handler(
 ): Promise<Response> {
   try {
     requireMethod(req, ["POST"]);
-    const body = await parseJson(req, finalizeSchema);
 
-    // Always verify Bearer JWT before opening a DB connection.
+    // Verify Bearer JWT or guest finalizeToken BEFORE schema validation or DB access.
     const claims = await verifyBearerToken(req);
+    let body: z.infer<typeof finalizeSchema>;
+    if (claims) {
+      body = await parseJson(req, finalizeSchema);
+    } else {
+      const raw = await parseRawJson(req);
+      const tokenVal =
+        raw && typeof raw === "object" && "finalizeToken" in raw
+          ? (raw as { finalizeToken?: unknown }).finalizeToken
+          : undefined;
+      if (typeof tokenVal !== "string" || !tokenVal.trim()) {
+        throw new ApiError(
+          403,
+          "FORBIDDEN",
+          "Authentication or a valid finalize token is required."
+        );
+      }
+      body = finalizeSchema.parse(raw);
+    }
 
     // Phase 0: Verify caller identity or guest HMAC finalizeToken BEFORE service DB access.
     if (claims) {

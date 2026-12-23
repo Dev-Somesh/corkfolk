@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
-import { withRequestAuth } from "./_lib/auth";
+import { verifyBearerToken, withRequestAuth } from "./_lib/auth";
 import { withServiceContext, type DbClient } from "./_lib/db";
 import {
   assertWithinLimit,
@@ -221,6 +221,10 @@ export default async function handler(
 ): Promise<Response> {
   try {
     requireMethod(req, ["GET", "POST", "PATCH", "DELETE"]);
+    const claims = await verifyBearerToken(req);
+    if (!claims) {
+      throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
+    }
     const method = req.method.toUpperCase();
     const route = parseWorkspacePath(req);
 

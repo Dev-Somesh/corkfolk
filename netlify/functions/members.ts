@@ -2,6 +2,7 @@ import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import {
   requireBoardRole,
+  verifyBearerToken,
   withRequestAuth,
   type AccountRow,
   type MemberRole,
@@ -61,6 +62,10 @@ export default async function handler(
 ): Promise<Response> {
   try {
     requireMethod(req, ["GET", "POST", "DELETE"]);
+    const claims = await verifyBearerToken(req);
+    if (!claims) {
+      throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
+    }
     const method = req.method.toUpperCase();
 
     if (method === "GET") {

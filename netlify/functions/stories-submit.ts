@@ -16,6 +16,7 @@ import {
   hashIp,
   json,
   parseJson,
+  parseRawJson,
   requireMethod,
   sha256Hex,
 } from "./_lib/http";
@@ -512,12 +513,28 @@ export default async function handler(
       /^\/api\/boards\/([^/]+)\/stories\/?$/,
       ["slug"]
     );
-    const body = (await parseJson(req, submitStorySchema)) as SubmitStoryBody;
+    // Verify Bearer JWT or inviteToken BEFORE schema validation.
+    const claims = await verifyBearerToken(req);
+    let body: SubmitStoryBody;
+    if (claims) {
+      body = (await parseJson(req, submitStorySchema)) as SubmitStoryBody;
+    } else {
+      const raw = await parseRawJson(req);
+      const tokenVal =
+        raw && typeof raw === "object" && "inviteToken" in raw
+          ? (raw as { inviteToken?: unknown }).inviteToken
+          : undefined;
+      if (typeof tokenVal !== "string" || !tokenVal.trim()) {
+        throw new ApiError(
+          401,
+          "UNAUTHORIZED",
+          "Authentication or a valid invite token is required."
+        );
+      }
+      body = submitStorySchema.parse(raw) as SubmitStoryBody;
+    }
     const roleSlug = (body.roleSlug ?? body.role ?? "").trim();
     const clientIp = getClientIp(req);
-
-    // Always verify Bearer JWT before opening a DB transaction.
-    const claims = await verifyBearerToken(req);
 
     if (!claims && !body.inviteToken) {
       throw new ApiError(

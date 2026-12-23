@@ -257,13 +257,14 @@ export default async function handler(
 ): Promise<Response> {
   try {
     requireMethod(req, ["POST"]);
-    const body = await parseJson(req, createBoardSchema);
 
-    // Verify JWT before touching DB rate limits, Turnstile, or transactions.
+    // Verify JWT before parsing/validating input, touching DB rate limits, or Turnstile.
     const claims = await verifyBearerToken(req);
     if (!claims) {
       throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
     }
+
+    const body = await parseJson(req, createBoardSchema);
 
     const clientIp = getClientIp(req);
     await consumeRateLimit(`board-create:user:${claims.userId}`, 5, 600);

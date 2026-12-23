@@ -1,6 +1,6 @@
 import type { Context } from "@netlify/functions";
 import { z } from "zod";
-import { requireBoardRole, withRequestAuth } from "./_lib/auth";
+import { requireBoardRole, verifyBearerToken, withRequestAuth } from "./_lib/auth";
 import {
   ApiError,
   errorResponse,
@@ -103,6 +103,10 @@ export default async function handler(
 ): Promise<Response> {
   try {
     requireMethod(req, ["PATCH"]);
+    const claims = await verifyBearerToken(req);
+    if (!claims) {
+      throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
+    }
     const { slug } = extractRouteParams(
       req,
       context,
