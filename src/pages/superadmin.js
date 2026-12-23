@@ -7,6 +7,7 @@ import {
 } from "/src/lib/auth.js";
 import { esc } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
+import { openDialog } from "/src/lib/ui.js";
 
 function setBanner(el, type, html) {
   if (!el) return;
@@ -191,6 +192,7 @@ async function init() {
     overview: null,
     users: [],
     boards: [],
+    takedowns: [],
     pendingTakedown: null,
   };
 
@@ -456,7 +458,7 @@ async function init() {
       renderCapacityAndTotals();
       renderAlerts();
       renderAuditLog();
-      await Promise.all([loadUsers(), loadBoards()]);
+      await Promise.all([loadUsers(), loadBoards(), loadTakedowns()]);
     } catch (err) {
       saWorkspace.hidden = true;
       if (err.status === 401) {
@@ -672,6 +674,161 @@ async function init() {
     }
   });
 
+  function formatCountdown48h(dueAt, createdAt) {
+    const targetMs = dueAt
+      ? new Date(dueAt).getTime()
+      : new Date(createdAt || Date.now()).getTime() + 48 * 3600 * 1000;
+    const diffMs = targetMs - Date.now();
+    if (!Number.isFinite(diffMs)) return "48h target";
+    if (diffMs <= 0) {
+      const overHrs = Math.max(1, Math.ceil(Math.abs(diffMs) / 3600000));
+      return `Overdue by ${overHrs}h`;
+    }
+    const hrs = Math.floor(diffMs / 3600000);
+    const mins = Math.floor((diffMs % 3600000) / 60000);
+    return `${hrs}h ${mins}m left`;
+  }
+
+  async function openSuperAdminTakedownDialog({ title, label, hint, confirmLabel, required = false, variant = "primary" }) {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const lbl = document.createElement("label");
+    const inputId = `sa-td-${Math.random().toString(36).slice(2, 8)}`;
+    lbl.setAttribute("for", inputId);
+    lbl.textContent = label;
+    const hintEl = document.createElement("span");
+    hintEl.className = "hint";
+    hintEl.textContent = hint;
+    const textarea = document.createElement("textarea");
+    textarea.id = inputId;
+    textarea.rows = 4;
+    textarea.required = required;
+    if (required) textarea.minLength = 5;
+    textarea.maxLength = 2000;
+    wrap.append(lbl, hintEl, textarea);
+
+    const choice = await openDialog({
+      title,
+      contentNode: wrap,
+      actions: [
+        { label: "Cancel", value: "", variant: "ghost" },
+        { label: confirmLabel, value: "submit", variant },
+      ],
+    });
+    if (choice !== "submit") return null;
+    const val = textarea.value.trim();
+    if (required && val.length < 5) {
+      setBanner(saBanner, "error", "<div>Please write a reason (at least 5 characters).</div>");
+      return null;
+    }
+    return val;
+  }
+
+  function renderTakedownsQueue() {
+    const wrap = document.getElementById("takedownsQueueWrap");
+    const badge = document.getElementById("saTakedownCount");
+    const items = Array.isArray(state.takedowns) ? state.takedowns : [];
+
+    if (badge) {
+      badge.textContent = String(items.length);
+      badge.hidden = items.length === 0;
+    }
+    if (!wrap) return;
+    wrap.innerHTML = "";
+
+    if (!items.length) {
+      wrap.innerHTML = `<div class="cf-empty">No takedown requests waiting in the queue.</div>`;
+      return;
+    }
+
+    items.forEach((td) => {
+      const card = document.createElement("article");
+      card.className = "cf-story-item";
+      const countdown = formatCountdown48h(td.due_at, td.created_at);
+      const isOverdue = countdown.startsWith("Overdue");
+      const about = td.about_person || td.requester_name || "Not specified";
+      const ownerKept = td.owner_decision === "kept";
+
+      card.innerHTML = `
+        <div class="cf-story-body">
+          <div class="cf-story-meta">
+            <span class="status-pill ${isOverdue ? "rejected" : "pending_review"}" data-sa-countdown="${esc(td.due_at || td.created_at)}">${esc(countdown)}</span>
+            ${ownerKept ? `<span class="cf-tag">Owner kept (reviewable)</span>` : `<span class="cf-tag">${esc(td.request_type === "edit" ? "Edit" : "Removal")}</span>`}
+            <span>Board: <strong>${esc(td.board_title || td.board_slug)}</strong> (<code>/b/${esc(td.board_slug)}</code>)</span>
+            <span>About: <strong>${esc(about)}</strong></span>
+            <span>Requester: ${esc(td.requester_email)}</span>
+          </div>
+          ${td.story_quote ? `<p class="cf-story-quote">"${esc(td.story_quote)}" <span class="hint">by ${esc(td.story_byline || "Unknown")} (${esc(td.story_status || "")})</span></p>` : ""}
+          <p class="cf-story-text"><strong>Reason:</strong> ${esc(td.reason)}</p>
+          ${ownerKept && td.resolution_note ? `<p class="cf-story-text"><strong>Owner's written reason:</strong> ${esc(td.resolution_note)}</p>` : ""}
+        </div>
+        <div class="cf-story-actions"></div>
+      `;
+
+      const actions = card.querySelector(".cf-story-actions");
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "btn-danger btn-sm";
+      removeBtn.textContent = "Remove story";
+      removeBtn.addEventListener("click", async () => {
+        const note = await openSuperAdminTakedownDialog({
+          title: "Remove story from board and map",
+          label: "Audit note (optional)",
+          hint: "Removes the story immediately, notifies the requester, and records this in the platform audit log.",
+          confirmLabel: "Remove story",
+          required: false,
+          variant: "danger",
+        });
+        if (note === null) return;
+        try {
+          await apiJson(`/api/superadmin/takedowns/${encodeURIComponent(td.id)}/decide`, {
+            method: "POST",
+            body: JSON.stringify({ decision: "remove", ...(note ? { reason: note } : {}) }),
+          });
+          await loadOverviewAndAll();
+          setBanner(saBanner, "success", "<div>Story removed from board and map, and requester notified.</div>");
+        } catch (err) {
+          setBanner(saBanner, "error", `<div><strong>Could not remove story:</strong> ${esc(err.message)}</div>`);
+        }
+      });
+
+      const keepBtn = document.createElement("button");
+      keepBtn.type = "button";
+      keepBtn.className = "btn-ghost btn-sm";
+      keepBtn.textContent = "Keep and reply";
+      keepBtn.addEventListener("click", async () => {
+        const note = await openSuperAdminTakedownDialog({
+          title: "Keep story and reply to requester",
+          label: "Written reply to requester",
+          hint: "Explain why the story is being kept. This is emailed to the requester and logged in the audit trail.",
+          confirmLabel: "Keep story & send reply",
+          required: true,
+          variant: "primary",
+        });
+        if (!note) return;
+        try {
+          await apiJson(`/api/superadmin/takedowns/${encodeURIComponent(td.id)}/decide`, {
+            method: "POST",
+            body: JSON.stringify({ decision: "keep", reason: note }),
+          });
+          await loadOverviewAndAll();
+          setBanner(saBanner, "success", "<div>Decision saved and reply sent to the requester.</div>");
+        } catch (err) {
+          setBanner(saBanner, "error", `<div><strong>Could not save decision:</strong> ${esc(err.message)}</div>`);
+        }
+      });
+
+      actions.append(removeBtn, keepBtn);
+      wrap.append(card);
+    });
+  }
+
+  async function loadTakedowns() {
+    const data = await apiJson("/api/superadmin/takedowns").catch(() => ({ takedowns: [] }));
+    state.takedowns = data.takedowns || [];
+    renderTakedownsQueue();
+  }
+
   // Emergency Story Takedown
   const confirmTakedownDialog = document.getElementById("confirmTakedownDialog");
   document.getElementById("takedownForm").addEventListener("submit", (e) => {
@@ -774,9 +931,11 @@ async function init() {
       "<div><strong>Preview mode:</strong> Exploring sample platform capacity, alerts, users, and boards. Actions are not saved to a server.</div>"
     );
     saWorkspace.hidden = false;
+    state.takedowns = [];
     renderCapacityAndTotals();
     renderAlerts();
     renderAuditLog();
+    renderTakedownsQueue();
     renderUsersTable();
     renderBoardsTable();
   }

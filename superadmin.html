@@ -67,7 +67,7 @@
       <div class="cf-tabs" role="tablist" aria-label="Super Admin directories">
         <button type="button" class="cf-tab" role="tab" id="tabUsers" aria-selected="true" aria-controls="panelUsers">Users &amp; companies</button>
         <button type="button" class="cf-tab" role="tab" id="tabBoards" aria-selected="false" aria-controls="panelBoards">Boards directory</button>
-        <button type="button" class="cf-tab" role="tab" id="tabTakedown" aria-selected="false" aria-controls="panelTakedown">Emergency takedown</button>
+        <button type="button" class="cf-tab" role="tab" id="tabTakedown" aria-selected="false" aria-controls="panelTakedown">Takedowns <span id="saTakedownCount" class="cf-tab-badge" hidden>0</span></button>
         <button type="button" class="cf-tab" role="tab" id="tabAudit" aria-selected="false" aria-controls="panelAudit">Platform audit log</button>
       </div>
 
@@ -131,7 +131,13 @@
       </section>
 
       <section id="panelTakedown" class="cf-panel" role="tabpanel" aria-labelledby="tabTakedown" hidden>
-        <h2>Emergency story takedown</h2>
+        <h2>Takedowns queue</h2>
+        <p class="hint" style="margin-bottom: 14px;">Open takedown requests and owner-kept decisions awaiting Super Admin review. We aim to decide within 48 hours.</p>
+        <div id="takedownsQueueWrap" class="cf-story-list" style="margin-bottom: 24px;"></div>
+
+        <hr style="border: 0; border-top: 1px solid var(--line); margin: 24px 0;" />
+
+        <h3>Emergency story takedown</h3>
         <p class="hint" style="margin-bottom: 14px;">Immediately hard-deletes a story and its consent record, purges S3 media objects, decrements board counters, and logs the reason to the immutable platform audit log.</p>
         <form id="takedownForm" novalidate>
           <div class="cf-grid-2">
