@@ -1,6 +1,6 @@
 # B8: Emails for the beta
 
-**Status:** Not started
+**Status:** In progress
 **Depends on:** B0 (design only); the flows in B3 to B6
 
 ## Why it's needed on day 1
