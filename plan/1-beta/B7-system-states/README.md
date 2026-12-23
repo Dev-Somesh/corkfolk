@@ -1,6 +1,6 @@
 # B7: Errors and system states
 
-**Status:** Not started
+**Status:** In review
 **Depends on:** B0
 
 ## Why it's needed on day 1
@@ -19,11 +19,11 @@ Build desktop and phone from the same page with responsive CSS. Look up each scr
 
 ## Tasks
 
-- [ ] 404 page for unknown URLs (Netlify serves it).
-- [ ] 403 state for a signed-in person without access: says their role and who to ask (Owner and Admins of that workspace).
-- [ ] 500 state with the error ID from the API response, Try again, and Contact.
-- [ ] Session expired: dialog that signs them in again and returns them to the same page.
-- [ ] Use toasts for saved, failed, and undo where the API supports undo.
+- [x] 404 page for unknown URLs (Netlify serves it).
+- [x] 403 state for a signed-in person without access: says their role and who to ask (Owner and Admins of that workspace).
+- [x] 500 state with the error ID from the API response, Try again, and Contact.
+- [x] Session expired: dialog that signs them in again and returns them to the same page.
+- [x] Use toasts for saved, failed, and undo where the API supports undo.
 
 ## Done when
 
@@ -42,4 +42,5 @@ Anything marked `[After beta]` or `[Later]` in Pen, even if it's on the same pag
 
 ## Log
 
-(add a dated line each session)
+- 2026-12-23: Added `404.html` + `src/pages/404.js` (registered in `vite.config.js`), `src/lib/api.js` (`apiFetch`, `extractErrorInfo`, `renderForbiddenState`, `renderServerErrorState`, `triggerSessionExpired`, `notifySaved`/`notifyFailed`/`notifyUndo`), draft preservation on session expiry in `src/pages/submit.js`, and `tests/b7-system-states.test.ts`.
+- 2026-12-23 (Round 2): Excluded consent checkboxes, guardian checkboxes, and `contactEmail` from `submit.js` draft save/restore, and clarified the `contactEmail` label in `submit.html` to indicate it belongs to the contributor.

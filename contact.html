@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Contact &amp; support · Corkfolk</title>
+  <meta name="description" content="Get in touch with Corkfolk for help, feedback, safety concerns, or takedown requests." />
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/forms.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+</head>
+<body class="cf-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header id="cf-chrome-header" class="cf-header"></header>
+
+  <main id="main-content" class="cf-main auth-narrow">
+    <div class="cf-page-head">
+      <div>
+        <span class="cf-eyebrow">Contact &amp; support</span>
+        <h1>Write to us</h1>
+        <p class="cf-lede">A person reads every message. Need a story edited or removed? Use the <a href="/takedown.html">takedown request form</a> or email our safety contact directly.</p>
+      </div>
+    </div>
+
+    <div id="contactBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
+
+    <form id="contactForm" class="cf-panel" novalidate>
+      <div class="field">
+        <label for="contactTopic">Topic <span aria-hidden="true">*</span></label>
+        <select id="contactTopic" name="topic" required>
+          <option value="General question">General question</option>
+          <option value="Early access">Early access</option>
+          <option value="Safety or privacy">Safety or privacy</option>
+          <option value="Bug or error ID">Bug or error ID</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="contactEmail">Your email <span aria-hidden="true">*</span></label>
+        <input type="email" id="contactEmail" name="email" required autocomplete="email" placeholder="you@example.com" />
+      </div>
+
+      <div class="field">
+        <label for="contactMessage">Message <span aria-hidden="true">*</span></label>
+        <textarea id="contactMessage" name="message" rows="5" required maxlength="2000" placeholder="Tell us what happened or what you need help with."></textarea>
+      </div>
+
+      <div class="cf-actions-row">
+        <button type="submit" class="btn-primary">Send message</button>
+        <a class="btn-ghost" href="/takedown.html">Request a takedown</a>
+      </div>
+    </form>
+
+    <section class="cf-panel" style="margin-top:20px" aria-labelledby="safetyContactHeading">
+      <h2 id="safetyContactHeading" style="margin-top:0">Safety &amp; privacy contact</h2>
+      <p style="margin-bottom:0;color:var(--muted)">
+        You can always email <a href="mailto:corkfolk+safety@someshbhardwaj.dev">corkfolk+safety@someshbhardwaj.dev</a> directly. For story edits or removals, we aim to respond within 48 hours.
+      </p>
+    </section>
+  </main>
+
+  <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
+
+  <script type="module" src="/src/pages/contact.js"></script>
+</body>
+</html>

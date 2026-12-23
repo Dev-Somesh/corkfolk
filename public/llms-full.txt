@@ -17,7 +17,6 @@ Each story is entered once and appears on both the Board and the Map.
 
 Roles are fully configurable per board. Ready-made templates include:
 
-- **School**: Educator, Student
 - **Community group**: Member, Volunteer, Neighbour
 - **Team or company**: Colleague, Customer, Partner
 - **Family**: Elder, Parent, Kid

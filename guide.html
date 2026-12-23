@@ -148,7 +148,6 @@
     <table>
       <thead><tr><th scope="col">Your board</th><th scope="col">Possible roles</th></tr></thead>
       <tbody>
-        <tr><td>School</td><td>Educator, Student</td></tr>
         <tr><td>Community group</td><td>Member, Volunteer, Neighbour</td></tr>
         <tr><td>Team or company</td><td>Colleague, Customer, Partner</td></tr>
         <tr><td>Family</td><td>Elder, Parent, Kid</td></tr>
@@ -214,11 +213,33 @@
       <li>Keep an eye on your usage meters in <a href="/workspace.html">Workspace settings</a> and Board admin; Corkfolk flags an 80% warning before you reach your plan's board, story, photo, storage, seat, or active invite link limits.</li>
     </ol>
 
+    <section id="printable-consent" class="printable-consent" aria-labelledby="printableConsentHeading" style="margin-top:40px;padding:24px;background:#fff;border:1px solid var(--line);border-radius:12px;">
+      <h2 id="printableConsentHeading" style="margin-top:0">Printable consent form</h2>
+      <p style="margin-bottom:16px">Gathering stories in person or offline? Print this short form to record written permission before typing a story into Corkfolk.</p>
+      <div style="display:grid;gap:12px;font-size:14px;border-top:1px solid var(--line);padding-top:16px">
+        <div><strong>Board name:</strong> ________________________________________</div>
+        <div><strong>Person's name:</strong> _____________________________________</div>
+        <div><strong>Display name / byline:</strong> _____________________________</div>
+        <div><strong>Contact email (kept private):</strong> _______________________</div>
+        <div style="margin-top:6px"><strong>Permissions (tick each that applies):</strong></div>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" disabled /> I agree to share my story and quote on this Corkfolk board.</label>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" disabled /> I agree to my display name / byline being shown.</label>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" disabled /> I agree to any attached photo or video being shown.</label>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" disabled /> If under 18, parent or guardian permission is confirmed.</label>
+        <div style="margin-top:10px"><strong>Signature &amp; date:</strong> ___________________________________</div>
+      </div>
+      <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+        <button type="button" id="printConsentBtn" style="min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--deep);background:var(--deep);color:#fff;font-weight:600;cursor:pointer">Print consent form</button>
+        <a href="/takedown.html" style="min-height:44px;display:inline-flex;align-items:center">Request an edit or removal anytime</a>
+      </div>
+    </section>
+
   </main>
   <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
   <script type="module">
     import { initChrome } from "/src/lib/chrome.js";
     initChrome({ mode: "public", currentPage: "guide.html" });
+    document.getElementById("printConsentBtn")?.addEventListener("click", () => window.print());
   </script>
 </body>
 </html>

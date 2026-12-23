@@ -27,7 +27,7 @@ export const config: Config = {
 const BOARD_SLUG_REGEX = /^[a-z0-9][a-z0-9-]{2,48}[a-z0-9]$/;
 const ROLE_SLUG_REGEX = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
-type TemplateKey = "school" | "community" | "team" | "family" | "event";
+type TemplateKey = "community" | "team" | "family" | "event";
 
 interface PresetRole {
   slug: string;
@@ -42,27 +42,6 @@ const BOARD_TEMPLATE_PRESETS: Record<
   TemplateKey,
   { tagline: string; storyNoun: string; roles: PresetRole[] }
 > = {
-  school: {
-    tagline: "voices pinned from classrooms around the world",
-    storyNoun: "classroom story",
-    roles: [
-      {
-        slug: "educator",
-        label: "Educator",
-        plural: "Educators",
-        formLabel: "Educator / Teacher",
-        icon: "📖",
-        tone: 0,
-      },
-      {
-        slug: "student",
-        label: "Student",
-        plural: "Students",
-        icon: "🧑",
-        tone: 1,
-      },
-    ],
-  },
   community: {
     tagline: "stories from the people who make our community",
     storyNoun: "story",
@@ -196,7 +175,7 @@ const createBoardSchema = z
     tagline: z.string().trim().max(200).optional(),
     storyNoun: z.string().trim().min(1).max(40).optional(),
     templateKey: z
-      .enum(["school", "community", "team", "family", "event"])
+      .enum(["community", "team", "family", "event"])
       .optional(),
     visibility: z.enum(["public", "unlisted", "private"]).optional(),
     allowIndexing: z.boolean().optional(),

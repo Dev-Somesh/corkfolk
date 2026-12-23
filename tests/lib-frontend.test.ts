@@ -142,15 +142,16 @@ describe("src/lib/templates.js", () => {
   it("returns built-in templates, clones role lists, and finds matching template keys", () => {
     const templates = getTemplates();
     expect(Object.keys(templates)).toEqual(
-      expect.arrayContaining(["school", "community", "team", "family", "event"])
+      expect.arrayContaining(["community", "team", "family", "event"])
     );
+    expect(Object.keys(templates)).not.toContain("school");
 
     const roles = getTemplateRoles("community");
     expect(roles.length).toBeGreaterThanOrEqual(3);
     roles[0].label = "Mutated";
     expect(getTemplateRoles("community")[0].label).not.toBe("Mutated");
 
-    expect(findTemplateForRole("educator")).toBe("school");
+    expect(findTemplateForRole("educator")).toBeNull();
     expect(findTemplateForRole("volunteer")).toBe("community");
     expect(findTemplateForRole("nonexistent")).toBeNull();
   });

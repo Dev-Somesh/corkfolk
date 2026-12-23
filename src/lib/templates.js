@@ -5,28 +5,6 @@
  */
 
 const DEFAULT_TEMPLATES = {
-  school: {
-    label: "School (demo)",
-    tagline: "voices pinned from classrooms around the world",
-    storyNoun: "classroom story",
-    roles: [
-      {
-        id: "educator",
-        label: "Educator",
-        plural: "Educators",
-        formLabel: "Educator / Teacher",
-        icon: "📖",
-        tone: 0,
-      },
-      {
-        id: "student",
-        label: "Student",
-        plural: "Students",
-        icon: "🧑",
-        tone: 1,
-      },
-    ],
-  },
   community: {
     label: "Community / Club",
     tagline: "stories from the people who make our community",

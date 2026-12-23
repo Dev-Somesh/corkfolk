@@ -1,6 +1,6 @@
 # B8: Emails for the beta
 
-**Status:** Not started
+**Status:** In review
 **Depends on:** B0 (design only); the flows in B3 to B6
 
 ## Why it's needed on day 1
@@ -19,10 +19,10 @@ Build desktop and phone from the same page with responsive CSS. Look up each scr
 
 ## Tasks
 
-- [ ] Check each designed email against what's already sent; add the missing ones using the shared layout.
-- [ ] Every email has a plain-text version, the "why you got this" line and no tracking.
-- [ ] Trigger points: story submitted (to contributor and to Owners/Admins), approved, changes requested, declined; takedown received, notice to owner, resolved; early access confirmation and invite.
-- [ ] Add each new email to the preview script and to tests (subject, recipient, escaping).
+- [x] Check each designed email against what's already sent; add the missing ones using the shared layout.
+- [x] Every email has a plain-text version, the "why you got this" line and no tracking.
+- [x] Trigger points: story submitted (to contributor and to Owners/Admins), approved, changes requested, declined; takedown received, notice to owner, resolved; early access confirmation and invite.
+- [x] Add each new email to the preview script and to tests (subject, recipient, escaping).
 - [ ] Owner task: read every email's wording before launch.
 
 ## Done when
@@ -42,4 +42,7 @@ Anything marked `[After beta]` or `[Later]` in Pen, even if it's on the same pag
 
 ## Log
 
-(add a dated line each session)
+- 2026-12-23: Added 6 beta email templates (`story-submitted`, `new-story-for-review`, `changes-requested`, `story-declined`, `early-access-confirmation`, `early-access-invite`) in `netlify/functions/_lib/email.ts`, wired triggers in `stories-submit.ts`, `stories-review.ts` (including fixing `cr.contact_email`), and `early-access.ts`, updated `scripts/preview-emails.mjs`, and added `tests/b8-emails.test.ts`.
+- 2026-12-23 (Round 2): Updated `sendNewStoryForReviewEmail` footer to "You are an Owner or Editor", updated `sendChangesRequestedEmail` to ask contributors to reply instead of linking to the blank form, ensured `stories-review.ts` only emails when status actually changes (`request_changes` -> `draft`), and ensured `early-access.ts` only sends confirmation on first signup for an email address.
+- 2026-12-23 (round 3 fixes): Early-access invite now reads "You're invited to the Corkfolk beta. Sign in with this email address to get started." Ask for changes moves the story to `pending_review` (not `draft`). Changes-requested and declined emails link to `/b/:slug/submit?edit=:id` when the contributor has an account, otherwise say reply to this email. Removed dead `isMinorCheck` restore check in `submit.js`. Tests in `tests/b8-emails.test.ts`.
+- 2026-12-23 (round 3 follow-up): Cookie questions use the general address; changes-requested email is not re-sent when the last action on the story was already a changes request; removed the School template (client presets, `boards-create.ts`, `boards-patch.ts`, `llms*.txt`, create page hint).

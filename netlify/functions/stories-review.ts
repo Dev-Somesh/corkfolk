@@ -10,7 +10,12 @@ import {
   parseJson,
   requireMethod,
 } from "./_lib/http";
-import { getAppBaseUrl, sendStoryPublishedEmail } from "./_lib/email";
+import {
+  getAppBaseUrl,
+  sendChangesRequestedEmail,
+  sendStoryDeclinedEmail,
+  sendStoryPublishedEmail,
+} from "./_lib/email";
 import { getStorageAdapter } from "./_lib/storage";
 
 export const config: Config = {
@@ -97,7 +102,9 @@ const reviewUpdatesSchema = z.object({
 });
 
 const reviewSchema = z.object({
-  action: z.enum(["approve", "reject", "archive", "edit"]),
+  action: z.enum(["approve", "reject", "request_changes", "archive", "edit"]),
+  note: z.string().trim().max(1000).optional(),
+  reason: z.string().trim().max(1000).optional(),
   updates: reviewUpdatesSchema.optional(),
 });
 
@@ -157,6 +164,20 @@ export default async function handler(
       byline: string;
       boardTitle: string;
       boardSlug: string;
+    } | null;
+    let notifyChangesRequested = null as {
+      to: string;
+      byline: string;
+      boardTitle: string;
+      note: string;
+      storyUrl?: string;
+    } | null;
+    let notifyDeclined = null as {
+      to: string;
+      byline: string;
+      boardTitle: string;
+      reason: string;
+      storyUrl?: string;
     } | null;
 
     const updated = await withRequestAuth(
@@ -314,6 +335,11 @@ export default async function handler(
           pushField("status", "rejected", "::public.story_status");
           pushField("reviewed_by", user.userId);
           pushField("reviewed_at", nowIso);
+        } else if (body.action === "request_changes") {
+          // Back to the review queue so it doesn't get stuck as a draft.
+          pushField("status", "pending_review", "::public.story_status");
+          pushField("reviewed_by", user.userId);
+          pushField("reviewed_at", nowIso);
         } else if (body.action === "archive") {
           pushField("status", "archived", "::public.story_status");
           pushField("reviewed_by", user.userId);
@@ -383,6 +409,21 @@ export default async function handler(
           }
         }
 
+        // "Ask for changes" keeps the story in pending_review, so the status alone can't tell us
+        // whether this is a repeat. Only email when the last thing that happened to this story
+        // wasn't already a changes request (asking twice in a row must not send twice).
+        let changesAlreadyRequested = false;
+        if (body.action === "request_changes") {
+          const lastRes = await db.query<{ action: string }>(
+            `SELECT action FROM public.audit_log
+             WHERE target_id = $1
+             ORDER BY created_at DESC
+             LIMIT 1`,
+            [story.id]
+          );
+          changesAlreadyRequested = lastRes.rows[0]?.action === "story.request_changes";
+        }
+
         await db.query(
           `INSERT INTO public.audit_log (board_id, actor_id, action, target_id, meta)
            VALUES ($1, $2, $3, $4, $5::jsonb)`,
@@ -399,31 +440,56 @@ export default async function handler(
           ]
         );
 
-        if (body.action === "approve" && existing.status !== "published") {
+        if (
+          (body.action === "approve" && existing.status !== "published") ||
+          (body.action === "request_changes" && !changesAlreadyRequested) ||
+          (body.action === "reject" && existing.status !== "rejected")
+        ) {
           try {
             const infoRes = await db.query<{
-              subject_email: string | null;
+              contact_email: string | null;
               board_title: string;
               board_slug: string;
+              has_account: boolean;
             }>(
-              `SELECT cr.subject_email, b.title AS board_title, b.slug AS board_slug
+              `SELECT cr.contact_email, b.title AS board_title, b.slug AS board_slug,
+                      (s.created_by IS NOT NULL) AS has_account
                FROM public.boards b
                LEFT JOIN public.consent_records cr ON cr.story_id = $1
+               LEFT JOIN public.stories s ON s.id = $1
                WHERE b.id = $2
                LIMIT 1`,
               [story.id, existing.board_id]
             );
             const row = infoRes.rows[0];
-            if (row?.subject_email) {
-              notifyPublished = {
-                to: row.subject_email,
-                byline: story.byline,
-                boardTitle: row.board_title,
-                boardSlug: row.board_slug,
-              };
+            if (row?.contact_email) {
+              if (body.action === "approve") {
+                notifyPublished = {
+                  to: row.contact_email,
+                  byline: story.byline,
+                  boardTitle: row.board_title,
+                  boardSlug: row.board_slug,
+                };
+              } else if (body.action === "request_changes") {
+                notifyChangesRequested = {
+                  to: row.contact_email,
+                  byline: story.byline,
+                  boardTitle: row.board_title,
+                  note: body.note || body.reason || "",
+                  storyUrl: row.has_account ? contributorStoryUrl(row.board_slug, story.id) : undefined,
+                };
+              } else if (body.action === "reject") {
+                notifyDeclined = {
+                  to: row.contact_email,
+                  byline: story.byline,
+                  boardTitle: row.board_title,
+                  reason: body.reason || body.note || "",
+                  storyUrl: row.has_account ? contributorStoryUrl(row.board_slug, story.id) : undefined,
+                };
+              }
             }
           } catch {
-            /* best-effort email lookup; never fail story approval */
+            /* best-effort email lookup; never fail story review */
           }
         }
 
@@ -477,6 +543,24 @@ export default async function handler(
         boardUrl: `${getAppBaseUrl()}/b/${encodeURIComponent(notifyPublished.boardSlug)}`,
       }).catch(() => {});
     }
+    if (notifyChangesRequested) {
+      await sendChangesRequestedEmail({
+        to: notifyChangesRequested.to,
+        byline: notifyChangesRequested.byline,
+        boardTitle: notifyChangesRequested.boardTitle,
+        note: notifyChangesRequested.note,
+        storyUrl: notifyChangesRequested.storyUrl,
+      }).catch(() => {});
+    }
+    if (notifyDeclined) {
+      await sendStoryDeclinedEmail({
+        to: notifyDeclined.to,
+        byline: notifyDeclined.byline,
+        boardTitle: notifyDeclined.boardTitle,
+        reason: notifyDeclined.reason,
+        storyUrl: notifyDeclined.storyUrl,
+      }).catch(() => {});
+    }
 
     if (
       body.action === "reject" ||
@@ -491,4 +575,9 @@ export default async function handler(
   } catch (err) {
     return errorResponse(err);
   }
+}
+
+/** Link a contributor with an account can use to open and edit their own story. */
+export function contributorStoryUrl(boardSlug: string, storyId: string): string {
+  return `${getAppBaseUrl()}/b/${encodeURIComponent(boardSlug)}/submit?edit=${encodeURIComponent(storyId)}`;
 }
