@@ -52,6 +52,7 @@ describe("B1: private raw/ bucket routing", () => {
     "AWS_REGION",
     "AWS_ACCESS_KEY_ID",
     "AWS_SECRET_ACCESS_KEY",
+    "CORKFOLK_DEV",
   ];
 
   beforeEach(() => {
@@ -152,10 +153,18 @@ describe("B1: private raw/ bucket routing", () => {
     ]);
   });
 
-  it("defaults rawBucket to corkfolk-raw when STORAGE_BUCKET is corkfolk-media, or same bucket for custom R2 bucket", async () => {
+  it("fails closed outside dev mode when STORAGE_RAW_BUCKET is unset, and falls back in CORKFOLK_DEV=1", async () => {
     getSignedUrlMock.mockResolvedValue("https://signed.example.test/upload");
 
-    // Case 1: STORAGE_BUCKET unset -> defaults to corkfolk-media + corkfolk-raw
+    // Production / non-dev: must fail closed when STORAGE_RAW_BUCKET is unset
+    delete process.env.CORKFOLK_DEV;
+    delete process.env.STORAGE_RAW_BUCKET;
+    expect(() => getStorageAdapter()).toThrowError(
+      /STORAGE_RAW_BUCKET.*not configured/i
+    );
+
+    // Dev mode: Case 1: STORAGE_BUCKET unset -> defaults to corkfolk-media + corkfolk-raw
+    process.env.CORKFOLK_DEV = "1";
     await getStorageAdapter().createSignedUploadUrl(
       "raw/b1/m1",
       "image/png",
@@ -166,7 +175,7 @@ describe("B1: private raw/ bucket routing", () => {
         .Bucket
     ).toBe("corkfolk-raw");
 
-    // Case 2: Single-bucket R2/custom endpoint without STORAGE_RAW_BUCKET -> same bucket
+    // Dev mode: Case 2: Single-bucket R2/custom endpoint without STORAGE_RAW_BUCKET -> same bucket
     process.env.STORAGE_BUCKET = "my-r2-bucket";
     await getStorageAdapter().createSignedUploadUrl(
       "raw/b1/m2",
@@ -178,7 +187,8 @@ describe("B1: private raw/ bucket routing", () => {
         .Bucket
     ).toBe("my-r2-bucket");
 
-    // Case 3: Explicit STORAGE_RAW_BUCKET overrides default
+    // Case 3: Explicit STORAGE_RAW_BUCKET works even outside dev mode
+    delete process.env.CORKFOLK_DEV;
     process.env.STORAGE_RAW_BUCKET = "my-r2-raw";
     await getStorageAdapter().createSignedUploadUrl(
       "raw/b1/m3",

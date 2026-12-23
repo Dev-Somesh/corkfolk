@@ -334,8 +334,16 @@ export function getStorageAdapter(): StorageAdapter {
   const region =
     (process.env.STORAGE_S3_REGION || process.env.AWS_REGION)?.trim() || "auto";
   const bucket = process.env.STORAGE_BUCKET?.trim() || "corkfolk-media";
+  const configuredRawBucket = process.env.STORAGE_RAW_BUCKET?.trim();
+  if (!configuredRawBucket && process.env.CORKFOLK_DEV !== "1") {
+    throw new ApiError(
+      503,
+      "SERVICE_UNAVAILABLE",
+      "Raw upload storage bucket (STORAGE_RAW_BUCKET) is not configured."
+    );
+  }
   const rawBucket =
-    process.env.STORAGE_RAW_BUCKET?.trim() ||
+    configuredRawBucket ||
     (bucket === "corkfolk-media" ? "corkfolk-raw" : bucket);
   const accessKeyId =
     (process.env.STORAGE_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID)?.trim() || "";
