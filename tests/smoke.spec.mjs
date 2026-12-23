@@ -326,6 +326,16 @@ async function runSmoke() {
       const { pageErrors, consoleErrors } = await attachGuards(page);
 
       let createdPayload = null;
+      await page.route("**/api/me", async (route) => {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            account: { userId: "u-host-1", email: "host@corkfolk.test", displayName: "Host User", isSuperAdmin: false },
+            activeWorkspace: { id: "ws-1", name: "Personal", slug: "personal", role: "owner", isPersonal: true },
+          }),
+        });
+      });
       await page.route("**/api/workspaces", async (route) => {
         return route.fulfill({
           status: 200,
@@ -468,6 +478,16 @@ async function runSmoke() {
 
       await page.route("**/api/**", async (route) => {
         const url = new URL(route.request().url());
+        if (url.pathname === "/api/me") {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({
+              account: { userId: "u-host-1", email: "host@corkfolk.test", displayName: "Host User", isSuperAdmin: false },
+              activeWorkspace: { id: "ws-1", name: "Personal", slug: "personal", role: "owner", isPersonal: true },
+            }),
+          });
+        }
         if (url.pathname === "/api/boards/harbor-voices/admin/stories") {
           return route.fulfill({
             status: 200,
@@ -637,6 +657,16 @@ async function runSmoke() {
       const { pageErrors, consoleErrors } = await attachGuards(page);
 
       let acked = false;
+      await page.route("**/api/me", async (route) => {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            account: { userId: "u-host-1", email: "ceo@corkfolk.test", displayName: "Sam Admin", isSuperAdmin: true },
+            activeWorkspace: { id: "ws-1", name: "Corkfolk HQ", slug: "hq", role: "owner", isPersonal: false },
+          }),
+        });
+      });
       await page.route("**/api/superadmin/**", async (route) => {
         const url = new URL(route.request().url());
         if (url.pathname === "/api/superadmin/overview") {

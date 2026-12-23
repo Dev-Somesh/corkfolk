@@ -1,6 +1,7 @@
 import { loadBoardData } from "../lib/board-data.js";
 import { esc, safeImgUrl, safeShape, safeTape, youtubeId } from "../lib/sanitize.js";
 import { getAccessToken } from "../lib/auth.js";
+import { initChrome } from "../lib/chrome.js";
 
 const REGIONS = ["All", "Americas", "Africa", "Asia", "Europe", "Oceania"];
 const CARD_W = 72;
@@ -822,4 +823,5 @@ async function init() {
   }
 }
 
+initChrome({ mode: "auto", dark: true, currentPage: "map.html" });
 init();

@@ -18,20 +18,7 @@
 <body class="cf-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <header class="cf-header">
-    <div class="cf-header-inner">
-      <a class="cf-brand" href="/index.html" aria-label="Corkfolk home">
-        <img src="/brand/corkfolk-wordmark.svg" alt="Corkfolk" width="113" height="28" />
-      </a>
-      <nav class="cf-nav" aria-label="Board admin navigation">
-        <a id="navViewBoard" class="cf-nav-link" href="/board.html">View board</a>
-        <a id="navViewMap" class="cf-nav-link" href="/map.html">View map</a>
-        <a id="navSubmitStory" class="cf-nav-link" href="/submit.html">Submit story</a>
-        <a class="cf-nav-link" href="/create.html">New board</a>
-        <button id="signOutBtn" type="button" class="cf-nav-link" hidden>Sign out</button>
-      </nav>
-    </div>
-  </header>
+  <header id="cf-chrome-header" class="cf-header"></header>
 
   <main id="main-content" class="cf-main">
     <div class="cf-page-head">
@@ -50,8 +37,6 @@
         <strong>Sign in required:</strong> Sign in as a board owner or editor to moderate stories and manage settings.
         <div class="cf-actions-row">
           <a id="authLoginLink" class="btn-primary" href="/login.html?next=/admin.html">Sign in</a>
-          <button id="previewAdminDemoBtn" type="button" class="btn-ghost">Preview admin demo</button>
-          <a class="btn-ghost" href="/board.html">Demo board</a>
         </div>
       </div>
     </div>
@@ -329,9 +314,7 @@
     </form>
   </dialog>
 
-  <footer class="site-footer">
-    <p>Corkfolk : <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/guide.html">Content guide</a></p>
-  </footer>
+  <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
 
   <script type="module" src="/src/pages/admin.js"></script>
 </body>

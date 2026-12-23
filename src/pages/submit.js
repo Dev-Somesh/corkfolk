@@ -13,6 +13,7 @@ import {
 } from "/src/lib/sanitize.js";
 import { getTemplates } from "/src/lib/templates.js";
 import { uploadStoryImage, validateImageFile } from "/src/lib/upload.js";
+import { initChrome } from "/src/lib/chrome.js";
 
 const SHAPE_LABELS = {
   "shape-notebook": "Notebook",
@@ -194,9 +195,9 @@ async function init() {
   if (slug) {
     const boardHref = `/b/${encodeURIComponent(slug)}`;
     const mapHref = `/b/${encodeURIComponent(slug)}/map`;
-    backToBoardLink.href = boardHref;
-    backToMapLink.href = mapHref;
-    successBoardLink.href = boardHref;
+    if (backToBoardLink) backToBoardLink.href = boardHref;
+    if (backToMapLink) backToMapLink.href = mapHref;
+    if (successBoardLink) successBoardLink.href = boardHref;
 
     try {
       const data = await loadBoardData({ slug, accessToken });
@@ -448,5 +449,6 @@ async function init() {
 }
 
 if (typeof document !== "undefined") {
+  initChrome({ mode: "auto", currentPage: "submit.html" });
   init();
 }

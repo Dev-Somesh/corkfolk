@@ -116,16 +116,13 @@
     footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line);
       font-size: 13px; color: var(--muted); }
   </style>
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <nav class="banner" aria-label="Guide navigation">
-    <span><strong>Content guide</strong> for Corkfolk</span>
-    <a href="/index.html">&larr; Home</a>
-    <a href="/board.html">Demo board</a>
-    <a href="/map.html">Demo map</a>
-  </nav>
+  <header id="cf-chrome-header" class="cf-header"></header>
 
   <main id="main-content" class="wrap">
     <header>
@@ -217,10 +214,11 @@
       <li>Keep an eye on your usage meters in <a href="/workspace.html">Workspace settings</a> and Board admin; Corkfolk flags an 80% warning before you reach your plan's board, story, photo, storage, seat, or active invite link limits.</li>
     </ol>
 
-    <footer>
-      <p><strong>Questions or takedown requests?</strong> Email <a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a> &middot; <a href="/privacy.html">Privacy policy</a> &middot; <a href="/terms.html">Terms of use</a></p>
-      <p style="margin-top:12px">&copy; 2026 Corkfolk &middot; Designed and built by <a href="https://someshbhardwaj.dev" target="_blank" rel="noopener">Somesh Bhardwaj</a></p>
-    </footer>
   </main>
+  <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
+  <script type="module">
+    import { initChrome } from "/src/lib/chrome.js";
+    initChrome({ mode: "public", currentPage: "guide.html" });
+  </script>
 </body>
 </html>

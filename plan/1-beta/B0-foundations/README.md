@@ -1,6 +1,6 @@
 # B0: Foundations: tokens, header, profile menu, shared pieces
 
-**Status:** In progress (Gemini, 2026-12-23)
+**Status:** In review
 **Depends on:** None. Everything else depends on this.
 
 ## Why it's needed on day 1
@@ -19,14 +19,14 @@ Build desktop and phone from the same page with responsive CSS. Look up each scr
 
 ## Tasks
 
-- [ ] Create `src/styles/tokens.css` from the Pen variables: colours, fonts (Newsreader, Inter, Caveat), spacing, radius, shadow. Replace hard-coded colours in `app.css` with tokens.
-- [ ] Build the signed-in **App Header** as one script that renders for the signed-in person: logo, nav for their role, "New board" (only for roles that may create), and the profile button with their initials and name. The Admin link shows only for Super Admins. Use `/api/me` for the person, role and workspace.
-- [ ] Build the **Profile Menu**: name, email, role tag, current workspace, links (Settings, Workspace, Super Admin if allowed), Sign out. Keyboard and screen-reader friendly, closes on Escape and outside click.
-- [ ] Build the **phone menu** (drawer) with the same role rules as the desktop nav.
-- [ ] Build the **Public Header and Footer** (signed out): logo, How it works, Sign in, Get early access; footer links from DESIGN-DECISIONS (only link pages that exist; hide the rest until built).
-- [ ] Build shared UI helpers: **toast** (success, error, info, undo), **dialog / bottom sheet** (confirm, typed confirmation, unsaved changes, session expired), **empty state**, **status, plan and role tags** (role tag colour from `roleTone()`), **loading skeleton** (shimmer only without reduced motion).
-- [ ] Put the header, menu and footer on every existing page. Remove the old per-page nav, the "Demo board" and "Preview demo" buttons from signed-in pages, and the "CEO Platform Control Panel" wording.
-- [ ] Add a small style guide page for development only (not in the production build), or a test page, showing each shared piece.
+- [x] Create `src/styles/tokens.css` from the Pen variables: colours, fonts (Newsreader, Inter, Caveat), spacing, radius, shadow. Replace hard-coded colours in `app.css` with tokens.
+- [x] Build the signed-in **App Header** as one script that renders for the signed-in person: logo, nav for their role, "New board" (only for roles that may create), and the profile button with their initials and name. The Admin link shows only for Super Admins. Use `/api/me` for the person, role and workspace.
+- [x] Build the **Profile Menu**: name, email, role tag, current workspace, links (Settings, Workspace, Super Admin if allowed), Sign out. Keyboard and screen-reader friendly, closes on Escape and outside click.
+- [x] Build the **phone menu** (drawer) with the same role rules as the desktop nav.
+- [x] Build the **Public Header and Footer** (signed out): logo, How it works, Sign in, Get early access; footer links from DESIGN-DECISIONS (only link pages that exist; hide the rest until built).
+- [x] Build shared UI helpers: **toast** (success, error, info, undo), **dialog / bottom sheet** (confirm, typed confirmation, unsaved changes, session expired), **empty state**, **status, plan and role tags** (role tag colour from `roleTone()`), **loading skeleton** (shimmer only without reduced motion).
+- [x] Put the header, menu and footer on every existing page. Remove the old per-page nav, the "Demo board" and "Preview demo" buttons from signed-in pages, and the "CEO Platform Control Panel" wording.
+- [x] Add a small style guide page for development only (not in the production build), or a test page, showing each shared piece.
 
 ## Done when
 
@@ -47,4 +47,4 @@ Anything marked `[After beta]` or `[Later]` in Pen, even if it's on the same pag
 
 ## Log
 
-(add a dated line each session)
+- 2026-12-23 (Gemini): Updated `tokens.css` and `app.css` from Pen tokens; added `src/lib/chrome.js` (role-aware App Header, Profile Menu, phone drawer, Public Header and Footer) and `src/lib/ui.js` (toasts, dialogs/bottom sheets, empty states, tags, loading skeletons); updated `GET /api/me` to return `isSuperAdmin`, `workspaces`, and `activeWorkspace`; wired shared chrome across all 14 HTML pages and removed signed-in demo links and CEO wording; added dev-only `styleguide.html` and `tests/b0-foundations.test.ts`. Left: none for B0; Settings link points to `/workspace.html#settings` until B5 builds `settings.html`. Questions: none.

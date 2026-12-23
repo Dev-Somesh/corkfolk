@@ -17,24 +17,12 @@
 <body class="cf-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <header class="cf-header">
-    <div class="cf-header-inner">
-      <a class="cf-brand" href="/index.html" aria-label="Corkfolk home">
-        <img src="/brand/corkfolk-wordmark.svg" alt="Corkfolk" width="113" height="28" />
-      </a>
-      <nav class="cf-nav" aria-label="Super Admin navigation">
-        <a class="cf-nav-link" href="/board.html">Demo board</a>
-        <a class="cf-nav-link" href="/create.html">Create board</a>
-        <a class="cf-nav-link" href="/superadmin.html" aria-current="page">Super Admin</a>
-        <button id="signOutBtn" type="button" class="cf-nav-link" hidden>Sign out</button>
-      </nav>
-    </div>
-  </header>
+  <header id="cf-chrome-header" class="cf-header"></header>
 
   <main id="main-content" class="cf-main">
     <div class="cf-page-head">
       <div>
-        <span class="cf-eyebrow">CEO Platform Control Panel</span>
+        <span class="cf-eyebrow">Platform administration</span>
         <h1>Corkfolk Super Admin</h1>
         <p class="cf-lede">Monitor platform capacity, 80% threshold alerts, accounts, boards, emergency takedowns, and the immutable audit log.</p>
       </div>
@@ -48,7 +36,6 @@
         <strong>Sign in required:</strong> Authenticate with a platform Super Admin account to access this control panel.
         <div class="cf-actions-row">
           <a class="btn-primary" href="/login.html?next=/superadmin.html">Sign in</a>
-          <button id="previewSuperAdminDemoBtn" type="button" class="btn-ghost">Preview superadmin demo</button>
           <a class="btn-ghost" href="/index.html">Back home</a>
         </div>
       </div>
@@ -291,9 +278,7 @@
     </form>
   </dialog>
 
-  <footer class="site-footer">
-    <p>Corkfolk : <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/guide.html">Content guide</a></p>
-  </footer>
+  <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
 
   <script type="module" src="/src/pages/superadmin.js"></script>
 </body>

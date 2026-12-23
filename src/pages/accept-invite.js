@@ -5,6 +5,7 @@ import {
   refreshSession,
 } from "/src/lib/auth.js";
 import { esc } from "/src/lib/sanitize.js";
+import { initChrome } from "/src/lib/chrome.js";
 
 function setBanner(el, type, html) {
   if (!el) return;
@@ -95,5 +96,6 @@ async function init() {
 }
 
 if (typeof document !== "undefined") {
+  initChrome({ mode: "auto", currentPage: "accept-invite.html" });
   init();
 }

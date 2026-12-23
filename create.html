@@ -17,20 +17,7 @@
 <body class="cf-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <header class="cf-header">
-    <div class="cf-header-inner">
-      <a class="cf-brand" href="/index.html" aria-label="Corkfolk home">
-        <img src="/brand/corkfolk-wordmark.svg" alt="Corkfolk" width="113" height="28" />
-      </a>
-      <nav class="cf-nav" aria-label="Primary navigation">
-        <a class="cf-nav-link" href="/board.html">Demo board</a>
-        <a class="cf-nav-link" href="/map.html">Demo map</a>
-        <a class="cf-nav-link" href="/guide.html">Guide</a>
-        <a class="cf-nav-link" href="/create.html" aria-current="page">Create board</a>
-        <a id="navAccountLink" class="cf-nav-link" href="/login.html?next=/create.html" hidden>Sign in</a>
-      </nav>
-    </div>
-  </header>
+  <header id="cf-chrome-header" class="cf-header"></header>
 
   <main id="main-content" class="cf-main narrow">
     <div class="cf-page-head">
@@ -46,7 +33,7 @@
         <strong>Sign in required:</strong> You need an active Corkfolk account to create and own a board.
         <div class="cf-actions-row">
           <a class="btn-primary" href="/login.html?next=/create.html">Sign in to continue</a>
-          <a class="btn-ghost" href="/board.html">Explore demo board</a>
+          <a class="btn-ghost" href="/workspace.html">Back to workspace</a>
         </div>
       </div>
     </div>
@@ -193,9 +180,7 @@
     </form>
   </main>
 
-  <footer class="site-footer">
-    <p>Corkfolk : <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/guide.html">Content guide</a></p>
-  </footer>
+  <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
 
   <script type="module" src="/src/pages/create.js"></script>
 </body>

@@ -1,4 +1,5 @@
 import { esc } from "/src/lib/sanitize.js";
+import { initChrome } from "/src/lib/chrome.js";
 
 function setBanner(el, type, html) {
   if (!el) return;
@@ -77,5 +78,6 @@ function init() {
 }
 
 if (typeof document !== "undefined") {
+  initChrome({ mode: "public", currentPage: "takedown.html" });
   init();
 }

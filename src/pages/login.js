@@ -9,6 +9,7 @@ import {
   signOut,
 } from "/src/lib/auth.js";
 import { esc } from "/src/lib/sanitize.js";
+import { initChrome } from "/src/lib/chrome.js";
 
 /**
  * Sanitize ?next= to a relative path starting with a single "/" (never "//" or external origin).
@@ -226,4 +227,5 @@ async function init() {
   });
 }
 
+initChrome({ mode: "public", currentPage: "login.html" });
 init();

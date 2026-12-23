@@ -11,6 +11,7 @@ import {
 import { getTemplates } from "../lib/templates.js";
 import { validateImageFile, uploadStoryImage } from "../lib/upload.js";
 import { getAccessToken } from "../lib/auth.js";
+import { initChrome } from "../lib/chrome.js";
 
 const PIN_COLORS = [
   ["#ff8a8a", "#E2553F"],
@@ -1309,4 +1310,5 @@ async function init() {
   }
 }
 
+initChrome({ mode: "auto", currentPage: "board.html" });
 init();
