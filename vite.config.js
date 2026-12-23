@@ -21,6 +21,7 @@ export default defineConfig({
         workspace: resolve(__dirname, 'workspace.html'),
         superadmin: resolve(__dirname, 'superadmin.html'),
         acceptInvite: resolve(__dirname, 'accept-invite.html'),
+        takedown: resolve(__dirname, 'takedown.html'),
       },
     },
   },

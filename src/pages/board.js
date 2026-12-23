@@ -605,6 +605,16 @@ function openModal(id) {
   document.getElementById("mText").textContent = s.full;
   document.getElementById("mBy").textContent = "- " + s.by;
   modal.dataset.storyId = s.id;
+  const mTakedown = document.getElementById("mTakedown");
+  if (mTakedown) {
+    const pathMatch = window.location.pathname.match(/^\/b\/([^/]+)/);
+    const paramSlug = new URLSearchParams(window.location.search).get("board") || "";
+    const curSlug = (pathMatch ? decodeURIComponent(pathMatch[1]) : paramSlug).trim();
+    const qs = new URLSearchParams();
+    if (curSlug) qs.set("board", curSlug);
+    if (s.id) qs.set("story", String(s.id));
+    mTakedown.href = `/takedown.html${qs.toString() ? `?${qs.toString()}` : ""}`;
+  }
   updateModalActionVisibility();
   resetDeleteConfirm();
   if (!modal.open) modal.showModal();

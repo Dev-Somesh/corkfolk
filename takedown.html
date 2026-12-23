@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Request edit or removal : Corkfolk</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/forms.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+</head>
+<body class="cf-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="cf-header">
+    <div class="cf-header-inner">
+      <a class="cf-brand" href="/index.html" aria-label="Corkfolk home">
+        <img src="/brand/corkfolk-wordmark.svg" alt="Corkfolk" width="113" height="28" />
+      </a>
+      <nav class="cf-nav" aria-label="Primary navigation">
+        <a class="cf-nav-link" href="/board.html">Demo board</a>
+        <a class="cf-nav-link" href="/map.html">Demo map</a>
+        <a class="cf-nav-link" href="/guide.html">Guide</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="cf-main auth-narrow">
+    <div class="cf-page-head">
+      <div>
+        <span class="cf-eyebrow">Consent &amp; takedown</span>
+        <h1>Request an edit or removal</h1>
+        <p class="cf-lede">If your story, photo, or name appears on a Corkfolk board and you want it edited or taken down, send a request below. The board owner is notified right away.</p>
+      </div>
+    </div>
+
+    <div id="takedownBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
+
+    <form id="takedownForm" class="cf-panel" novalidate>
+      <div class="field">
+        <label for="tdBoardSlug">Board slug <span aria-hidden="true">*</span></label>
+        <span id="tdBoardSlugHint" class="hint">The short name from the board URL (e.g. <code>harborview-voices</code>).</span>
+        <input type="text" id="tdBoardSlug" name="boardSlug" required aria-describedby="tdBoardSlugHint" data-error="tdBoardSlugError" placeholder="harborview-voices" />
+        <span id="tdBoardSlugError" class="error-msg">Please enter the board slug.</span>
+      </div>
+
+      <input type="hidden" id="tdStoryId" name="storyId" value="" />
+
+      <div class="field">
+        <label for="tdRequestType">What would you like to request? <span aria-hidden="true">*</span></label>
+        <select id="tdRequestType" name="requestType" required>
+          <option value="removal">Remove story or photo</option>
+          <option value="edit">Edit wording, attribution, or photo</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="tdEmail">Your email <span aria-hidden="true">*</span></label>
+        <span id="tdEmailHint" class="hint">We use this to send a confirmation and follow up if needed.</span>
+        <input type="email" id="tdEmail" name="requesterEmail" required autocomplete="email" aria-describedby="tdEmailHint" data-error="tdEmailError" placeholder="you@example.com" />
+        <span id="tdEmailError" class="error-msg">Please enter a valid email address.</span>
+      </div>
+
+      <div class="field">
+        <label for="tdName">Your name <span class="opt">(optional)</span></label>
+        <input type="text" id="tdName" name="requesterName" autocomplete="name" maxlength="120" />
+      </div>
+
+      <div class="field">
+        <label for="tdReason">Details <span aria-hidden="true">*</span></label>
+        <span id="tdReasonHint" class="hint">Tell us which story or photo this is about and what should change.</span>
+        <textarea id="tdReason" name="reason" rows="4" required minlength="5" maxlength="2000" aria-describedby="tdReasonHint" data-error="tdReasonError"></textarea>
+        <span id="tdReasonError" class="error-msg">Please enter at least 5 characters describing your request.</span>
+      </div>
+
+      <div class="cf-actions-row">
+        <button id="tdSubmitBtn" type="submit" class="btn-primary">Submit request</button>
+        <a class="btn-ghost" href="/board.html">Back to board</a>
+      </div>
+    </form>
+  </main>
+
+  <script type="module" src="/src/pages/takedown.js"></script>
+</body>
+</html>
