@@ -3,6 +3,7 @@ import {
   sendMagicLink,
   getOAuthUrl,
   refreshSession,
+  isGoogleEnabled,
   getSession,
   signOut,
 } from "/src/lib/auth.js";
@@ -133,21 +134,11 @@ async function init() {
     setBanner(statusBanner, "info", "<div>You have been signed out.</div>");
   });
 
-  const oauthUrl = getOAuthUrl("google", callbackURL);
-  if (googleOAuthBtn) {
-    if (oauthUrl) {
-      googleOAuthBtn.href = oauthUrl;
-    } else {
-      googleOAuthBtn.setAttribute("aria-disabled", "true");
-      googleOAuthBtn.addEventListener("click", (e) => {
-        e.preventDefault();
-        setBanner(
-          statusBanner,
-          "info",
-          "<div>Google sign-in is unavailable while Neon Auth is unconfigured in demo mode.</div>"
-        );
-      });
-    }
+  const googleSignIn = document.getElementById("googleSignIn");
+  const oauthUrl = isGoogleEnabled() ? getOAuthUrl("google", callbackURL) : null;
+  if (googleSignIn && googleOAuthBtn && oauthUrl) {
+    googleOAuthBtn.href = oauthUrl;
+    googleSignIn.hidden = false;
   }
 
   form?.addEventListener("submit", async (e) => {

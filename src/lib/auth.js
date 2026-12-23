@@ -104,29 +104,62 @@ export function getOAuthUrl(provider = "google", callbackURL) {
   return `${url}/sign-in/social?${params.toString()}`;
 }
 
+const SESSION_VERIFIER_PARAM = "neon_auth_session_verifier";
+
+function readVerifierFromLocation() {
+  if (typeof window === "undefined" || !window.location) return "";
+  try {
+    return new URLSearchParams(window.location.search || "").get(SESSION_VERIFIER_PARAM) || "";
+  } catch {
+    return "";
+  }
+}
+
+function stripVerifierFromLocation() {
+  if (typeof window === "undefined" || !window.location || !window.history?.replaceState) return;
+  try {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(SESSION_VERIFIER_PARAM)) return;
+    url.searchParams.delete(SESSION_VERIFIER_PARAM);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  } catch {
+    /* ignore */
+  }
+}
+
 /**
- * Fetch current Neon Auth session (`get-session`) and JWT (`token`) when signed in via cookies,
- * or parse a token passed in the URL hash/query and strip it from the address bar.
+ * Fetch the current Neon Auth session. After a magic link or Google redirect, Neon Auth adds a
+ * one-time `neon_auth_session_verifier` to the callback URL; forwarding it to `get-session` lets
+ * the session load even when the browser blocks cross-site cookies. The JWT for our API comes
+ * back in the `set-auth-jwt` header, with `/token` as a fallback.
  */
 export async function refreshSession() {
   const { url } = readConfig();
   if (!url || typeof fetch !== "function") return null;
   try {
-    const res = await fetch(`${url}/get-session`, { credentials: "include" });
+    const verifier = readVerifierFromLocation();
+    const sessionUrl = new URL(`${url}/get-session`);
+    if (verifier) sessionUrl.searchParams.set(SESSION_VERIFIER_PARAM, verifier);
+
+    const res = await fetch(sessionUrl.toString(), { credentials: "include" });
     if (!res.ok) return null;
     const data = await res.json().catch(() => null);
     if (!data?.user) return null;
+    if (verifier) stripVerifierFromLocation();
 
-    let token = data.session?.token || "";
-    try {
-      const tokenRes = await fetch(`${url}/token`, { credentials: "include" });
-      if (tokenRes.ok) {
-        const tJson = await tokenRes.json().catch(() => null);
-        if (tJson?.token) token = tJson.token;
+    let token = res.headers?.get?.("set-auth-jwt") || "";
+    if (!token) {
+      try {
+        const tokenRes = await fetch(`${url}/token`, { credentials: "include" });
+        if (tokenRes.ok) {
+          const tJson = await tokenRes.json().catch(() => null);
+          if (tJson?.token) token = tJson.token;
+        }
+      } catch {
+        /* fall back to session token below */
       }
-    } catch {
-      /* fallback to session token */
     }
+    if (!token) token = data.session?.token || "";
 
     const session = {
       access_token: token,
@@ -138,6 +171,16 @@ export async function refreshSession() {
   } catch {
     return null;
   }
+}
+
+/** True only when Google sign-in has been switched on for this build (VITE_AUTH_GOOGLE=true). */
+export function isGoogleEnabled() {
+  if (!isConfigured()) return false;
+  const win = typeof window !== "undefined" ? window : null;
+  const flag =
+    win?.CORKFOLK_CONFIG?.googleSignIn ??
+    (typeof import.meta !== "undefined" && import.meta.env ? import.meta.env.VITE_AUTH_GOOGLE : "");
+  return flag === true || String(flag || "").toLowerCase() === "true";
 }
 
 export function parseSessionFromHash(rawHash) {

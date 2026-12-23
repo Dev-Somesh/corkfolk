@@ -863,3 +863,11 @@ details.cf-details summary {
     transition: none !important;
   }
 }
+
+.btn-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.btn-google svg { flex: none; }
