@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "verify:dry": "node scripts/verify-live-env.mjs --dry-run",
     "verify:live": "NODE_USE_ENV_PROXY=1 node scripts/verify-live-env.mjs",
-    "deploy:preview": "npm run build && netlify deploy --dir=dist"
+    "deploy:preview": "npm run build && netlify deploy --dir=dist",
+    "preview:emails": "node scripts/preview-emails.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.709.0",

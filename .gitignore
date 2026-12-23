@@ -11,3 +11,4 @@ archive/
 *.pem
 *.key
 .claude/
+email-previews/
