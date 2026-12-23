@@ -1,6 +1,6 @@
 # B0: Foundations: tokens, header, profile menu, shared pieces
 
-**Status:** Not started
+**Status:** In progress (Gemini, 2026-12-23)
 **Depends on:** None. Everything else depends on this.
 
 ## Why it's needed on day 1
