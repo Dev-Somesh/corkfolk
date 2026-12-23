@@ -76,6 +76,14 @@
           <span id="loginEmailError" class="error-msg">Please enter a valid email address.</span>
         </div>
 
+        <div class="field">
+          <label class="checkbox-row" for="acceptTerms">
+            <input type="checkbox" id="acceptTerms" name="acceptTerms" required data-error="acceptTermsError" />
+            <span>I accept the <a href="/terms.html">Terms of Use</a> and <a href="/privacy.html">Privacy Policy</a>.</span>
+          </label>
+          <span id="acceptTermsError" class="error-msg">Please accept the Terms of Use and Privacy Policy to continue.</span>
+        </div>
+
         <div class="cf-actions-row">
           <button id="magicSubmitBtn" type="submit" class="btn-primary">Send sign-in link</button>
         </div>

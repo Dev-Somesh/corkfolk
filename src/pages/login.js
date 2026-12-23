@@ -103,6 +103,7 @@ async function init() {
   const navCreateBoard = document.getElementById("navCreateBoard");
   const form = document.getElementById("magicLinkForm");
   const emailInput = document.getElementById("loginEmail");
+  const acceptTermsInput = document.getElementById("acceptTerms");
   const magicSubmitBtn = document.getElementById("magicSubmitBtn");
   const googleOAuthBtn = document.getElementById("googleOAuthBtn");
 
@@ -155,6 +156,13 @@ async function init() {
       emailInput.classList.add("user-invalid-fallback");
       emailInput.setAttribute("aria-invalid", "true");
       emailInput.focus();
+      return;
+    }
+
+    if (acceptTermsInput && !acceptTermsInput.checkValidity()) {
+      acceptTermsInput.classList.add("user-invalid-fallback");
+      acceptTermsInput.setAttribute("aria-invalid", "true");
+      acceptTermsInput.focus();
       return;
     }
 
