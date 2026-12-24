@@ -213,7 +213,9 @@ describe("G1: Public board CDN caching & immutable asset cache headers", () => {
     );
     expect(toml).toContain('Strict-Transport-Security = "max-age=31536000; includeSubDomains"');
     expect(toml).toContain('X-Robots-Tag = "noindex"');
-    expect(toml).toContain('to = "/.netlify/functions/boards-get"');
+    // /api/boards/:slug is routed by boards-get's own config.path, not a netlify.toml rewrite.
+    expect(toml).not.toContain('to = "/.netlify/functions/boards-get"');
+    expect(readRootFile("netlify/functions/boards-get.ts")).toContain('path: "/api/boards/:slug"');
   });
 });
 

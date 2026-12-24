@@ -14,7 +14,7 @@ import {
 import { getTemplates } from "/src/lib/templates.js";
 import { uploadStoryImage, validateImageFile } from "/src/lib/upload.js";
 import { initChrome } from "/src/lib/chrome.js";
-import { apiFetch, notifyFailed, notifySaved } from "/src/lib/api.js";
+import { apiFetch, authedFetch, notifyFailed, notifySaved } from "/src/lib/api.js";
 import { renderLoadError, showToast } from "/src/lib/ui.js";
 
 const DRAFT_PREFIX = "corkfolk.submit.draft.";
@@ -390,6 +390,8 @@ async function init() {
     guardianCheck.required = checked;
     if (guardianName) guardianName.required = checked;
     if (guardianRelationship) guardianRelationship.required = checked;
+    const guardianMethodSel = document.getElementById("guardianMethod");
+    if (guardianMethodSel) guardianMethodSel.required = checked;
     if (!checked) {
       guardianCheck.checked = false;
       if (guardianName) guardianName.value = "";
@@ -614,7 +616,7 @@ async function init() {
       submitBtn.disabled = true;
       submitBtn.textContent = "Saving changes...";
       try {
-        const res = await fetch(`/api/stories/${encodeURIComponent(editId)}`, {
+        const res = await authedFetch(`/api/stories/${encodeURIComponent(editId)}`, {
           method: "PATCH",
           headers,
           body: JSON.stringify(patchPayload),
@@ -690,7 +692,6 @@ async function init() {
     try {
       await apiFetch(`/api/boards/${encodeURIComponent(slug)}/stories`, {
         method: "POST",
-        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
         body: payload,
         onBeforeSessionExpired: persistDraft,
       });
@@ -755,7 +756,7 @@ async function init() {
       return;
     }
     try {
-      const res = await fetch(`/api/stories/${encodeURIComponent(editId)}`, {
+      const res = await authedFetch(`/api/stories/${encodeURIComponent(editId)}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       const data = await res.json().catch(() => ({}));

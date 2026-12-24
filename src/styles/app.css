@@ -1761,3 +1761,17 @@ dialog.cf-drawer::backdrop {
   .cf-mobile-menu-btn { display: inline-flex; margin-left: auto; }
   .cf-header-inner { flex-wrap: nowrap; }
 }
+
+/* Board admin, read-only (workspace Viewer or Contributor): hide every control that writes. */
+#adminWorkspace.is-readonly [data-action],
+#adminWorkspace.is-readonly [data-remove-member],
+#adminWorkspace.is-readonly [data-revoke-invite],
+#adminWorkspace.is-readonly [data-srole-remove],
+#adminWorkspace.is-readonly #createInviteForm,
+#adminWorkspace.is-readonly #addMemberForm,
+#adminWorkspace.is-readonly #settingsAddRoleBtn,
+#adminWorkspace.is-readonly #saveSettingsBtn,
+#adminWorkspace.is-readonly #archiveBoardBtn,
+#adminWorkspace.is-readonly #deleteBoardBtn {
+  display: none !important;
+}

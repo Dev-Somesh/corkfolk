@@ -306,8 +306,9 @@
           </div>
         </div>
         <div class="field">
-          <label for="guardianMethod">How the guardian agreed</label>
-          <select id="guardianMethod" name="guardianMethod">
+          <label for="guardianMethod">How the guardian agreed <span class="hint">(required)</span></label>
+          <select id="guardianMethod" name="guardianMethod" aria-required="true">
+            <option value="">Choose one</option>
             <option value="in_person">In person</option>
             <option value="message">By message or email</option>
             <option value="written">In writing</option>

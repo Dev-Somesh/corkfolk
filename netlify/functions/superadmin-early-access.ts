@@ -1,9 +1,11 @@
 import type { Config, Context } from "@netlify/functions";
 import {
   isSuperAdminUser,
+  isWriteMethod,
   syncAndLoadAccount,
   verifyBearerToken,
 } from "./_lib/auth";
+import { assertTermsAccepted } from "./_lib/terms";
 import { withServiceContext } from "./_lib/db";
 import {
   getAppBaseUrl,
@@ -144,6 +146,8 @@ export default withErrorHandling(async function handler(
   if (pathname === "/api/superadmin/early-access" && method === "GET") {
     const data = await withServiceContext(async (db) => {
       const actor = await syncAndLoadAccount(db, claims);
+      // Super Admins are not exempt from the terms gate on writes.
+      if (isWriteMethod(req)) assertTermsAccepted(actor);
       if (actor.status !== "active") {
         throw new ApiError(403, "FORBIDDEN", "Account is not active.");
       }
@@ -168,7 +172,7 @@ export default withErrorHandling(async function handler(
          LEFT JOIN LATERAL (
            SELECT COUNT(*)::int AS story_count
            FROM public.stories s
-           WHERE s.submitted_by = a.user_id
+           WHERE s.created_by = a.user_id
          ) sstats ON a.user_id IS NOT NULL
          LEFT JOIN LATERAL (
            SELECT w.name AS workspace_name
@@ -213,6 +217,8 @@ export default withErrorHandling(async function handler(
 
     const prep = await withServiceContext(async (db) => {
       const actor = await syncAndLoadAccount(db, claims);
+      // Super Admins are not exempt from the terms gate on writes.
+      if (isWriteMethod(req)) assertTermsAccepted(actor);
       if (actor.status !== "active") {
         throw new ApiError(403, "FORBIDDEN", "Account is not active.");
       }
@@ -287,29 +293,46 @@ export default withErrorHandling(async function handler(
       throw err;
     }
 
-    // 3. Sent: log to platform_audit_log and return the fresh row.
-    const updated = await withServiceContext(async (db) => {
-      const upd = await db.query<EarlyAccessSignupRow>(
-        `SELECT id, email, name, audience, roles, size, timing, idea,
-                invited_at, invited_by, created_at
-         FROM public.early_access_signups
-         WHERE id = $1::uuid`,
-        [signupId]
+    // 3. Sent. The invite is done, so nothing below may turn it into a failure.
+    //    The audit row is written on its own and any error is only logged.
+    try {
+      await withServiceContext((db) =>
+        db.query(
+          `INSERT INTO public.platform_audit_log (actor_user_id, actor_email, action, target_type, target_id, meta)
+           VALUES ($1, $2, 'early_access.invite', 'early_access_signup', $3, $4::jsonb)`,
+          [
+            prep.actor.user_id,
+            prep.actor.email,
+            signupId,
+            JSON.stringify({ email: prep.signup.email, reason: "Invited to Corkfolk beta" }),
+          ]
+        )
       );
+    } catch (err) {
+      console.error("[early-access] audit log write failed after invite", {
+        signupId,
+        message: (err as Error)?.message,
+      });
+    }
 
-      await db.query(
-        `INSERT INTO public.platform_audit_log (actor_id, actor_email, action, target_type, target_id, reason, meta)
-         VALUES ($1, $2, 'early_access.invite', 'early_access_signup', $3, 'Invited to Corkfolk beta', $4::jsonb)`,
-        [
-          prep.actor.user_id,
-          prep.actor.email,
-          signupId,
-          JSON.stringify({ email: prep.signup.email }),
-        ]
-      );
-
-      return upd.rows[0];
-    });
+    let updated: EarlyAccessSignupRow | null = null;
+    try {
+      updated = await withServiceContext(async (db) => {
+        const upd = await db.query<EarlyAccessSignupRow>(
+          `SELECT id, email, name, audience, roles, size, timing, idea,
+                  invited_at, invited_by, created_at
+           FROM public.early_access_signups
+           WHERE id = $1::uuid`,
+          [signupId]
+        );
+        return upd.rows[0] ?? null;
+      });
+    } catch (err) {
+      console.error("[early-access] could not reload signup after invite", {
+        signupId,
+        message: (err as Error)?.message,
+      });
+    }
 
     return json({ ok: true, signup: updated }, 200);
   }

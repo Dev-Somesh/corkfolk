@@ -1,6 +1,8 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { withServiceContext, withUserContext, type DbClient } from "./db";
+import type { WorkspaceRole } from "./policy";
 import { ApiError } from "./http";
+import { assertTermsAccepted } from "./terms";
 
 export type AccountPlan = "free" | "pro" | "custom";
 export type AccountStatus = "active" | "suspended" | "banned";
@@ -20,6 +22,8 @@ export interface AccountRow extends Record<string, unknown> {
   max_storage_bytes: number | string | null;
   max_editors_per_board: number | null;
   last_active_at: string | null;
+  terms_version?: string | null;
+  privacy_version?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -277,9 +281,20 @@ function buildAuthUser(account: AccountRow): AuthUser {
   };
 }
 
+/** Methods that change data. These need the current Terms and Privacy accepted. */
+export function isWriteMethod(req: Request): boolean {
+  const m = String(req.method || "GET").toUpperCase();
+  return m !== "GET" && m !== "HEAD" && m !== "OPTIONS";
+}
+
 export async function withRequestAuth<T>(
   req: Request,
-  options: { requireActive?: boolean; requireSuperAdmin?: boolean },
+  options: {
+    requireActive?: boolean;
+    requireSuperAdmin?: boolean;
+    /** Skip the terms check (only GET /api/me, accept-terms and account deletion). */
+    allowWithoutTerms?: boolean;
+  },
   fn: (db: DbClient, user: AuthUser) => Promise<T>
 ): Promise<T> {
   const claims = await verifyBearerToken(req);
@@ -308,6 +323,11 @@ export async function withRequestAuth<T>(
 
     if (options.requireSuperAdmin && !user.isSuperAdmin) {
       throw new ApiError(403, "FORBIDDEN", "Super admin access required.");
+    }
+
+    // Server-side terms gate for every write. Super Admins are not exempt.
+    if (isWriteMethod(req) && !options.allowWithoutTerms) {
+      assertTermsAccepted(account);
     }
 
     return fn(db, user);
@@ -384,6 +404,15 @@ export async function requireSuperAdmin(
   return user;
 }
 
+/**
+ * Board capability, derived from the strongest of: workspace role, per-board grant,
+ * and legacy board_members row. Matches has_board_role()/is_board_member() in SQL:
+ *   workspace Owner/Admin (or board owner)  -> "owner"  (full board admin)
+ *   workspace Editor (or board editor)      -> "editor" (review and edit stories)
+ *   workspace Contributor/Viewer            -> "viewer" (read-only admin views)
+ */
+export type BoardCapability = MemberRole | "viewer";
+
 export interface BoardRoleAccess extends Record<string, unknown> {
   id: string;
   slug: string;
@@ -391,48 +420,90 @@ export interface BoardRoleAccess extends Record<string, unknown> {
   status: "active" | "suspended";
   visibility: "public" | "unlisted" | "private";
   created_by: string;
+  workspace_id?: string | null;
   story_count: number;
   media_count: number;
   storage_bytes_used: number | string;
   egress_bytes_month: number | string;
   member_role: MemberRole | null;
+  ws_role?: WorkspaceRole | null;
+  grant_role?: WorkspaceRole | null;
   owner_status?: AccountStatus;
 }
 
-export async function requireBoardRole(
+const BOARD_ROLE_RANK: Record<WorkspaceRole, number> = {
+  viewer: 1,
+  contributor: 2,
+  editor: 3,
+  admin: 4,
+  owner: 5,
+};
+
+/** Effective workspace-style role on a board (max of workspace role, grant, board_members). */
+export function effectiveBoardRole(row: {
+  member_role?: MemberRole | null;
+  ws_role?: WorkspaceRole | null;
+  grant_role?: WorkspaceRole | null;
+}): WorkspaceRole | null {
+  const candidates: WorkspaceRole[] = [];
+  if (row.member_role === "owner") candidates.push("owner");
+  else if (row.member_role === "editor") candidates.push("editor");
+  if (row.ws_role && BOARD_ROLE_RANK[row.ws_role]) candidates.push(row.ws_role);
+  // Board grants never reach owner (DB check), so cap at admin to be safe.
+  if (row.grant_role && BOARD_ROLE_RANK[row.grant_role]) {
+    candidates.push(row.grant_role === "owner" ? "admin" : row.grant_role);
+  }
+  let best: WorkspaceRole | null = null;
+  for (const c of candidates) {
+    if (!best || BOARD_ROLE_RANK[c] > BOARD_ROLE_RANK[best]) best = c;
+  }
+  return best;
+}
+
+export function boardRoleRank(role: WorkspaceRole | null | undefined): number {
+  return role ? BOARD_ROLE_RANK[role] ?? 0 : 0;
+}
+
+export function capabilityForRole(role: WorkspaceRole | null): BoardCapability | null {
+  const rank = boardRoleRank(role);
+  if (rank >= BOARD_ROLE_RANK.admin) return "owner";
+  if (rank >= BOARD_ROLE_RANK.editor) return "editor";
+  if (rank >= BOARD_ROLE_RANK.viewer) return "viewer";
+  return null;
+}
+
+/**
+ * Load a board with the caller's workspace role, board grant and board_members role.
+ * Never joins accounts (RLS hides other people's rows); owner ban status is checked
+ * separately in a scoped service lookup.
+ */
+export async function loadBoardAccess(
   db: DbClient,
   boardIdOrSlug: string,
   userId: string,
-  allowedRoles: MemberRole[] = ["owner", "editor"],
   bySlug = false
-): Promise<{ board: BoardRoleAccess; role: MemberRole }> {
+): Promise<{ board: BoardRoleAccess; role: WorkspaceRole | null } | null> {
   const res = await db.query<BoardRoleAccess>(
-    `SELECT b.id, b.slug, b.title, b.status, b.visibility, b.created_by,
+    `SELECT b.id, b.slug, b.title, b.status, b.visibility, b.created_by, b.workspace_id,
             b.story_count, b.media_count, b.storage_bytes_used, b.egress_bytes_month,
             bm.role AS member_role,
-            a.status AS owner_status
+            (SELECT wm.role FROM public.workspace_members wm
+              WHERE wm.workspace_id = b.workspace_id AND wm.user_id = $2 LIMIT 1) AS ws_role,
+            (SELECT bg.role FROM public.board_grants bg
+              WHERE bg.board_id = b.id AND bg.user_id = $2 LIMIT 1) AS grant_role
      FROM public.boards b
      LEFT JOIN public.board_members bm
        ON bm.board_id = b.id AND bm.user_id = $2
-     LEFT JOIN public.accounts a
-       ON a.user_id = b.created_by
      WHERE ${bySlug ? "b.slug = $1" : "b.id = $1"}`,
     [boardIdOrSlug, userId]
   );
-
   const board = res.rows[0];
-  if (!board) {
-    throw new ApiError(404, "NOT_FOUND", "Board not found.");
-  }
+  if (!board) return null;
+  return { board, role: effectiveBoardRole(board) };
+}
 
-  if (!board.member_role || !allowedRoles.includes(board.member_role)) {
-    throw new ApiError(
-      403,
-      "FORBIDDEN",
-      "You do not have permission to perform this action on this board."
-    );
-  }
-
+/** Throws 403 BOARD_SUSPENDED if the board or its owner is suspended/banned. */
+export async function assertBoardNotSuspended(board: BoardRoleAccess): Promise<void> {
   if (board.status === "suspended" || board.owner_status === "banned") {
     throw new ApiError(403, "FORBIDDEN", "This board is currently suspended.", {
       reason: "BOARD_SUSPENDED",
@@ -456,6 +527,40 @@ export async function requireBoardRole(
     }
     board.owner_status = ownerStatus;
   }
+}
 
-  return { board, role: board.member_role };
+/**
+ * Require a board capability. Pass "viewer" in allowedRoles to let read-only roles in
+ * (workspace Viewer/Contributor); check `readOnly` before doing anything that writes.
+ */
+export async function requireBoardRole(
+  db: DbClient,
+  boardIdOrSlug: string,
+  userId: string,
+  allowedRoles: BoardCapability[] = ["owner", "editor"],
+  bySlug = false
+): Promise<{
+  board: BoardRoleAccess;
+  role: BoardCapability;
+  effectiveRole: WorkspaceRole | null;
+  readOnly: boolean;
+}> {
+  const access = await loadBoardAccess(db, boardIdOrSlug, userId, bySlug);
+  if (!access) {
+    throw new ApiError(404, "NOT_FOUND", "Board not found.");
+  }
+  const { board, role: effectiveRole } = access;
+  const capability = capabilityForRole(effectiveRole);
+
+  if (!capability || !allowedRoles.includes(capability)) {
+    throw new ApiError(
+      403,
+      "FORBIDDEN",
+      "You do not have permission to perform this action on this board."
+    );
+  }
+
+  await assertBoardNotSuspended(board);
+
+  return { board, role: capability, effectiveRole, readOnly: capability === "viewer" };
 }

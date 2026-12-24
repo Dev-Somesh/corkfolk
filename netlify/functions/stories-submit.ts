@@ -6,7 +6,11 @@ import {
   verifyBearerToken,
   type AccountStatus,
   type AuthUser,
+  assertBoardNotSuspended,
+  boardRoleRank,
+  loadBoardAccess,
 } from "./_lib/auth";
+import { assertTermsAccepted } from "./_lib/terms";
 import { withServiceContext, withUserContext, type DbClient } from "./_lib/db";
 import {
   ApiError,
@@ -701,47 +705,22 @@ export default async function handler(
         isBanned: false,
       };
 
-      const boardRes = await db.query<BoardRow>(
-        `SELECT b.id, b.slug, b.status, b.created_by, a.status AS owner_status
-         FROM public.boards b
-         JOIN public.accounts a ON a.user_id = b.created_by
-         WHERE b.slug = $1`,
-        [slug]
-      );
-      const board = boardRes.rows[0];
-      if (!board) {
+      // No JOIN on accounts here: RLS hides the owner's row from everyone else, which
+      // used to make this lookup return nothing (404) for workspace members.
+      const access = await loadBoardAccess(db, slug, user.userId, true);
+      if (!access) {
         if (body.inviteToken) {
-          return { needsInvite: true as const, userId: user.userId };
+          return { kind: "invite" as const, userId: user.userId };
         }
         throw new ApiError(404, "NOT_FOUND", "Board not found.");
       }
+      const { board, role: effectiveRole } = access;
 
-      if (board.status === "suspended" || board.owner_status === "banned") {
-        throw new ApiError(
-          403,
-          "FORBIDDEN",
-          "This board is currently suspended.",
-          { reason: "BOARD_SUSPENDED" }
-        );
-      }
-      if (board.status === "archived") {
-        throw new ApiError(
-          403,
-          "FORBIDDEN",
-          "This board is archived and cannot accept new stories.",
-          { reason: "BOARD_ARCHIVED" }
-        );
-      }
-
-      const memberRes = await db.query<{ role: string }>(
-        `SELECT role
-         FROM public.board_members
-         WHERE board_id = $1 AND user_id = $2`,
-        [board.id, user.userId]
-      );
-      if (memberRes.rows.length === 0) {
+      // Workspace Contributor or higher, a board grant, or a board_members row may submit
+      // without an invite link. Anyone else needs one.
+      if (boardRoleRank(effectiveRole) < boardRoleRank("contributor")) {
         if (body.inviteToken) {
-          return { needsInvite: true as const, userId: user.userId };
+          return { kind: "invite" as const, userId: user.userId };
         }
         throw new ApiError(
           403,
@@ -750,8 +729,31 @@ export default async function handler(
         );
       }
 
+      await assertBoardNotSuspended(board);
+      if ((board.status as string) === "archived") {
+        throw new ApiError(
+          403,
+          "FORBIDDEN",
+          "This board is archived and cannot accept new stories.",
+          { reason: "BOARD_ARCHIVED" }
+        );
+      }
+
       if (user.account.status !== "active") {
         throw new ApiError(403, "FORBIDDEN", "This account is suspended.");
+      }
+      assertTermsAccepted(user.account);
+
+      // Contributors can't publish directly and RLS won't let them read back a pending
+      // story or write its consent record, so their submission is saved in a scoped
+      // service context below, always as pending_review.
+      if (boardRoleRank(effectiveRole) < boardRoleRank("editor")) {
+        return {
+          kind: "contributor" as const,
+          userId: user.userId,
+          boardId: board.id,
+          actorEmail: user.email,
+        };
       }
 
       const story = await insertStoryWithConsent(db, {
@@ -765,10 +767,35 @@ export default async function handler(
         clientIp,
       });
 
-      return { needsInvite: false as const, story, actorEmail: user.email };
+      return { kind: "member" as const, story, actorEmail: user.email };
     });
 
-    if (memberAttempt.needsInvite) {
+    if (memberAttempt.kind === "contributor") {
+      await consumeRateLimit(`story-submit:member:${memberAttempt.userId}`, 20, 600);
+      const createdStory = await withServiceContext((db) =>
+        insertStoryWithConsent(db, {
+          boardId: memberAttempt.boardId,
+          roleSlug,
+          finalStatus: "pending_review",
+          body,
+          inviteLinkId: null,
+          actorUserId: memberAttempt.userId,
+          isMember: false,
+          clientIp,
+        })
+      );
+      await notifyStorySubmitted({
+        boardId: createdStory.boardId,
+        slug,
+        byline: createdStory.byline,
+        quote: createdStory.quote,
+        status: createdStory.status,
+        contributorEmail: body.consent.contactEmail ?? memberAttempt.actorEmail ?? null,
+      });
+      return json({ story: createdStory }, 201);
+    }
+
+    if (memberAttempt.kind === "invite") {
       const createdStory = await submitViaInvite({
         slug,
         roleSlug,

@@ -19,8 +19,8 @@ export const config: Config = {
   method: ["GET", "POST", "DELETE"],
 };
 
-export const CURRENT_TERMS_VERSION = "2026-12-19";
-export const CURRENT_PRIVACY_VERSION = "2026-12-19";
+import { CURRENT_PRIVACY_VERSION, CURRENT_TERMS_VERSION } from "./_lib/terms";
+export { CURRENT_PRIVACY_VERSION, CURRENT_TERMS_VERSION };
 
 const acceptTermsSchema = z.object({
   termsVersion: z.string().trim().min(1).max(32),
@@ -125,6 +125,8 @@ export default withErrorHandling(async function handler(
           privacyVersion: terms?.privacy_version ?? null,
           termsAcceptedAt: terms?.terms_accepted_at ?? null,
         },
+        // Top-level copy so the sign-in page can route Super Admins without digging.
+        isSuperAdmin: user.isSuperAdmin,
         workspaces,
         activeWorkspace,
         currentTermsVersion: CURRENT_TERMS_VERSION,
@@ -149,7 +151,7 @@ export default withErrorHandling(async function handler(
       );
     }
 
-    const updated = await withRequestAuth(req, { requireActive: true }, async (db, user) => {
+    const updated = await withRequestAuth(req, { requireActive: true, allowWithoutTerms: true }, async (db, user) => {
       const res = await db.query<AccountTermsRow>(
         `UPDATE public.accounts
          SET terms_version = $2,
@@ -164,14 +166,15 @@ export default withErrorHandling(async function handler(
 
     await withServiceContext(async (svc) => {
       await svc.query(
-        `INSERT INTO public.platform_audit_log (actor_id, action, target_type, target_id, meta)
-         VALUES ($1, 'account.terms_accepted', 'account', $1, $2::jsonb)`,
+        `INSERT INTO public.platform_audit_log (actor_user_id, actor_email, action, target_type, target_id, meta)
+         VALUES ($1, $3, 'account.terms_accepted', 'account', $1, $2::jsonb)`,
         [
           claims.userId,
           JSON.stringify({
             termsVersion: body.termsVersion,
             privacyVersion: body.privacyVersion,
           }),
+          claims.email || "",
         ]
       );
     }).catch(() => {});
@@ -282,11 +285,12 @@ export default withErrorHandling(async function handler(
         .filter((k): k is string => Boolean(k));
 
       await db.query(
-        `INSERT INTO public.platform_audit_log (actor_id, action, target_type, target_id, meta)
-         VALUES ($1, 'account.deleted', 'account', $1, $2::jsonb)`,
+        `INSERT INTO public.platform_audit_log (actor_user_id, actor_email, action, target_type, target_id, meta)
+         VALUES ($1, $3, 'account.deleted', 'account', $1, $2::jsonb)`,
         [
           claims.userId,
           JSON.stringify({ mediaKeysPurged: mediaKeysToPurge.length }),
+          claims.email || "",
         ]
       );
 

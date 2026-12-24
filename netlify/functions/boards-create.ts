@@ -5,6 +5,7 @@ import {
   verifyBearerToken,
 } from "./_lib/auth";
 import { withUserContext } from "./_lib/db";
+import { assertTermsAccepted } from "./_lib/terms";
 import {
   ApiError,
   errorResponse,
@@ -261,6 +262,7 @@ export default async function handler(
       if (account.status !== "active") {
         throw new ApiError(403, "FORBIDDEN", "This account is suspended.");
       }
+      assertTermsAccepted(account);
       const userId = account.user_id;
 
       let targetWorkspaceId = body.workspaceId;

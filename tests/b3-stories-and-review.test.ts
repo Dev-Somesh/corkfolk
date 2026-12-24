@@ -113,6 +113,7 @@ describe("B3: Story submission, minor/guardian consent, board full/dead invite, 
       await page.waitForSelector("#guardianRow:not([hidden])");
       expect(await page.locator("#guardianName").getAttribute("required")).not.toBeNull();
       expect(await page.locator("#guardianRelationship").getAttribute("required")).not.toBeNull();
+      expect(await page.locator("#guardianMethod").getAttribute("required")).not.toBeNull();
 
       await page.locator("#personConsentStatus").selectOption("not_sure");
       expect(await page.locator("#personConsentWarning").isVisible()).toBe(true);
@@ -127,6 +128,7 @@ describe("B3: Story submission, minor/guardian consent, board full/dead invite, 
       await page.locator("#region").selectOption("Europe");
       await page.locator("#guardianName").fill("Maria M.");
       await page.locator("#guardianRelationship").fill("Mother");
+      await page.locator("#guardianMethod").selectOption("in_person");
       await page.locator("#guardianConfirmed").check();
       await page.locator("#shareStory").check();
       await page.locator("#shareName").check();

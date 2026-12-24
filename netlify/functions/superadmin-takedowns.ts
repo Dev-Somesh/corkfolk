@@ -187,15 +187,18 @@ export default withErrorHandling(async function handler(
       }
 
       await db.query(
-        `INSERT INTO public.platform_audit_log (actor_id, actor_email, action, target_type, target_id, reason, meta)
-         VALUES ($1, $2, $3, 'takedown_request', $4, $5, $6::jsonb)`,
+        `INSERT INTO public.platform_audit_log (actor_user_id, actor_email, action, target_type, target_id, meta)
+         VALUES ($1, $2, $3, 'takedown_request', $4, $5::jsonb)`,
         [
           actor.user_id,
           actor.email,
           body.decision === "remove" ? "superadmin.takedown.remove" : "superadmin.takedown.keep",
           takedownId,
-          note || "Super Admin takedown decision",
-          JSON.stringify({ boardId: existing.board_id, storyId: existing.story_id }),
+          JSON.stringify({
+            boardId: existing.board_id,
+            storyId: existing.story_id,
+            reason: note || "Super Admin takedown decision",
+          }),
         ]
       );
 

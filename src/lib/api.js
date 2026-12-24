@@ -4,7 +4,7 @@
  * Zero em dashes.
  */
 
-import { getAccessToken } from "./auth.js";
+import { getFreshAccessToken, refreshSession } from "./auth.js";
 import { renderErrorScreen, sessionExpiredDialog, showToast } from "./ui.js";
 
 const DEFAULT_CONTACT_EMAIL = "corkfolk@someshbhardwaj.dev";
@@ -67,6 +67,29 @@ export function triggerSessionExpired(options = {}) {
 }
 
 /**
+ * fetch() with the signed-in person's token. Refreshes the token first if it expires within
+ * 60 seconds, and on a 401 refreshes once and retries once. The retry is never retried, so
+ * there is no loop. Returns the raw Response; callers handle a final 401 themselves.
+ */
+export async function authedFetch(url, init = {}) {
+  const baseHeaders = { ...(init.headers || {}) };
+  delete baseHeaders.Authorization;
+  const send = (token) =>
+    fetch(url, {
+      ...init,
+      headers: token ? { ...baseHeaders, Authorization: `Bearer ${token}` } : baseHeaders,
+    });
+
+  const token = await getFreshAccessToken();
+  const res = await send(token);
+  if (res.status !== 401 || !token) return res;
+
+  const refreshed = await refreshSession();
+  if (!refreshed?.access_token || refreshed.access_token === token) return res;
+  return send(refreshed.access_token);
+}
+
+/**
  * Fetch wrapper with automatic Bearer token, JSON parsing, requestId extraction,
  * and 401 session-expired handling.
  */
@@ -85,13 +108,6 @@ export async function apiFetch(url, options = {}) {
     ...customHeaders,
   };
 
-  if (auth && !headers.Authorization) {
-    const token = await Promise.resolve(getAccessToken());
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
-  }
-
   let finalBody = body;
   if (
     body !== undefined &&
@@ -107,7 +123,10 @@ export async function apiFetch(url, options = {}) {
     finalBody = JSON.stringify(body);
   }
 
-  const res = await fetch(url, { ...rest, headers, body: finalBody });
+  const res = auth && !headers.Authorization
+    ? await authedFetch(url, { ...rest, headers, body: finalBody })
+    : await fetch(url, { ...rest, headers, body: finalBody });
+
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {

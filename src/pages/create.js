@@ -2,11 +2,13 @@ import {
   isConfigured,
   getSession,
   getAccessToken,
+  getFreshAccessToken,
   refreshSession,
 } from "/src/lib/auth.js";
 import { getTemplates } from "/src/lib/templates.js";
 import { esc } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
+import { authedFetch } from "/src/lib/api.js";
 import { renderErrorScreen, sessionExpiredDialog, showToast } from "/src/lib/ui.js";
 
 const BOARD_SLUG_RE = /^[a-z0-9][a-z0-9-]{2,48}[a-z0-9]$/;
@@ -403,7 +405,7 @@ async function init() {
       });
     }
 
-    const token = getAccessToken();
+    const token = await getFreshAccessToken();
     if (!token) {
       sessionExpiredDialog();
       return;
@@ -412,11 +414,10 @@ async function init() {
     submitBtn.disabled = true;
     submitBtn.textContent = "Creating board...";
     try {
-      const res = await fetch("/api/boards", {
+      const res = await authedFetch("/api/boards", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           slug: cleanSlug,
