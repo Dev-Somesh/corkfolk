@@ -89,7 +89,7 @@ describe("G7: Minor and guardian consent enforcement (submit + publish)", () => 
               rowCount: 1,
             };
           }
-          if (s.includes("FROM public.boards b") && s.includes("public.accounts a")) {
+          if (s.includes("FROM public.boards b") && (s.includes("public.accounts a") || s.includes("AS ws_role"))) {
             return {
               rows: [
                 {

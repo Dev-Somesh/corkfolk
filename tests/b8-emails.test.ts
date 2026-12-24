@@ -475,7 +475,7 @@ describe("B8: Beta transactional emails and triggers", () => {
     expect(updateParams.at(-1)).toContain("pending_review");
     expect(updateParams.at(-1)).not.toContain("draft");
 
-    // Asking again with nothing in between must NOT send another email.
+    // Asking again with nothing in between is refused (409) and must NOT send another email.
     setDbPoolForTests(makeDb("pending_review", "pending_review", false, "story.request_changes"));
     const r2Repeat = await storiesReviewHandler(
       new Request(`https://corkfolk.test/api/stories/${storyId}/review`, {
@@ -485,7 +485,8 @@ describe("B8: Beta transactional emails and triggers", () => {
       }),
       ctx
     );
-    expect(r2Repeat.status).toBe(200);
+    expect(r2Repeat.status).toBe(409);
+    expect(((await r2Repeat.json()) as { error: { code: string } }).error.code).toBe("CONFLICT");
 
     setDbPoolForTests(makeDb("rejected"));
     const r3 = await storiesReviewHandler(

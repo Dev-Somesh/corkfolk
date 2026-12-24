@@ -138,14 +138,18 @@ export default async function handler(
       req,
       { requireActive: true },
       async (db, user) => {
-        const { board: accessBoard, role: currentUserRole } =
-          await requireBoardRole(
-            db,
-            slug,
-            user.userId,
-            ["owner", "editor"],
-            true
-          );
+        // Workspace Viewers and Contributors get a read-only view (no 403 page).
+        const {
+          board: accessBoard,
+          role: currentUserRole,
+          readOnly,
+        } = await requireBoardRole(
+          db,
+          slug,
+          user.userId,
+          ["owner", "editor", "viewer"],
+          true
+        );
 
         const boardRes = await db.query<FullBoardRow>(
           `SELECT id, slug, title, tagline, story_noun, template_key,
@@ -384,14 +388,20 @@ export default async function handler(
             mediaCount: Number(board.media_count ?? 0),
             storageBytesUsed: Number(board.storage_bytes_used ?? 0),
             currentUserRole,
+            readOnly,
             roles,
             createdAt: board.created_at,
             updatedAt: board.updated_at,
           },
+          readOnly,
+          capabilities: {
+            canReview: !readOnly,
+            canManage: currentUserRole === "owner",
+          },
           roles,
           members,
           stories,
-          invites,
+          invites: readOnly ? [] : invites,
           quota,
           quotaWarning: quota.warning80,
           alerts,

@@ -112,7 +112,7 @@ describe("G6: Public takedown request, owner notification, and admin resolution"
               rowCount: 1,
             };
           }
-          if (s.includes("FROM public.boards WHERE slug = $1") || s.includes("FROM public.boards WHERE id = $1") || (s.includes("FROM public.boards b") && s.includes("b.id = $1"))) {
+          if (s.includes("FROM public.boards WHERE slug = $1") || s.includes("FROM public.boards WHERE id = $1") || (s.includes("FROM public.boards b") && (s.includes("b.id = $1") || s.includes("AS ws_role")))) {
             return {
               rows: [{
                 id: BOARD_ID,
@@ -307,7 +307,7 @@ describe("G6: Public takedown request, owner notification, and admin resolution"
               rowCount: 1,
             };
           }
-          if (s.includes("FROM public.boards WHERE slug = $1") || s.includes("FROM public.boards WHERE id = $1") || (s.includes("FROM public.boards b") && s.includes("b.id = $1"))) {
+          if (s.includes("FROM public.boards WHERE slug = $1") || s.includes("FROM public.boards WHERE id = $1") || (s.includes("FROM public.boards b") && (s.includes("b.id = $1") || s.includes("AS ws_role")))) {
             return {
               rows: [{
                 id: BOARD_ID,

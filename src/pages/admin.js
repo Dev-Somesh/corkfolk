@@ -1,6 +1,5 @@
 import {
   isConfigured,
-  getAccessToken,
   getSession,
   refreshSession,
   signOut,
@@ -13,6 +12,7 @@ import {
   safeTape,
 } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
+import { authedFetch } from "/src/lib/api.js";
 import { confirmDialog, deleteBoardDialog, openDialog, renderLoadError, renderSkeleton, showToast } from "/src/lib/ui.js";
 
 const ROLE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
@@ -236,14 +236,12 @@ function normalizeStory(s) {
 }
 
 async function apiJson(url, options = {}) {
-  const token = getAccessToken();
   const headers = {
     Accept: "application/json",
     ...(options.body ? { "Content-Type": "application/json" } : {}),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
-  const res = await fetch(url, { ...options, headers });
+  const res = await authedFetch(url, { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data?.error?.message || `Request failed (${res.status}).`);
@@ -846,6 +844,9 @@ async function init() {
       state.takedownsCanDecide = takedownsData.canDecide !== false;
       state.quota = adminData.quota || null;
       state.alerts = adminData.alerts || [];
+      // Read-only capability from the API (workspace Viewer or Contributor).
+      state.readOnly = Boolean(adminData.readOnly ?? adminData.board?.readOnly);
+      adminWorkspace.classList.toggle("is-readonly", state.readOnly);
 
       document.getElementById("adminEyebrow").textContent = `Board: /b/${state.board.slug || slug}`;
       document.getElementById("adminTitle").textContent = state.board.title || "Board admin";
@@ -865,12 +866,25 @@ async function init() {
           '<div><strong>Your board is ready!</strong> Next step: open the <strong>Invite links</strong> tab to invite contributors, or visit <a href="/workspace.html">Workspace settings</a> to invite teammates.</div>'
         );
       }
+      if (state.readOnly) {
+        setBanner(
+          adminBanner,
+          "info",
+          "<div><strong>View only.</strong> Your role lets you see this board's admin pages. Ask an editor or admin if something needs changing.</div>"
+        );
+      }
       renderQuotaMeters();
       renderStories();
       renderInvites();
       renderMembers();
       renderTakedowns();
       populateSettingsForm();
+      const settingsForm = document.getElementById("boardSettingsForm");
+      if (settingsForm) {
+        settingsForm.querySelectorAll("input, select, textarea").forEach((el) => {
+          el.disabled = state.readOnly;
+        });
+      }
     } catch (err) {
       adminWorkspace.hidden = true;
       hideLoading();

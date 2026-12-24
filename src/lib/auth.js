@@ -59,6 +59,30 @@ function clearStoredSession() {
   }
 }
 
+/**
+ * Read the exp claim (seconds) from a JWT without verifying it. The server checks the
+ * signature; the browser only needs to know when to refresh. Returns null if unreadable.
+ */
+export function jwtExpiry(token) {
+  try {
+    const part = String(token || "").split(".")[1];
+    if (!part) return null;
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+    const text =
+      typeof atob === "function" ? atob(padded) : Buffer.from(padded, "base64").toString("binary");
+    const exp = Number(JSON.parse(text)?.exp);
+    return Number.isFinite(exp) && exp > 0 ? Math.floor(exp) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Session expiry: the JWT's own exp claim, else the given fallback (seconds). */
+function expiresAtFor(token, fallback) {
+  return jwtExpiry(token) ?? fallback;
+}
+
 /** Return true when Neon Managed Better Auth URL is configured. */
 export function isConfigured() {
   return Boolean(readConfig().url);
@@ -248,7 +272,11 @@ export async function verifySignInCode(email, code) {
   }
   const jwt = r.res?.headers?.get?.("set-auth-jwt") || "";
   if (jwt && r.data?.user) {
-    const session = { access_token: jwt, user: r.data.user, expires_at: Math.floor(Date.now() / 1000) + 3600 };
+    const session = {
+      access_token: jwt,
+      user: r.data.user,
+      expires_at: expiresAtFor(jwt, Math.floor(Date.now() / 1000) + 300),
+    };
     saveSession(session);
     return { configured: true, ok: true, session };
   }
@@ -336,7 +364,21 @@ function stripVerifierFromLocation() {
  * the session load even when the browser blocks cross-site cookies. The JWT for our API comes
  * back in the `set-auth-jwt` header, with `/token` as a fallback.
  */
-export async function refreshSession() {
+let refreshInFlight = null;
+
+/**
+ * Refresh once at a time: parallel callers share the same /auth/get-session request.
+ */
+export function refreshSession() {
+  if (!refreshInFlight) {
+    refreshInFlight = doRefreshSession().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+async function doRefreshSession() {
   const { url } = readConfig();
   if (!url || typeof fetch !== "function") return null;
   try {
@@ -367,7 +409,8 @@ export async function refreshSession() {
     const session = {
       access_token: token,
       user: data.user,
-      expires_at: data.session?.expiresAt ? Math.floor(new Date(data.session.expiresAt).getTime() / 1000) : Math.floor(Date.now() / 1000) + 3600,
+      // The JWT usually expires well before the session cookie, so trust its exp claim.
+      expires_at: expiresAtFor(token, Math.floor(Date.now() / 1000) + 300),
     };
     if (!session.access_token) return null;
     saveSession(session);
@@ -430,6 +473,40 @@ export function getSession() {
 
 export function getAccessToken() {
   return getSession()?.access_token || null;
+}
+
+/** Seconds before expiry at which we refresh instead of sending the token. */
+export const REFRESH_SKEW_SECONDS = 60;
+
+function hadStoredSession() {
+  const storage = getStorage();
+  if (!storage) return false;
+  try {
+    return Boolean(storage.getItem(SESSION_STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Access token for an API call. If the stored token expires within 60 seconds (or already
+ * has), refresh through /auth/get-session first. Only refreshes when this browser had a
+ * session, so signed-out visitors never trigger auth requests.
+ */
+export async function getFreshAccessToken() {
+  const had = hadStoredSession();
+  const session = getSession();
+  const now = Math.floor(Date.now() / 1000);
+  if (session?.access_token) {
+    const exp = Number(session.expires_at) || jwtExpiry(session.access_token);
+    if (!exp || exp - now > REFRESH_SKEW_SECONDS) return session.access_token;
+  } else if (!had) {
+    return null;
+  }
+  const refreshed = await refreshSession();
+  if (refreshed?.access_token) return refreshed.access_token;
+  // Refresh failed: send what we still have (if not yet expired) and let the API decide.
+  return session?.access_token || null;
 }
 
 export async function signOut() {

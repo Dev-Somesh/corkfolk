@@ -1,5 +1,4 @@
 import {
-  getAccessToken,
   getSession,
   isConfigured,
   refreshSession,
@@ -7,6 +6,7 @@ import {
 } from "/src/lib/auth.js";
 import { esc } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
+import { authedFetch } from "/src/lib/api.js";
 import { renderEmpty, renderLoadError, renderSkeleton, showToast, statusTagHtml } from "/src/lib/ui.js";
 
 const ACTIVE_WORKSPACE_KEY = "corkfolk.workspace.active";
@@ -339,13 +339,11 @@ function initAccessibleValidation(root = document) {
 }
 
 async function apiFetch(path, options = {}) {
-  const token = getAccessToken();
   const headers = { ...(options.headers || {}) };
-  if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body && !headers["Content-Type"]) {
     headers["Content-Type"] = "application/json";
   }
-  const res = await fetch(path, {
+  const res = await authedFetch(path, {
     ...options,
     headers,
     body: options.body ? JSON.stringify(options.body) : undefined,

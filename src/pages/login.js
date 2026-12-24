@@ -12,6 +12,7 @@ import {
 } from "/src/lib/auth.js";
 import { esc } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
+import { resolveDestination } from "/src/lib/destination.js";
 
 /**
  * Sanitize ?next= to a relative path starting with a single "/" (never "//" or external origin).
@@ -28,19 +29,6 @@ export function sanitizeNextPath(rawNext, fallback = "/create.html") {
   } catch {
     return fallback;
   }
-}
-
-function resolveDestination(hasExplicitNext, safeNext, meData) {
-  // Super Admins go to the internal dashboard, unless they were heading to a specific
-  // page other than the default board creator.
-  if (meData?.isSuperAdmin && (!hasExplicitNext || safeNext.startsWith("/create.html"))) {
-    return "/superadmin.html";
-  }
-  if (hasExplicitNext) return safeNext;
-  if (meData && Array.isArray(meData.workspaces) && meData.workspaces.length > 0) {
-    return "/workspace.html";
-  }
-  return safeNext;
 }
 
 function initAccessibleValidation(root = document) {

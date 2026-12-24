@@ -2,9 +2,11 @@ import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import {
   isSuperAdminUser,
+  isWriteMethod,
   syncAndLoadAccount,
   verifyBearerToken,
 } from "./_lib/auth";
+import { assertTermsAccepted } from "./_lib/terms";
 import { withServiceContext } from "./_lib/db";
 import {
   ApiError,
@@ -47,6 +49,8 @@ export default async function handler(
 
     return await withServiceContext(async (db) => {
       const actorAccount = await syncAndLoadAccount(db, claims);
+      // Super Admins are not exempt from the terms gate on writes.
+      if (isWriteMethod(req)) assertTermsAccepted(actorAccount);
       if (actorAccount.status === "banned") {
         throw new ApiError(403, "FORBIDDEN", "This account has been banned.");
       }

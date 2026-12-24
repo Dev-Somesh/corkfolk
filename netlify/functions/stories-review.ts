@@ -289,6 +289,26 @@ export default async function handler(
           }
         }
 
+        // "Ask for changes" keeps the story in pending_review, so the status alone can't tell us
+        // whether this is a repeat. If the last thing that happened to this story was already a
+        // changes request, refuse with 409 so nothing is written and no second email goes out.
+        if (body.action === "request_changes") {
+          const lastRes = await db.query<{ action: string }>(
+            `SELECT action FROM public.audit_log
+             WHERE target_id = $1
+             ORDER BY created_at DESC
+             LIMIT 1`,
+            [existing.id]
+          );
+          if (lastRes.rows[0]?.action === "story.request_changes") {
+            throw new ApiError(
+              409,
+              "CONFLICT",
+              "Changes were already requested for this story. It stays in the queue until the contributor edits it."
+            );
+          }
+        }
+
         const setClauses: string[] = [];
         const params: unknown[] = [storyId];
         const pushField = (col: string, val: unknown, cast = "") => {
@@ -409,21 +429,6 @@ export default async function handler(
           }
         }
 
-        // "Ask for changes" keeps the story in pending_review, so the status alone can't tell us
-        // whether this is a repeat. Only email when the last thing that happened to this story
-        // wasn't already a changes request (asking twice in a row must not send twice).
-        let changesAlreadyRequested = false;
-        if (body.action === "request_changes") {
-          const lastRes = await db.query<{ action: string }>(
-            `SELECT action FROM public.audit_log
-             WHERE target_id = $1
-             ORDER BY created_at DESC
-             LIMIT 1`,
-            [story.id]
-          );
-          changesAlreadyRequested = lastRes.rows[0]?.action === "story.request_changes";
-        }
-
         await db.query(
           `INSERT INTO public.audit_log (board_id, actor_id, action, target_id, meta)
            VALUES ($1, $2, $3, $4, $5::jsonb)`,
@@ -442,7 +447,7 @@ export default async function handler(
 
         if (
           (body.action === "approve" && existing.status !== "published") ||
-          (body.action === "request_changes" && !changesAlreadyRequested) ||
+          body.action === "request_changes" ||
           (body.action === "reject" && existing.status !== "rejected")
         ) {
           try {

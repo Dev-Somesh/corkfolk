@@ -12,6 +12,7 @@ import { getTemplates } from "../lib/templates.js";
 import { validateImageFile, uploadStoryImage } from "../lib/upload.js";
 import { getAccessToken } from "../lib/auth.js";
 import { initChrome } from "../lib/chrome.js";
+import { authedFetch } from "../lib/api.js";
 import { renderLoadError, renderSkeleton, showToast } from "../lib/ui.js";
 
 const PIN_COLORS = [
@@ -1169,7 +1170,7 @@ mDelete.addEventListener("click", async () => {
   resetDeleteConfirm();
   if (mode === "live" && isBoardMember && accessToken) {
     try {
-      const res = await fetch(`/api/stories/${encodeURIComponent(id)}`, {
+      const res = await authedFetch(`/api/stories/${encodeURIComponent(id)}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${accessToken}` },
       });
@@ -1276,7 +1277,7 @@ document.getElementById("pmSubmit").addEventListener("click", async () => {
         cardWidth,
         ...(mediaId ? { mediaId } : {}),
       };
-      const res = await fetch(`/api/stories/${encodeURIComponent(editingId)}/review`, {
+      const res = await authedFetch(`/api/stories/${encodeURIComponent(editingId)}/review`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

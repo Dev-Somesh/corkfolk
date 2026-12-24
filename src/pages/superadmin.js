@@ -1,13 +1,13 @@
 import {
   isConfigured,
-  getAccessToken,
   getSession,
   refreshSession,
   signOut,
 } from "/src/lib/auth.js";
 import { esc } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
-import { openDialog, roleTagHtml } from "/src/lib/ui.js";
+import { authedFetch } from "/src/lib/api.js";
+import { openDialog, renderLoadError, roleTagHtml, showToast } from "/src/lib/ui.js";
 
 function setBanner(el, type, html) {
   if (!el) return;
@@ -108,19 +108,18 @@ function clearDialogError(dialogEl, id) {
 }
 
 async function apiJson(url, options = {}) {
-  const token = getAccessToken();
   const headers = {
     Accept: "application/json",
     ...(options.body ? { "Content-Type": "application/json" } : {}),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
-  const res = await fetch(url, { ...options, headers });
+  const res = await authedFetch(url, { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data?.error?.message || `Request failed (${res.status}).`);
     err.status = res.status;
     err.code = data?.error?.code;
+    err.requestId = String(data?.error?.requestId || data?.requestId || res.headers?.get?.("x-request-id") || "");
     throw err;
   }
   return data;
@@ -1359,7 +1358,26 @@ async function init(chromeReady) {
   /* ---------------- Loading ---------------- */
 
   async function loadEarlyAccess() {
-    const data = await apiJson("/api/superadmin/early-access").catch(() => ({ signups: [], counts: { all: 0, waiting: 0, invited: 0, joined: 0, active: 0 } }));
+    let data;
+    try {
+      data = await apiJson("/api/superadmin/early-access");
+    } catch (err) {
+      // Show the real problem, never an empty "All (0)" list that looks like nobody signed up.
+      state.earlyAccess = [];
+      const labels = { all: "All", waiting: "Waiting", invited: "Invited", joined: "Joined", active: "Active" };
+      document.querySelectorAll("[data-ea-filter]").forEach((btn) => {
+        btn.textContent = labels[btn.dataset.eaFilter] || btn.dataset.eaFilter;
+      });
+      renderLoadError(err, {
+        container: document.getElementById("earlyAccessTableWrap"),
+        onRetry: () => loadEarlyAccess(),
+      });
+      showToast({
+        type: "error",
+        message: `Could not load early access sign-ups.${err?.requestId ? ` Error ID: ${err.requestId}` : ""}`,
+      });
+      return;
+    }
     state.earlyAccess = data.signups || [];
     state.earlyAccessCounts = data.counts || { all: state.earlyAccess.length, waiting: 0, invited: 0, joined: 0, active: 0 };
     renderEarlyAccessTable();

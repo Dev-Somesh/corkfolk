@@ -8,6 +8,7 @@ export type ApiErrorCode =
   | "FORBIDDEN"
   | "INVITE_ONLY"
   | "INVITE_INVALID"
+  | "TERMS_REQUIRED"
   | "NOT_STORY_OWNER"
   | "NOT_FOUND"
   | "CONFLICT"
