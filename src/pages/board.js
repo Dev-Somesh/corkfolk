@@ -12,7 +12,7 @@ import { getTemplates } from "../lib/templates.js";
 import { validateImageFile, uploadStoryImage } from "../lib/upload.js";
 import { getAccessToken } from "../lib/auth.js";
 import { initChrome } from "../lib/chrome.js";
-import { renderLoadError, renderSkeleton, showToast } from "../lib/ui.js";
+import { renderEmpty, renderLoadError, renderSkeleton, showToast } from "../lib/ui.js";
 
 const PIN_COLORS = [
   ["#ff8a8a", "#E2553F"],
@@ -330,10 +330,12 @@ function renderCards() {
           ${s.hasVideo ? '<div class="play" aria-hidden="true">▶</div>' : ""}
         </div>
         <div class="body">
-          <span class="badge ${roleTone(role)}">${esc(roleOf(role).label)}</span>
-          <div class="place">${esc(s.place)} · ${esc(s.region)}</div>
-          <p class="quote">“${esc(s.q)}”</p>
-          <div class="by">- ${esc(s.by)}</div>
+          <p class="quote">${esc(s.q)}</p>
+          <div class="place">${esc(s.place)}${s.date ? ` · ${esc(s.date)}` : ""}</div>
+          <div class="card-foot">
+            <span class="by">${esc(String(s.by || "").split(",")[0].trim())}</span>
+            <span class="badge ${roleTone(role)}">${esc(roleOf(role).label)}</span>
+          </div>
         </div>
       </article>
     </div>`;
@@ -1446,11 +1448,23 @@ function updateLiveNavigationAndMeta() {
     }
     const emptySub = document.getElementById("emptyBoardSub");
     const emptyGrid = document.getElementById("emptyStepsGrid");
-    if (!canAdd && !canManage) {
-      if (emptySub) emptySub.textContent = "No stories have been pinned to this board yet.";
-      if (emptyGrid) emptyGrid.hidden = true;
-    } else {
-      if (emptyGrid) emptyGrid.hidden = false;
+    const emptyHead = emptyBoardSteps ? emptyBoardSteps.querySelector(".empty-board-head") : null;
+    const emptyViewer = document.getElementById("emptyBoardViewer");
+    const viewerOnly = !canAdd && !canManage;
+    if (emptyHead) emptyHead.hidden = viewerOnly;
+    if (emptyGrid) emptyGrid.hidden = viewerOnly;
+    if (emptySub && !viewerOnly) emptySub.textContent = "Three small steps get it going. Nothing is public until you choose to share it.";
+    if (emptyViewer) {
+      if (viewerOnly) {
+        renderEmpty({
+          icon: "pin",
+          title: "A clean board, ready for its first pin",
+          body: "No stories have been pinned to this board yet. They will show up here as soon as someone adds one.",
+          container: emptyViewer,
+        });
+      } else {
+        emptyViewer.hidden = true;
+      }
     }
 
     if (board.visibility === "public" && board.allowIndexing === true) {

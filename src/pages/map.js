@@ -2,7 +2,7 @@ import { loadBoardData } from "../lib/board-data.js";
 import { esc, safeImgUrl, safeShape, safeTape, youtubeId } from "../lib/sanitize.js";
 import { getAccessToken } from "../lib/auth.js";
 import { initChrome } from "../lib/chrome.js";
-import { renderLoadError } from "../lib/ui.js";
+import { renderEmpty, renderLoadError } from "../lib/ui.js";
 
 const REGIONS = ["All", "Americas", "Africa", "Asia", "Europe", "Oceania"];
 const CARD_W = 72;
@@ -54,7 +54,21 @@ const btnWholeWorld = document.getElementById("btnWholeWorld");
 const mapEmptyOverlay = document.getElementById("mapEmptyOverlay");
 const mapKicker = document.getElementById("mapKicker");
 const btnAddStoryMap = document.getElementById("btnAddStoryMap");
-const btnEmptyAddStory = document.getElementById("btnEmptyAddStory");
+const mapEmptyCard = document.getElementById("mapEmptyCard");
+let emptyAddHref = "/board.html";
+let emptyAddVisible = true;
+
+function renderMapEmpty() {
+  if (!mapEmptyCard) return;
+  renderEmpty({
+    icon: "pin",
+    title: "The map fills in as stories arrive",
+    body: "When a story has a place and the people in it say it's OK to show, its country lights up green here.",
+    actionLabel: emptyAddVisible ? "Add a story" : "",
+    actionHref: emptyAddVisible ? emptyAddHref : "",
+    container: mapEmptyCard,
+  });
+}
 const panelKicker = document.getElementById("panelKicker");
 const panelCountryName = document.getElementById("panelCountryName");
 const panelCountChip = document.getElementById("panelCountChip");
@@ -481,6 +495,7 @@ function renderCountryPanel() {
   }
 
   if (mapEmptyOverlay) {
+    if (visibleKeys.length === 0) renderMapEmpty();
     mapEmptyOverlay.classList.toggle("show", visibleKeys.length === 0);
   }
 
@@ -516,13 +531,14 @@ function renderCountryPanel() {
       .map(({ s, idx }) => {
         const img = safeImgUrl(s.thumb || s.img) || placeholderMiniImg(s.role);
         const rObj = roleOf(s.role);
-        const metaParts = [s.place || nameOf(selectedCountryKey), s.date || "", (s.by || "").split(",")[0].trim()].filter(Boolean);
+        const metaParts = [s.place || nameOf(selectedCountryKey), s.date || ""].filter(Boolean);
+        const byName = (s.by || "").split(",")[0].trim();
         return `
           <button type="button" class="country-story-row" data-story-idx="${idx}">
             <img class="country-story-thumb" src="${esc(img)}" alt="" loading="lazy" />
             <div class="country-story-info">
               <p class="country-story-quote">${esc(s.q || "")}</p>
-              <div class="country-story-meta">${esc(metaParts.join(" · "))} · <span class="badge ${roleTone(s.role)}">${esc(rObj.label)}</span></div>
+              <div class="country-story-meta"><span class="country-story-sub">${esc(metaParts.join(" · "))}</span>${byName ? `<span class="country-story-by">${esc(byName)}</span>` : ""}<span class="badge ${roleTone(s.role)}">${esc(rObj.label)}</span></div>
             </div>
           </button>`;
       })
@@ -953,10 +969,8 @@ function updateLiveNavigationAndMeta() {
       btnAddStoryMap.href = `/submit.html?b=${encodedSlug}`;
       btnAddStoryMap.hidden = !canAdd;
     }
-    if (btnEmptyAddStory) {
-      btnEmptyAddStory.href = `/submit.html?b=${encodedSlug}`;
-      btnEmptyAddStory.hidden = !canAdd;
-    }
+    emptyAddHref = `/submit.html?b=${encodedSlug}`;
+    emptyAddVisible = canAdd;
     document.getElementById("mapTitleText").textContent = board.title || "Corkfolk Map";
     document.title = (board.title || "Corkfolk") + " Map - Corkfolk";
     if (!isTouchDevice) {
@@ -972,11 +986,10 @@ function updateLiveNavigationAndMeta() {
       btnAddStoryMap.href = "/board.html";
       btnAddStoryMap.hidden = false;
     }
-    if (btnEmptyAddStory) {
-      btnEmptyAddStory.href = "/board.html";
-      btnEmptyAddStory.hidden = false;
-    }
+    emptyAddHref = "/board.html";
+    emptyAddVisible = true;
   }
+  if (mapEmptyOverlay && mapEmptyOverlay.classList.contains("show")) renderMapEmpty();
 
   document.getElementById("legendActive").textContent = board.mapActiveLabel || "Has stories";
   document.getElementById("legendInactive").textContent = board.mapInactiveLabel || "No stories yet";

@@ -973,6 +973,48 @@
   }
   #pinModal .pm-preview.circle-crop { width: 130px; border-radius: 50%; margin-left: auto; margin-right: auto; }
   @media (max-width: 520px) { #pinModal .pm-row2 { grid-template-columns: 1fr; } }
+
+  /* Design pass: Board qhVoe / CtNHm, Story Open F5XRLL / Wscj6, Board Empty b8O6S / Cev9c */
+  .frame-wrap .washi { display: none; }
+  .frame-wrap::before { display: none; }
+  .frame-wrap::after { top: 7px; width: 13px; height: 13px; z-index: 6; background: radial-gradient(circle at 32% 28%, #F08A78, #E2553F); }
+  .frame .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .frame .card-foot .badge { margin: 0; }
+  .empty-board-viewer .cf-empty { padding: 24px; }
+  .empty-step-kicker { font-family: Caveat, cursive; font-size: 20px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .empty-step-card { border-radius: 3px; transform: rotate(-1deg); }
+  .empty-step-card:nth-child(2) { transform: rotate(-1.4deg); background: #FDF4C4; }
+  .empty-step-card:nth-child(3) { transform: rotate(0.6deg); }
+  .empty-step-head { justify-content: flex-start; position: relative; }
+  .empty-step-pin { position: absolute; left: 50%; top: -4px; width: 14px; height: 14px; transform: translateX(-50%); }
+  .empty-step-card h3 { font-size: 21px; }
+  @media (prefers-reduced-motion: reduce) { .empty-step-card { transform: none !important; } }
+  #modal .mcounter { font-family: Caveat, cursive; font-size: 20px; font-weight: 500; }
+  #modal .mq { font-size: 32px; line-height: 1.2; color: var(--deep); }
+  #modal .mmeta-item { display: inline-flex; align-items: center; gap: 6px; }
+  #modal .mmeta-item:has(> [hidden]) { display: none; }
+  #modal .mmeta-item svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  #modal .mmedia-wrap { border-radius: 4px; }
+  #modal .mmedia { max-height: 320px; }
+  #modal .mtext { font-family: var(--font-serif); font-size: 16.5px; line-height: 1.65; }
+  @media (max-width: 820px) {
+    #modal .mpanel-top { padding: 8px 12px; }
+    #modal .mpanel-top .mcounter { flex: 1; order: 2; text-align: center; font-family: var(--font-serif); font-size: 19px; color: var(--deep); }
+    #modal .mpanel-top .mnav-group { order: 1; }
+    #modal .mscroll { display: flex; flex-direction: column; padding: 16px 20px 24px; }
+    #modal .mmedia-wrap { order: -2; flex-shrink: 0; }
+    #modal .mmedia { height: 200px; max-height: none; }
+    #modal .mmeta { order: 0; }
+    #modal .mq { order: -1; font-size: 27px; color: var(--deep); margin-top: 4px; }
+    #modal .mmeta-item, #modal .mrole-tag { background: rgba(11, 74, 94, 0.08); color: var(--deep); padding: 4px 10px; border-radius: 999px; font-weight: 600; font-size: 12.5px; }
+    #modal .mmeta-item svg { display: none; }
+    #modal .mtext { font-family: var(--font-sans); font-size: 15px; }
+  }
+  @media (pointer: coarse), (max-width: 720px) {
+    .view-switch-btn { min-height: 44px; }
+    #modal .msee-map, #modal .mtakedown { display: inline-flex; align-items: center; min-height: 44px; }
+    #modal .msee-map { padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--white); }
+  }
 </style>
 <link rel="stylesheet" href="/src/styles/tokens.css" />
 <link rel="stylesheet" href="/src/styles/app.css" />
@@ -1054,6 +1096,7 @@
           <h2>A clean board, ready for its first pin</h2>
           <p id="emptyBoardSub">Three small steps get it going. Nothing is public until you choose to share it.</p>
         </div>
+        <div class="empty-board-viewer" id="emptyBoardViewer" hidden></div>
         <div class="empty-steps" id="emptyStepsGrid">
           <article class="empty-step-card">
             <div class="empty-step-head">
@@ -1101,9 +1144,9 @@
   <div class="mscroll">
     <h2 class="mq" id="mQ"></h2>
     <div class="mmeta">
-      <span id="mPlace"></span>
-      <span id="mDate" hidden></span>
-      <span id="mBy"></span>
+      <span class="mmeta-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span id="mPlace"></span></span>
+      <span class="mmeta-item"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span id="mDate" hidden></span></span>
+      <span class="mmeta-item"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.6 4-5 7-5s5.8 1.4 7 5"/></svg><span id="mBy"></span></span>
       <span class="mrole-tag" id="mRole"></span>
     </div>
     <div class="mmedia-wrap" id="mMediaWrap">
