@@ -1,3 +1,4 @@
+import { notifySuperAdmins } from "./_lib/superadmin-notify";
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import { requireBoardRole, verifyBearerToken, withRequestAuth } from "./_lib/auth";
@@ -224,6 +225,11 @@ export default withErrorHandling(async function handler(
         reason: body.reason,
       }).catch(() => {});
     }
+
+    await notifySuperAdmins(
+      "takedown_requests",
+      `Someone asked for a story on "${created.boardTitle}" to be taken down. Every request needs a decision within 48 hours.`
+    );
 
     return json({ ok: true, id: created.request.id, status: created.request.status }, 201);
   }

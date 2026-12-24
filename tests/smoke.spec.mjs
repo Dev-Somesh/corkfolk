@@ -765,16 +765,20 @@ async function runSmoke() {
       assert.equal(await page.locator("main#main-content").count(), 1);
       assert.equal(await page.locator("h1").count(), 1);
       await page.waitForSelector("#saWorkspace:not([hidden])");
-      assert.equal(await page.locator("#capacityGauges .cf-meter-card").count(), 3);
+      // Capacity: database and photo storage gauges on the overview, photo traffic in the alerts card.
+      assert.equal(await page.locator("#ovStats .sa-stat .sa-bar").count(), 2);
+      assert.equal(await page.locator("#capacityGauges .sa-gauge").count(), 3);
 
       await page.locator("#alertsFeed button:has-text('Acknowledge')").click();
       assert.equal(acked, true);
 
-      await page.locator("#tabBoards").click();
+      // One sidebar holds every section; the header has no app nav links.
+      assert.equal(await page.locator("#cf-chrome-header .cf-nav-link").count(), 0);
+      await page.locator("#saNav [data-section='boards']").click();
       assert.equal(await page.locator("#panelBoards").isVisible(), true);
-      await page.locator("#tabTakedown").click();
+      await page.locator("#saNav [data-section='takedowns']").click();
       assert.equal(await page.locator("#panelTakedown").isVisible(), true);
-      await page.locator("#tabAudit").click();
+      await page.locator("#saNav [data-section='audit']").click();
       assert.equal(await page.locator("#panelAudit").isVisible(), true);
 
       assert.equal(pageErrors.length, 0, `superadmin.html pageErrors: ${pageErrors.join("; ")}`);

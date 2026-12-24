@@ -424,7 +424,7 @@ function renderUsageAndLimitBanner() {
   if (!ws || !metersEl || !summaryEl || !limitBanner) return;
 
   const metrics = computeUsageMetrics(ws);
-  const planName = planLabel(ws.plan_key);
+  const planName = ws.unlimited ? "Unlimited" : planLabel(ws.plan_key);
   summaryEl.textContent = `${planName} plan usage for ${ws.name}. Existing boards and stories stay readable even if a limit is reached.`;
 
   metersEl.innerHTML = metrics

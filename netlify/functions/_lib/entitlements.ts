@@ -1,3 +1,4 @@
+import { isSuperAdminUser } from "./auth";
 import type { DbClient } from "./db";
 import { ApiError } from "./http";
 import type { WorkspaceStatus } from "./policy";
@@ -106,6 +107,8 @@ export interface WorkspaceUsageSummary {
   features: Record<FeatureMetric, number>;
   anyWarning80: boolean;
   anyAtLimit: boolean;
+  /** True for workspaces owned by a Super Admin (unlimited plan). */
+  unlimited: boolean;
 }
 
 export type AlertRow = PlatformAlertRow;
@@ -170,6 +173,18 @@ async function loadEntitlementLimit(
   );
 }
 
+/** -1 means unlimited in plan_entitlements. */
+export const UNLIMITED_ENTITLEMENT = -1;
+
+/**
+ * Super Admins (SUPERADMIN_USER_IDS) are on the unlimited plan: workspaces they
+ * own have no usage caps and every feature switched on. Platform capacity caps
+ * (database, photo storage) are separate and unaffected.
+ */
+export function isUnlimitedWorkspace(ws: Pick<WorkspaceRow, "owner_user_id">): boolean {
+  return isSuperAdminUser(String(ws.owner_user_id || ""));
+}
+
 async function loadUsageValue(
   db: DbClient,
   workspaceId: string,
@@ -198,7 +213,10 @@ export async function withinLimit(
   options: LimitCheckOptions = {}
 ): Promise<LimitCheckResult> {
   const ws = await loadWorkspace(db, workspaceId, options.lockWorkspace ?? false);
-  const limit = await loadEntitlementLimit(db, ws.plan_key, metric);
+  const unlimited = isUnlimitedWorkspace(ws);
+  const limit = unlimited
+    ? UNLIMITED_ENTITLEMENT
+    : await loadEntitlementLimit(db, ws.plan_key, metric);
   const used = await loadUsageValue(db, workspaceId, metric);
   const safeDelta = Number.isFinite(delta) ? Math.max(0, Math.trunc(delta)) : 1;
   const projected = used + safeDelta;
@@ -224,7 +242,7 @@ export async function withinLimit(
     };
   }
 
-  if (ws.status === "read_only" && safeDelta > 0) {
+  if (ws.status === "read_only" && safeDelta > 0 && !unlimited) {
     return {
       allowed: false,
       workspaceId,
@@ -379,6 +397,7 @@ export async function hasFeature(
   feature: FeatureMetric
 ): Promise<boolean> {
   const ws = await loadWorkspace(db, workspaceId);
+  if (isUnlimitedWorkspace(ws)) return true;
   const limit = await loadEntitlementLimit(db, ws.plan_key, feature);
   return limit !== 0;
 }
@@ -403,9 +422,13 @@ export async function getWorkspaceUsageSummary(
     [workspaceId]
   );
 
+  const unlimited = isUnlimitedWorkspace(ws);
   const entMap = new Map<string, number>();
   for (const row of entRes.rows) {
     entMap.set(row.metric, Number(row.limit_value));
+  }
+  if (unlimited) {
+    for (const m of USAGE_METRICS) entMap.set(m, UNLIMITED_ENTITLEMENT);
   }
 
   const usageMap = new Map<string, number>();
@@ -422,16 +445,16 @@ export async function getWorkspaceUsageSummary(
     const limit = entMap.get(m) ?? FREE_TIER_LIMITS[m];
     const pct = computePct(used, limit);
     const warning80 = limit > 0 && used >= limit * ALERT_THRESHOLD_RATIO;
-    const atLimit = limit >= 0 && used >= limit;
+    const atLimit = limit !== UNLIMITED_ENTITLEMENT && limit >= 0 && used >= limit;
     if (warning80) anyWarning80 = true;
     if (atLimit) anyAtLimit = true;
     metrics[m] = { metric: m, used, limit, pct, warning80, atLimit };
   }
 
   const features: Record<FeatureMetric, number> = {
-    private_boards: entMap.get("private_boards") ?? 0,
-    per_board_grants: entMap.get("per_board_grants") ?? 0,
-    remove_badge: entMap.get("remove_badge") ?? 0,
+    private_boards: unlimited ? 1 : entMap.get("private_boards") ?? 0,
+    per_board_grants: unlimited ? 1 : entMap.get("per_board_grants") ?? 0,
+    remove_badge: unlimited ? 1 : entMap.get("remove_badge") ?? 0,
     audit_log_days: entMap.get("audit_log_days") ?? 7,
   };
 
@@ -444,6 +467,7 @@ export async function getWorkspaceUsageSummary(
     features,
     anyWarning80,
     anyAtLimit,
+    unlimited,
   };
 }
 
