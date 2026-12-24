@@ -13,66 +13,67 @@
   <link rel="stylesheet" href="/src/styles/tokens.css" />
   <link rel="stylesheet" href="/src/styles/forms.css" />
   <link rel="stylesheet" href="/src/styles/app.css" />
+  <link rel="stylesheet" href="/src/styles/auth.css" />
 </head>
-<body class="cf-app">
+<body class="cf-app auth-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header id="cf-chrome-header" class="cf-header"></header>
 
-  <main id="main-content" class="cf-main auth-narrow">
-    <div class="cf-page-head">
-      <div>
-        <span class="cf-eyebrow">Workspace invitation</span>
-        <h1>Join a Corkfolk workspace</h1>
-        <p class="cf-lede">Accept your invitation to collaborate on boards, moderate stories, or contribute to your group.</p>
-      </div>
+  <main id="main-content" class="auth-stage">
+    <div class="auth-card">
+      <span class="auth-pin" aria-hidden="true"></span>
+      <h1 class="visually-hidden">Accept your Corkfolk invite</h1>
+
+      <div id="inviteBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
+
+      <section id="signInPrompt" class="auth-view" hidden aria-labelledby="signInPromptHeading">
+        <span class="auth-step">You've been invited</span>
+        <h2 id="signInPromptHeading" class="auth-title">Sign in to accept your invite</h2>
+        <p class="auth-lede">Use the email address your invite was sent to. We'll email you a 6-digit code, then bring you straight back here to join.</p>
+        <a id="signInLink" class="btn-primary auth-submit" href="/login.html">Sign in to accept</a>
+        <div class="auth-links">
+          <a class="auth-link" href="/index.html">Back to the home page</a>
+        </div>
+      </section>
+
+      <section id="acceptPanel" class="auth-view" hidden aria-labelledby="acceptHeading">
+        <span class="auth-step">You've been invited</span>
+        <h2 id="acceptHeading" class="auth-title">Join the workspace</h2>
+        <p id="acceptAccountLabel" class="auth-lede"></p>
+        <button id="acceptInviteBtn" type="button" class="btn-primary auth-submit">Accept and continue</button>
+        <div class="auth-links">
+          <a class="auth-link" href="/workspace.html">Go to my workspaces</a>
+        </div>
+        <p class="auth-fine">Not expecting this? You can close this page and nothing will change.</p>
+      </section>
+
+      <section id="expiredOrUsedPanel" class="auth-view" hidden aria-labelledby="expiredHeading">
+        <h2 id="expiredHeading" class="auth-title">This invite can't be used</h2>
+        <p id="expiredSummary" class="auth-lede">It may have expired, been cancelled, or already been accepted.</p>
+        <div class="auth-note">Ask the person who invited you to send a new one. If you've already joined, just sign in.</div>
+        <a class="btn-primary auth-submit" href="/workspace.html">Go to my workspaces</a>
+        <div class="auth-links">
+          <a class="auth-link" href="/index.html">Back to the home page</a>
+        </div>
+      </section>
+
+      <section id="differentEmailPanel" class="auth-view" hidden aria-labelledby="differentEmailHeading">
+        <h2 id="differentEmailHeading" class="auth-title">This invite is for a different email</h2>
+        <p id="differentEmailSummary" class="auth-lede"></p>
+        <button id="switchAccountBtn" type="button" class="btn-primary auth-submit">Sign out and use the invited email</button>
+        <div class="auth-links">
+          <a class="auth-link" href="/workspace.html">Go to my workspaces</a>
+        </div>
+      </section>
+
+      <section id="acceptedPanel" class="auth-view" hidden aria-labelledby="acceptedHeading">
+        <span class="auth-step">You're in</span>
+        <h2 id="acceptedHeading" class="auth-title">Welcome to the workspace</h2>
+        <p id="acceptedSummary" class="auth-lede"></p>
+        <a class="btn-primary auth-submit" href="/workspace.html">Open workspace</a>
+      </section>
     </div>
-
-    <div id="inviteBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
-
-    <section id="signInPrompt" class="cf-panel" hidden aria-labelledby="signInPromptHeading">
-      <h2 id="signInPromptHeading">Sign in to accept your invite</h2>
-      <p class="cf-lede">Sign in with the email address your invite was sent to, and we will connect you to the workspace right away.</p>
-      <div class="cf-actions-row">
-        <a id="signInLink" class="btn-primary" href="/login.html">Sign in to accept</a>
-        <a class="btn-ghost" href="/index.html">Back home</a>
-      </div>
-    </section>
-
-    <section id="acceptPanel" class="cf-panel" hidden aria-labelledby="acceptHeading">
-      <h2 id="acceptHeading">Ready to join</h2>
-      <p id="acceptAccountLabel" class="cf-lede"></p>
-      <div class="cf-actions-row">
-        <button id="acceptInviteBtn" type="button" class="btn-primary">Accept invitation</button>
-        <a class="btn-ghost" href="/workspace.html">Go to workspaces</a>
-      </div>
-    </section>
-
-    <section id="expiredOrUsedPanel" class="cf-panel" hidden aria-labelledby="expiredHeading">
-      <h2 id="expiredHeading">This invite is no longer active</h2>
-      <p id="expiredSummary" class="cf-lede">This invitation may have expired or already been used. Ask your workspace owner or admin to send a fresh invite.</p>
-      <div class="cf-actions-row">
-        <a class="btn-primary" href="/workspace.html">Go to workspaces</a>
-        <a class="btn-ghost" href="/index.html">Back home</a>
-      </div>
-    </section>
-
-    <section id="differentEmailPanel" class="cf-panel" hidden aria-labelledby="differentEmailHeading">
-      <h2 id="differentEmailHeading">Signed in with a different email</h2>
-      <p id="differentEmailSummary" class="cf-lede"></p>
-      <div class="cf-actions-row">
-        <button id="switchAccountBtn" type="button" class="btn-primary">Sign out and use another email</button>
-        <a class="btn-ghost" href="/workspace.html">Go to workspaces</a>
-      </div>
-    </section>
-
-    <section id="acceptedPanel" class="cf-panel" hidden aria-labelledby="acceptedHeading">
-      <h2 id="acceptedHeading">Welcome to the workspace</h2>
-      <p id="acceptedSummary" class="cf-lede"></p>
-      <div class="cf-actions-row">
-        <a class="btn-primary" href="/workspace.html">Open workspace</a>
-      </div>
-    </section>
   </main>
 
   <footer id="cf-chrome-footer" class="cf-public-footer"></footer>

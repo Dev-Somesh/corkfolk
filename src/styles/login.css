@@ -27,27 +27,35 @@
 
 .cf-otp-digit {
   width: 100%;
-  min-height: 52px;
+  min-height: 56px;
   padding: 8px 4px;
   text-align: center;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 1.375rem;
-  font-weight: 600;
-  color: var(--ink);
-  background: var(--white);
-  border: 1.5px solid var(--line);
+  font-family: var(--font-serif);
+  font-size: 1.6rem;
+  font-weight: 500;
+  color: var(--deep);
+  background: var(--paper);
+  border: 1.5px solid var(--line-strong);
   border-radius: 10px;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .cf-otp-digit:focus {
   outline: none;
-  border-color: var(--ocean);
+  border-color: var(--teal);
   box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.15);
 }
 
 .cf-otp-digit[aria-invalid="true"] {
-  border-color: var(--error);
+  border-color: var(--pin);
+  background: #FDEEEB;
+}
+
+#loginCodeError {
+  color: #C2412D;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 12px;
 }
 
 .cf-otp-digit[aria-invalid="true"]:focus {
@@ -55,16 +63,13 @@
 }
 
 .cf-resend-row {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 12px;
 }
 
 .cf-cooldown-text {
-  font-size: 13px;
-  color: var(--muted);
+  font-size: 14px;
+  color: var(--ocean);
 }
 
 .cf-code-target {
@@ -94,4 +99,17 @@
   .cf-otp-digit {
     transition: none;
   }
+}
+
+/* The six boxes show their own states; skip the shared green "valid" border. */
+.cf-otp-digit:user-valid {
+  border-color: var(--line-strong) !important;
+}
+
+.cf-otp-digit:focus:user-valid {
+  border-color: var(--teal) !important;
+}
+
+.cf-otp-digit[aria-invalid="true"]:user-valid {
+  border-color: var(--pin) !important;
 }

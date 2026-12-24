@@ -65,7 +65,7 @@ async function init() {
   }
 
   const signedInEmail = session.user?.email || "your account";
-  acceptAccountLabel.textContent = `Signed in as ${signedInEmail}. Click below to accept your workspace invitation.`;
+  acceptAccountLabel.textContent = `Signed in as ${signedInEmail}. Accept below to join the workspace.`;
   acceptPanel.hidden = false;
 
   switchAccountBtn?.addEventListener("click", async () => {
@@ -122,7 +122,7 @@ async function init() {
         `<div><strong>Could not accept invite:</strong> ${esc(err?.message || "Unknown error.")}</div>`
       );
       acceptInviteBtn.disabled = false;
-      acceptInviteBtn.textContent = "Accept invitation";
+      acceptInviteBtn.textContent = "Accept and continue";
     }
   });
 }

@@ -13,187 +13,129 @@
   <link rel="stylesheet" href="/src/styles/tokens.css" />
   <link rel="stylesheet" href="/src/styles/forms.css" />
   <link rel="stylesheet" href="/src/styles/app.css" />
+  <link rel="stylesheet" href="/src/styles/auth.css" />
   <link rel="stylesheet" href="/src/styles/login.css" />
 </head>
-<body class="cf-app">
+<body class="cf-app auth-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header id="cf-chrome-header" class="cf-header"></header>
 
-  <main id="main-content" class="cf-main auth-narrow">
-    <div class="cf-page-head">
-      <div>
-        <span class="cf-eyebrow">Board hosts &amp; editors</span>
-        <h1>Sign in to Corkfolk</h1>
-        <p class="cf-lede">Create a living cork board, invite contributors, and review stories before they go live.</p>
+  <main id="main-content" class="auth-stage">
+    <div class="auth-card">
+      <span class="auth-pin" aria-hidden="true"></span>
+
+      <div id="configNotice" class="auth-note" hidden role="status">
+        <strong>Accounts open soon.</strong> Sign-in isn't open yet. <a href="/index.html#early">Ask for early access</a> on the home page, or have a look at the <a href="/board.html">demo board</a> and <a href="/map.html">demo map</a>.
       </div>
-    </div>
 
-    <div id="configNotice" class="alert-banner info" hidden role="status">
-      <div>
-        <strong>Accounts open soon:</strong> Hosted sign-in is not open yet. <a href="/index.html#early">Request early access</a> on the home page, or explore the <a href="/board.html">demo board</a> and <a href="/map.html">demo map</a>.
-      </div>
-    </div>
+      <div id="statusBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
 
-    <div id="statusBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
-
-    <section id="signedInPanel" class="cf-panel" hidden aria-labelledby="signed-in-heading">
-      <h2 id="signed-in-heading">You are signed in</h2>
-      <p id="signedInUser" class="cf-lede"></p>
-      <div class="cf-actions-row">
-        <a id="continueLink" class="btn-primary" href="/create.html">Continue</a>
-        <button id="signOutBtn" type="button" class="btn-ghost">Sign out</button>
-      </div>
-    </section>
-
-    <section id="termsPanel" class="cf-panel" hidden aria-labelledby="terms-heading">
-      <h2 id="terms-heading">Accept our Terms to continue</h2>
-      <p class="cf-terms-links">
-        Before you create or join a board, please review and accept our
-        <a href="/terms.html" target="_blank" rel="noopener">Terms of Use</a> and
-        <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.
-      </p>
-      <form id="termsForm" novalidate aria-labelledby="terms-heading">
-        <div class="field">
-          <label class="checkbox-row" for="acceptTermsCheckbox">
-            <input
-              type="checkbox"
-              id="acceptTermsCheckbox"
-              name="acceptTerms"
-              required
-              data-error="acceptTermsError"
-            />
-            <span>I accept the Terms of Use and Privacy Policy.</span>
-          </label>
-          <span id="acceptTermsError" class="error-msg">Please accept the Terms of Use and Privacy Policy to continue.</span>
+      <section id="signedInPanel" class="auth-view" hidden aria-labelledby="signed-in-heading">
+        <span class="auth-step">Welcome back</span>
+        <h2 id="signed-in-heading" class="auth-title">You're signed in</h2>
+        <p id="signedInUser" class="auth-lede"></p>
+        <a id="continueLink" class="btn-primary auth-submit" href="/create.html">Continue</a>
+        <div class="auth-links">
+          <button id="signOutBtn" type="button" class="auth-link">Sign out</button>
         </div>
-        <div class="cf-actions-row">
-          <button id="acceptTermsBtn" type="submit" class="btn-primary">Accept and continue</button>
-          <button id="termsSignOutBtn" type="button" class="btn-ghost">Sign out</button>
+      </section>
+
+      <section id="redirectPanel" class="auth-view" hidden aria-labelledby="redirect-heading" aria-live="polite">
+        <span class="auth-step">All set</span>
+        <h2 id="redirect-heading" class="auth-title">You're signed in</h2>
+        <p class="auth-lede"><span class="auth-spinner" aria-hidden="true"></span>Taking you to your boards now.</p>
+        <p class="auth-fine">Not moving? <a id="redirectLink" href="/create.html">Continue here</a>.</p>
+      </section>
+
+      <section id="inviteOnlyPanel" class="auth-view" hidden aria-labelledby="invite-only-heading">
+        <h2 id="invite-only-heading" class="auth-title">Corkfolk is invite only for now</h2>
+        <p class="auth-lede">We couldn't find an invite for <strong id="inviteOnlyEmail">this email</strong>. We're letting people in a few at a time while we get things right.</p>
+        <div class="auth-note">If someone invited you, check you used the same email their invite went to.</div>
+        <a id="earlyAccessLink" class="btn-primary auth-submit" href="/index.html#early">Ask for early access</a>
+        <div class="auth-links">
+          <button id="inviteOnlyBackBtn" type="button" class="auth-link">Use a different email</button>
         </div>
-      </form>
-    </section>
+      </section>
 
-    <section id="loginPanel" class="cf-panel" aria-labelledby="login-card-heading">
-      <h2 id="login-card-heading">Sign in with an email code</h2>
-
-      <form id="magicLinkForm" novalidate aria-labelledby="login-card-heading">
-        <div class="field">
-          <label for="loginEmail">Work or personal email</label>
-          <span id="loginEmailHint" class="hint">We will email you a 6-digit code. No password needed.</span>
-          <input
-            type="email"
-            id="loginEmail"
-            name="email"
-            autocomplete="email"
-            required
-            aria-describedby="loginEmailHint"
-            data-error="loginEmailError"
-            placeholder="you@example.com"
-          />
-          <span id="loginEmailError" class="error-msg">Please enter a valid email address.</span>
+      <section id="lockoutPanel" class="auth-view" hidden aria-labelledby="lockout-heading">
+        <h2 id="lockout-heading" class="auth-title">Let's take a short break</h2>
+        <p class="auth-lede">There were too many tries for <strong id="lockoutEmail">this email</strong>, so we've paused sign-in for a little while to keep the account safe.</p>
+        <div id="lockoutNote" class="auth-note warn" aria-live="polite">Please wait a few minutes, then ask for a fresh code. Any codes already sent may no longer work.</div>
+        <a class="btn-ghost auth-submit" href="/index.html">Back to the home page</a>
+        <div class="auth-links">
+          <button id="lockoutBackBtn" type="button" class="auth-link">Use a different email</button>
         </div>
+      </section>
 
-        <div class="cf-actions-row">
-          <button id="magicSubmitBtn" type="submit" class="btn-primary">Email me a code</button>
-        </div>
-      </form>
-
-      <form id="codeForm" novalidate hidden aria-labelledby="login-card-heading">
-        <p id="codeSentTo" class="cf-code-target"></p>
-        <fieldset class="cf-otp-fieldset">
-          <legend>6-digit code</legend>
-          <span id="loginCodeHint" class="hint">Check your inbox. The code works for a few minutes.</span>
-          <div class="cf-otp-grid" id="otpGrid">
-            <input
-              type="text"
-              class="cf-otp-digit"
-              id="otpDigit0"
-              name="otp0"
-              inputmode="numeric"
-              autocomplete="one-time-code"
-              maxlength="6"
-              aria-label="Digit 1 of 6"
-              aria-describedby="loginCodeHint"
-            />
-            <input
-              type="text"
-              class="cf-otp-digit"
-              id="otpDigit1"
-              name="otp1"
-              inputmode="numeric"
-              autocomplete="off"
-              maxlength="1"
-              aria-label="Digit 2 of 6"
-              aria-describedby="loginCodeHint"
-            />
-            <input
-              type="text"
-              class="cf-otp-digit"
-              id="otpDigit2"
-              name="otp2"
-              inputmode="numeric"
-              autocomplete="off"
-              maxlength="1"
-              aria-label="Digit 3 of 6"
-              aria-describedby="loginCodeHint"
-            />
-            <input
-              type="text"
-              class="cf-otp-digit"
-              id="otpDigit3"
-              name="otp3"
-              inputmode="numeric"
-              autocomplete="off"
-              maxlength="1"
-              aria-label="Digit 4 of 6"
-              aria-describedby="loginCodeHint"
-            />
-            <input
-              type="text"
-              class="cf-otp-digit"
-              id="otpDigit4"
-              name="otp4"
-              inputmode="numeric"
-              autocomplete="off"
-              maxlength="1"
-              aria-label="Digit 5 of 6"
-              aria-describedby="loginCodeHint"
-            />
-            <input
-              type="text"
-              class="cf-otp-digit"
-              id="otpDigit5"
-              name="otp5"
-              inputmode="numeric"
-              autocomplete="off"
-              maxlength="1"
-              aria-label="Digit 6 of 6"
-              aria-describedby="loginCodeHint"
-            />
+      <section id="termsPanel" class="auth-view" hidden aria-labelledby="terms-heading">
+        <span class="auth-step">Welcome to Corkfolk</span>
+        <h2 id="terms-heading" class="auth-title">One last thing before you start</h2>
+        <p class="auth-lede">Please read and agree to how Corkfolk works. The short version: you only post stories about people who said yes, and anyone can ask for a story to come down.</p>
+        <form id="termsForm" novalidate aria-labelledby="terms-heading">
+          <div class="field">
+            <label class="checkbox-row auth-check" for="acceptTermsCheckbox">
+              <input type="checkbox" id="acceptTermsCheckbox" name="acceptTerms" required data-error="acceptTermsError" />
+              <span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Use</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+            </label>
+            <span id="acceptTermsError" class="error-msg">Please agree to the Terms of Use and Privacy Policy to continue.</span>
           </div>
-          <span id="loginCodeError" class="error-msg" role="alert">Please enter the 6-digit code from the email.</span>
-        </fieldset>
+          <button id="acceptTermsBtn" type="submit" class="btn-primary auth-submit">Agree and continue</button>
+          <div class="auth-links">
+            <a class="auth-link" href="/terms.html" target="_blank" rel="noopener">Read the Terms</a>
+            <button id="termsSignOutBtn" type="button" class="auth-link">Sign out</button>
+          </div>
+        </form>
+      </section>
 
-        <div class="cf-actions-row">
-          <button id="codeSubmitBtn" type="submit" class="btn-primary">Sign in</button>
-          <button id="codeBackBtn" type="button" class="btn-ghost">Use a different email</button>
+      <section id="loginPanel" class="auth-view" aria-labelledby="login-card-heading">
+        <form id="magicLinkForm" novalidate aria-labelledby="login-card-heading">
+          <span class="auth-step">Step 1 of 2</span>
+          <h1 id="login-card-heading" class="auth-title">Sign in to Corkfolk</h1>
+          <p class="auth-lede">We'll email you a 6-digit code. No password to remember.</p>
+          <div class="field">
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" name="email" autocomplete="email" required data-error="loginEmailError" placeholder="you@example.com" />
+            <span id="loginEmailError" class="error-msg">Please enter a valid email address.</span>
+          </div>
+          <button id="magicSubmitBtn" type="submit" class="btn-primary auth-submit">Email me a code</button>
+        </form>
+
+        <form id="codeForm" novalidate hidden aria-labelledby="code-heading">
+          <span class="auth-step">Step 2 of 2</span>
+          <h2 id="code-heading" class="auth-title">Check your email</h2>
+          <p id="codeSentTo" class="auth-lede"></p>
+          <div id="codeNotice" class="auth-note warn" hidden aria-live="polite"></div>
+          <fieldset class="cf-otp-fieldset">
+            <legend class="visually-hidden">6-digit code</legend>
+            <span id="loginCodeHint" class="visually-hidden">Enter the 6-digit code from your email.</span>
+            <div class="cf-otp-grid" id="otpGrid">
+            <input type="text" class="cf-otp-digit" id="otpDigit0" name="otp0" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Digit 1 of 6" aria-describedby="loginCodeHint" />
+            <input type="text" class="cf-otp-digit" id="otpDigit1" name="otp1" inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 2 of 6" aria-describedby="loginCodeHint" />
+            <input type="text" class="cf-otp-digit" id="otpDigit2" name="otp2" inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 3 of 6" aria-describedby="loginCodeHint" />
+            <input type="text" class="cf-otp-digit" id="otpDigit3" name="otp3" inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 4 of 6" aria-describedby="loginCodeHint" />
+            <input type="text" class="cf-otp-digit" id="otpDigit4" name="otp4" inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 5 of 6" aria-describedby="loginCodeHint" />
+            <input type="text" class="cf-otp-digit" id="otpDigit5" name="otp5" inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 6 of 6" aria-describedby="loginCodeHint" />
+            </div>
+            <span id="loginCodeError" class="error-msg" role="alert">Please enter the 6-digit code from the email.</span>
+          </fieldset>
+          <button id="codeSubmitBtn" type="submit" class="btn-primary auth-submit">Sign in</button>
+          <div class="auth-links">
+            <button id="codeBackBtn" type="button" class="auth-link">Use a different email</button>
+            <span class="cf-resend-row">
+              <button id="resendCodeBtn" type="button" class="auth-link">Resend code</button>
+              <span id="resendCooldown" class="cf-cooldown-text" aria-live="polite"></span>
+            </span>
+          </div>
+          <p class="auth-fine">Can't find it? Check your spam folder, or look for an email from Corkfolk.</p>
+        </form>
+
+        <div id="googleSignIn" hidden>
+          <div class="cf-divider">or</div>
+          <a id="googleOAuthBtn" class="btn-ghost btn-google auth-google" href="#"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span>Continue with Google</span></a>
         </div>
-
-        <div class="cf-resend-row">
-          <button id="resendCodeBtn" type="button" class="btn-ghost">Resend code</button>
-          <span id="resendCooldown" class="cf-cooldown-text" aria-live="polite"></span>
-        </div>
-      </form>
-
-      <div id="googleSignIn" hidden>
-        <div class="cf-divider">or continue with</div>
-
-        <div class="cf-actions-row">
-          <a id="googleOAuthBtn" class="btn-ghost btn-google" href="#"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span>Continue with Google</span></a>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
 
   <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
