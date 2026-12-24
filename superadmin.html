@@ -13,308 +13,371 @@
   <link rel="stylesheet" href="/src/styles/tokens.css" />
   <link rel="stylesheet" href="/src/styles/forms.css" />
   <link rel="stylesheet" href="/src/styles/app.css" />
-  <style>
-    .sa-shell {
-      display: grid;
-      grid-template-columns: 230px minmax(0, 1fr);
-      gap: 20px;
-      align-items: start;
-    }
-    .sa-sidebar {
-      position: sticky;
-      top: 16px;
-      background: var(--paper-warm, #fff);
-      border: 1px solid var(--line);
-      border-radius: var(--r-md, 10px);
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .sa-nav-btn {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      width: 100%;
-      min-height: 44px;
-      padding: 10px 12px;
-      border: 0;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--ink);
-      font: inherit;
-      font-weight: 500;
-      text-align: left;
-      cursor: pointer;
-    }
-    .sa-nav-btn:hover {
-      background: var(--cork-soft, rgba(234, 225, 209, 0.45));
-    }
-    .sa-nav-btn[aria-selected="true"] {
-      background: var(--deep);
-      color: #fff;
-    }
-    .sa-nav-btn[aria-selected="true"] .cf-tab-badge {
-      background: #fff;
-      color: var(--deep);
-    }
-    .sa-content {
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-    .sa-detail-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin: 12px 0 16px;
-    }
-    .sa-detail-item {
-      background: var(--paper);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 12px;
-    }
-    .sa-detail-label {
-      display: block;
-      font-size: 0.8rem;
-      color: var(--ink-soft, var(--ink-2));
-      margin-bottom: 4px;
-    }
-    @media (max-width: 860px) {
-      .sa-shell {
-        grid-template-columns: 1fr;
-      }
-      .sa-sidebar {
-        position: static;
-        flex-direction: row;
-        overflow-x: auto;
-        padding: 8px;
-        gap: 6px;
-      }
-      .sa-nav-btn {
-        width: auto;
-        flex: 0 0 auto;
-        white-space: nowrap;
-      }
-      .sa-detail-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="/src/styles/superadmin.css" />
 </head>
-<body class="cf-app">
+<body class="cf-app sa-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header id="cf-chrome-header" class="cf-header"></header>
 
-  <main id="main-content" class="cf-main">
-    <div class="cf-page-head">
-      <div>
-        <span class="cf-eyebrow">Platform administration</span>
-        <h1>Corkfolk Super Admin</h1>
-        <p class="cf-lede">Monitor platform capacity, takedowns, people, workspaces, early access sign-ups, and the append-only audit log.</p>
-      </div>
-      <div class="cf-head-actions">
-        <button id="refreshAllBtn" type="button" class="btn-ghost" hidden>Refresh data</button>
-      </div>
-    </div>
-
-    <div id="authPrompt" class="alert-banner info" hidden role="region" aria-label="Sign in required">
-      <div>
-        <strong>Sign in required:</strong> Sign in with a platform Super Admin account to access this page.
-        <div class="cf-actions-row">
-          <a class="btn-primary" href="/login.html?next=/superadmin.html">Sign in</a>
-          <a class="btn-ghost" href="/index.html">Back home</a>
+  <main id="main-content" class="sa-root">
+    <h1 class="sa-visually-hidden">Corkfolk Super Admin</h1>
+    <div class="sa-gate">
+      <div id="authPrompt" class="alert-banner info" hidden role="region" aria-label="Sign in required">
+        <div>
+          <strong>Sign in required:</strong> Sign in with a platform Super Admin account to see this page.
+          <div class="cf-actions-row">
+            <a class="btn-primary" href="/login.html?next=/superadmin.html">Sign in</a>
+            <a class="btn-ghost" href="/index.html">Back home</a>
+          </div>
         </div>
       </div>
+
+      <section id="forbiddenPanel" class="cf-panel" hidden aria-labelledby="forbiddenHeading">
+        <span class="cf-eyebrow">403 Forbidden</span>
+        <h2 id="forbiddenHeading">You do not have Super Admin access</h2>
+        <p class="cf-lede">This page is only for Corkfolk platform administrators. Your signed-in account is not on the Super Admin list.</p>
+        <div class="cf-actions-row">
+          <a class="btn-primary" href="/workspace.html">Go to workspace</a>
+          <a class="btn-ghost" href="/board.html">Explore demo board</a>
+        </div>
+      </section>
     </div>
 
-    <section id="forbiddenPanel" class="cf-panel" hidden aria-labelledby="forbiddenHeading">
-      <span class="cf-eyebrow">403 Forbidden</span>
-      <h2 id="forbiddenHeading">You do not have Super Admin access</h2>
-      <p class="cf-lede">This page is only for Corkfolk platform administrators. Your signed-in account is not on the Super Admin list.</p>
-      <div class="cf-actions-row">
-        <a class="btn-primary" href="/workspace.html">Go to workspace</a>
-        <a class="btn-ghost" href="/board.html">Explore demo board</a>
-      </div>
-    </section>
+    <div id="saWorkspace" class="sa-layout" hidden>
+      <div id="saScrim" class="sa-scrim" hidden></div>
+      <aside id="saSidebar" class="sa-sidebar" aria-label="Super Admin sections">
+        <div class="sa-side-top">
+          <span class="sa-side-title">Super Admin</span>
+          <button type="button" id="saSidebarClose" class="sa-icon-btn" aria-label="Close menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>
+          </button>
+        </div>
+        <span class="sa-side-cap">Platform</span>
+        <nav id="saNav" class="sa-nav" aria-label="Platform"></nav>
+        <span class="sa-side-cap">Settings</span>
+        <nav id="saNavSettings" class="sa-nav" aria-label="Settings"></nav>
+        <div id="saSideAccount" class="sa-side-account"></div>
+      </aside>
 
-    <div id="saBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
+      <div class="sa-main">
+        <nav id="saTabs" class="sa-tabs" aria-label="Super Admin sections"></nav>
+        <div id="saBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
 
-    <div id="saWorkspace" class="sa-shell" hidden>
-      <nav class="sa-sidebar" role="tablist" aria-label="Super Admin sections">
-        <button type="button" class="sa-nav-btn" role="tab" id="tabOverview" aria-selected="true" aria-controls="panelOverview">Overview</button>
-        <button type="button" class="sa-nav-btn" role="tab" id="tabTakedown" aria-selected="false" aria-controls="panelTakedown">
-          <span>Takedowns</span>
-          <span id="saTakedownCount" class="cf-tab-badge" hidden>0</span>
-        </button>
-        <button type="button" class="sa-nav-btn" role="tab" id="tabUsers" aria-selected="false" aria-controls="panelUsers">People</button>
-        <button type="button" class="sa-nav-btn" role="tab" id="tabBoards" aria-selected="false" aria-controls="panelBoards">Workspaces</button>
-        <button type="button" class="sa-nav-btn" role="tab" id="tabEarlyAccess" aria-selected="false" aria-controls="panelEarlyAccess">Early access</button>
-        <button type="button" class="sa-nav-btn" role="tab" id="tabAudit" aria-selected="false" aria-controls="panelAudit">Audit log</button>
-      </nav>
-
-      <div class="sa-content">
-        <section id="panelOverview" role="tabpanel" aria-labelledby="tabOverview">
-          <div id="saTakedownAlert" class="alert-banner warning" hidden role="region" aria-label="Takedowns waiting" style="margin-bottom: 16px;">
+        <!-- Overview -->
+        <section id="panelOverview" class="sa-panel" data-panel="overview" aria-labelledby="ovTitle">
+          <div class="sa-head">
             <div>
-              <strong>Takedowns waiting:</strong>
-              <span id="saTakedownAlertText"></span>
+              <span class="sa-eyebrow">Super Admin</span>
+              <h2 class="sa-title" id="ovTitle">Platform overview</h2>
+              <p class="sa-sub">Live from the database. <span data-refreshed>Loading…</span></p>
             </div>
-            <button id="saJumpTakedownsBtn" type="button" class="btn-primary">Review takedowns</button>
+            <div class="sa-head-actions">
+              <button id="refreshAllBtn" type="button" class="sa-btn sa-btn-primary">Refresh</button>
+            </div>
           </div>
 
-          <section class="cf-panel" aria-labelledby="capacityHeading" style="margin-bottom: 16px;">
-            <h2 id="capacityHeading">Usage &amp; capacity</h2>
-            <div id="saTotalsRow" class="cf-actions-row" style="margin-top: 0; margin-bottom: 14px;"></div>
-            <div id="capacityGauges" class="cf-grid-3"></div>
+          <a id="saTakedownAlert" class="sa-callout sa-callout-danger" href="#takedowns" hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12" y2="17" /></svg>
+            <span><strong id="saTakedownAlertTitle"></strong><span id="saTakedownAlertText"></span></span>
+          </a>
+
+          <div id="ovStats" class="sa-stats"></div>
+
+          <section class="sa-card" aria-labelledby="ovWsHeading">
+            <div class="sa-card-head">
+              <h2 id="ovWsHeading">Workspaces</h2>
+              <a class="sa-link sa-mobile-only" href="#workspaces">See all</a>
+              <label class="sa-search">
+                <span class="sa-visually-hidden">Find a workspace</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.6" y2="16.6" /></svg>
+                <input type="search" id="overviewBoardsSearch" placeholder="Search name or owner email" />
+              </label>
+            </div>
+            <div id="overviewWorkspacesWrap"></div>
           </section>
 
-          <section class="cf-panel" aria-labelledby="alertsHeading" style="margin-bottom: 16px;">
-            <h2 id="alertsHeading">Threshold alerts</h2>
-            <div id="alertsFeed"></div>
+          <section class="sa-card" aria-labelledby="ovActivityHeading">
+            <div class="sa-card-head">
+              <h2 id="ovActivityHeading">Recent activity</h2>
+              <a class="sa-link" href="#audit">Full audit log</a>
+            </div>
+            <div id="ovActivityWrap"></div>
           </section>
 
-          <section class="cf-panel" aria-labelledby="overviewWorkspacesHeading">
-            <h2 id="overviewWorkspacesHeading">Workspaces &amp; boards</h2>
-            <search>
-              <form id="overviewBoardsSearchForm" class="cf-toolbar" style="margin-bottom: 12px;">
-                <div class="field">
-                  <label for="overviewBoardsSearch">Search workspaces</label>
-                  <input type="search" id="overviewBoardsSearch" placeholder="Search by title, slug, or owner..." />
-                </div>
-                <button type="submit" class="btn-primary">Search</button>
-              </form>
-            </search>
-            <div id="overviewBoardsWrap"></div>
+          <section class="sa-card" aria-labelledby="alertsHeading">
+            <div class="sa-card-head">
+              <h2 id="alertsHeading">Capacity and alerts</h2>
+            </div>
+            <div class="sa-card-body">
+              <div id="capacityGauges" class="sa-gauges"></div>
+              <div id="alertsFeed"></div>
+            </div>
           </section>
         </section>
 
-        <section id="panelTakedown" class="cf-panel" role="tabpanel" aria-labelledby="tabTakedown" hidden>
-          <h2>Takedowns queue</h2>
-          <p class="hint" style="margin-bottom: 14px;">Open takedown requests and owner-kept decisions awaiting Super Admin review. We aim to decide within 48 hours.</p>
-          <div id="takedownsQueueWrap" class="cf-story-list" style="margin-bottom: 24px;"></div>
-
-          <hr style="border: 0; border-top: 1px solid var(--line); margin: 24px 0;" />
-
-          <h3>Emergency story takedown</h3>
-          <p class="hint" style="margin-bottom: 14px;">Immediately hard-deletes a story and its consent record, purges S3 media objects, decrements board counters, and logs the reason to the immutable platform audit log.</p>
-          <form id="takedownForm" novalidate>
-            <div class="cf-grid-2">
-              <div class="field">
-                <label for="takedownStoryId">Story UUID</label>
-                <input type="text" id="takedownStoryId" required placeholder="00000000-0000-0000-0000-000000000000" />
-              </div>
-              <div class="field">
-                <label for="takedownReason">Takedown reason (logged in audit trail)</label>
-                <input type="text" id="takedownReason" required minlength="4" maxlength="300" placeholder="e.g. DMCA or privacy takedown request" />
-              </div>
+        <!-- Workspaces -->
+        <section id="panelWorkspaces" class="sa-panel" data-panel="workspaces" aria-labelledby="wsTitle" hidden>
+          <div class="sa-head">
+            <div>
+              <span class="sa-eyebrow">Super Admin</span>
+              <h2 class="sa-title" id="wsTitle">Workspaces</h2>
+              <p class="sa-sub">Every workspace on the platform, with its owner, plan and usage.</p>
             </div>
-            <div class="cf-actions-row">
-              <button type="submit" class="btn-danger">Execute emergency takedown</button>
-            </div>
-          </form>
+          </div>
+          <div class="sa-toolbar">
+            <label class="sa-select-wrap"><span class="sa-visually-hidden">Status</span>
+              <select id="wsStatusFilter" class="sa-select">
+                <option value="">Any status</option>
+                <option value="active">Active</option>
+                <option value="suspended">Suspended</option>
+              </select>
+            </label>
+            <label class="sa-search sa-toolbar-search">
+              <span class="sa-visually-hidden">Search workspaces</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.6" y2="16.6" /></svg>
+              <input type="search" id="wsSearch" placeholder="Search name or owner email" />
+            </label>
+          </div>
+          <section class="sa-card" aria-labelledby="wsCountHeading">
+            <div class="sa-card-head"><h2 id="wsCountHeading">Workspaces</h2></div>
+            <div id="workspacesWrap"></div>
+          </section>
         </section>
 
-        <section id="panelUsers" class="cf-panel" role="tabpanel" aria-labelledby="tabUsers" hidden>
-          <h2>People</h2>
+        <!-- Workspace detail -->
+        <section id="panelWorkspaceDetail" class="sa-panel" data-panel="workspace" aria-labelledby="wdTitle" hidden>
+          <div id="workspaceDetailPanel"></div>
+        </section>
+
+        <!-- People -->
+        <section id="panelUsers" class="sa-panel" data-panel="people" aria-labelledby="peopleTitle" hidden>
+          <div class="sa-head">
+            <div>
+              <span class="sa-eyebrow">Super Admin</span>
+              <h2 class="sa-title" id="peopleTitle">People</h2>
+              <p class="sa-sub">Everyone with an account, across all workspaces.</p>
+            </div>
+          </div>
           <search>
-            <form id="usersFilterForm" class="cf-toolbar">
-              <div class="field">
-                <label for="usersSearch">Search email, name, or workspace</label>
-                <input type="search" id="usersSearch" placeholder="Search people..." />
-              </div>
-              <div class="field">
-                <label for="usersStatusFilter">Status</label>
-                <select id="usersStatusFilter">
-                  <option value="">All statuses</option>
+            <form id="usersFilterForm" class="sa-toolbar">
+              <label class="sa-select-wrap"><span class="sa-visually-hidden">Status</span>
+                <select id="usersStatusFilter" class="sa-select">
+                  <option value="">Any status</option>
                   <option value="active">Active</option>
                   <option value="suspended">Suspended</option>
                   <option value="banned">Banned</option>
                 </select>
-              </div>
-              <div class="field">
-                <label for="usersPlanFilter">Plan tier</label>
-                <select id="usersPlanFilter">
-                  <option value="">All plans</option>
+              </label>
+              <label class="sa-select-wrap"><span class="sa-visually-hidden">Plan</span>
+                <select id="usersPlanFilter" class="sa-select">
+                  <option value="">Any plan</option>
                   <option value="free">Free</option>
                   <option value="pro">Pro</option>
                   <option value="custom">Custom</option>
                 </select>
-              </div>
-              <button type="submit" class="btn-primary">Filter</button>
+              </label>
+              <label class="sa-search sa-toolbar-search">
+                <span class="sa-visually-hidden">Search name or email</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.6" y2="16.6" /></svg>
+                <input type="search" id="usersSearch" placeholder="Search name or email" />
+              </label>
+              <button type="submit" class="sa-btn sa-btn-ghost">Search</button>
             </form>
           </search>
-          <div id="usersTableWrap"></div>
+          <section class="sa-card" aria-labelledby="usersCountHeading">
+            <div class="sa-card-head">
+              <h2 id="usersCountHeading">People</h2>
+              <span id="usersJoinedNote" class="sa-muted"></span>
+            </div>
+            <div id="usersTableWrap"></div>
+          </section>
         </section>
 
-        <section id="panelBoards" class="cf-panel" role="tabpanel" aria-labelledby="tabBoards" hidden>
-          <h2>Workspaces &amp; boards</h2>
+        <!-- Boards -->
+        <section id="panelBoards" class="sa-panel" data-panel="boards" aria-labelledby="boardsTitle" hidden>
+          <div class="sa-head">
+            <div>
+              <span class="sa-eyebrow">Super Admin</span>
+              <h2 class="sa-title" id="boardsTitle">Boards</h2>
+              <p class="sa-sub">Every board, its visibility and how full it is.</p>
+            </div>
+          </div>
           <search>
-            <form id="boardsFilterForm" class="cf-toolbar">
-              <div class="field">
-                <label for="boardsSearch">Search slug, title, or owner</label>
-                <input type="search" id="boardsSearch" placeholder="Search workspaces..." />
-              </div>
-              <div class="field">
-                <label for="boardsStatusFilter">Status</label>
-                <select id="boardsStatusFilter">
-                  <option value="">All statuses</option>
+            <form id="boardsFilterForm" class="sa-toolbar">
+              <label class="sa-select-wrap"><span class="sa-visually-hidden">Status</span>
+                <select id="boardsStatusFilter" class="sa-select">
+                  <option value="">Any status</option>
                   <option value="active">Active</option>
                   <option value="suspended">Suspended</option>
                 </select>
-              </div>
-              <div class="field">
-                <label for="boardsVisFilter">Visibility</label>
-                <select id="boardsVisFilter">
-                  <option value="">All visibilities</option>
+              </label>
+              <label class="sa-select-wrap"><span class="sa-visually-hidden">Visibility</span>
+                <select id="boardsVisFilter" class="sa-select">
+                  <option value="">Any visibility</option>
                   <option value="public">Public</option>
                   <option value="unlisted">Unlisted</option>
                   <option value="private">Private</option>
                 </select>
-              </div>
-              <button type="submit" class="btn-primary">Filter</button>
+              </label>
+              <label class="sa-search sa-toolbar-search">
+                <span class="sa-visually-hidden">Search boards</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.6" y2="16.6" /></svg>
+                <input type="search" id="boardsSearch" placeholder="Search title, link or owner" />
+              </label>
+              <button type="submit" class="sa-btn sa-btn-ghost">Search</button>
             </form>
           </search>
-          <div id="boardsTableWrap"></div>
-          <div id="workspaceDetailPanel" hidden style="margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line);"></div>
+          <section class="sa-card" aria-labelledby="boardsCountHeading">
+            <div class="sa-card-head"><h2 id="boardsCountHeading">Boards</h2></div>
+            <div id="boardsTableWrap"></div>
+          </section>
         </section>
 
-        <section id="panelEarlyAccess" class="cf-panel" role="tabpanel" aria-labelledby="tabEarlyAccess" hidden>
-          <h2>Early access sign-ups</h2>
-          <p class="hint" style="margin-bottom: 14px;">Invite people on the early access list to create their account and sign in to Corkfolk.</p>
-          <div id="earlyAccessFilters" class="cf-head-actions" role="group" aria-label="Filter early access by status" style="margin-bottom: 14px;">
-            <button type="button" class="chip active" data-ea-filter="all">All (0)</button>
-            <button type="button" class="chip" data-ea-filter="waiting">Waiting (0)</button>
-            <button type="button" class="chip" data-ea-filter="invited">Invited (0)</button>
-            <button type="button" class="chip" data-ea-filter="joined">Joined (0)</button>
-            <button type="button" class="chip" data-ea-filter="active">Active (0)</button>
+        <!-- Takedowns -->
+        <section id="panelTakedown" class="sa-panel" data-panel="takedowns" aria-labelledby="tdTitle" hidden>
+          <div class="sa-head">
+            <div>
+              <span class="sa-eyebrow">Super Admin</span>
+              <h2 class="sa-title" id="tdTitle">Takedown requests</h2>
+              <p class="sa-sub">Anyone can ask us to take a story down. Every request gets a decision within 48 hours.</p>
+            </div>
           </div>
-          <div id="earlyAccessTableWrap"></div>
+          <div class="sa-split">
+            <section class="sa-card sa-split-list" aria-labelledby="tdListHeading">
+              <div class="sa-card-head"><h2 id="tdListHeading">Waiting for a decision</h2></div>
+              <div id="takedownsQueueWrap"></div>
+            </section>
+            <section id="takedownDetail" class="sa-card sa-split-detail" aria-live="polite"></section>
+          </div>
+
+          <details class="sa-card sa-details">
+            <summary>Emergency removal by story ID</summary>
+            <div class="sa-card-body">
+              <p class="sa-muted">Deletes a story and its consent record straight away, removes its photos, and writes the reason to the audit log. Use this only when there is no takedown request to decide.</p>
+              <form id="takedownForm" novalidate>
+                <div class="sa-form-grid">
+                  <div class="field">
+                    <label for="takedownStoryId">Story ID</label>
+                    <input type="text" id="takedownStoryId" required placeholder="00000000-0000-0000-0000-000000000000" />
+                  </div>
+                  <div class="field">
+                    <label for="takedownReason">Reason (written to the audit log)</label>
+                    <input type="text" id="takedownReason" required minlength="4" maxlength="300" placeholder="For example, a privacy request by email" />
+                  </div>
+                </div>
+                <div class="cf-actions-row">
+                  <button type="submit" class="sa-btn sa-btn-danger">Remove story now</button>
+                </div>
+              </form>
+            </div>
+          </details>
         </section>
 
-        <section id="panelAudit" class="cf-panel" role="tabpanel" aria-labelledby="tabAudit" hidden>
-          <h2>Audit log</h2>
-          <p class="hint" style="margin-bottom: 12px;">Append-only record of Super Admin actions across the platform.</p>
+        <!-- Audit log -->
+        <section id="panelAudit" class="sa-panel" data-panel="audit" aria-labelledby="auditTitle" hidden>
+          <div class="sa-head">
+            <div>
+              <span class="sa-eyebrow">Super Admin</span>
+              <h2 class="sa-title" id="auditTitle">Audit log</h2>
+              <p class="sa-sub">Every Super Admin change and decision on the platform. Entries can't be edited or deleted.</p>
+            </div>
+          </div>
+          <div class="sa-callout sa-callout-info">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><line x1="12" y1="11" x2="12" y2="16" /><line x1="12" y1="8" x2="12" y2="8" /></svg>
+            <span><strong>This log is append-only.</strong><span>Nobody, including Super Admins, can edit or delete an entry. Corrections are added as new entries.</span></span>
+          </div>
           <search>
-            <form id="auditFilterForm" class="cf-toolbar" style="margin-bottom: 12px;">
-              <div class="field">
-                <label for="auditSearch">Search actor, target, or details</label>
-                <input type="search" id="auditSearch" placeholder="Search audit log..." />
-              </div>
-              <div class="field">
-                <label for="auditActionFilter">Action</label>
-                <select id="auditActionFilter">
-                  <option value="">All actions</option>
+            <form id="auditFilterForm" class="sa-toolbar">
+              <label class="sa-select-wrap"><span class="sa-visually-hidden">Action</span>
+                <select id="auditActionFilter" class="sa-select">
+                  <option value="">Any action</option>
                 </select>
-              </div>
-              <button type="submit" class="btn-primary">Filter</button>
+              </label>
+              <label class="sa-search sa-toolbar-search">
+                <span class="sa-visually-hidden">Search target or actor</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.6" y2="16.6" /></svg>
+                <input type="search" id="auditSearch" placeholder="Search target or actor" />
+              </label>
             </form>
           </search>
-          <div id="auditTableWrap"></div>
+          <section class="sa-card" aria-labelledby="auditCountHeading">
+            <div class="sa-card-head">
+              <h2 id="auditCountHeading">Entries</h2>
+              <span id="auditShowing" class="sa-muted"></span>
+            </div>
+            <div id="auditTableWrap"></div>
+            <div class="sa-card-foot">
+              <span>Shows the latest 100 entries.</span>
+              <span id="auditPager" class="sa-pager"></span>
+            </div>
+          </section>
+        </section>
+
+        <!-- Early access -->
+        <section id="panelEarlyAccess" class="sa-panel" data-panel="early-access" aria-labelledby="eaTitle" hidden>
+          <div class="sa-head">
+            <div>
+              <span class="sa-eyebrow">Super Admin</span>
+              <h2 class="sa-title" id="eaTitle">Early access</h2>
+              <p class="sa-sub">People who asked to try Corkfolk. Invite them in batches so support stays manageable.</p>
+            </div>
+            <div class="sa-head-actions">
+              <button id="eaInviteSelectedBtn" type="button" class="sa-btn sa-btn-primary" disabled>Invite selected</button>
+            </div>
+          </div>
+          <div class="sa-toolbar">
+            <div id="earlyAccessFilters" class="sa-chips" role="group" aria-label="Filter early access by status">
+              <button type="button" class="sa-chip" data-ea-filter="waiting">Waiting (0)</button>
+              <button type="button" class="sa-chip" data-ea-filter="invited">Invited (0)</button>
+              <button type="button" class="sa-chip" data-ea-filter="joined">Joined (0)</button>
+              <button type="button" class="sa-chip" data-ea-filter="active">Active (0)</button>
+              <button type="button" class="sa-chip" data-ea-filter="all">All (0)</button>
+            </div>
+            <label class="sa-search sa-toolbar-search">
+              <span class="sa-visually-hidden">Search email</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.6" y2="16.6" /></svg>
+              <input type="search" id="eaSearch" placeholder="Search email or name" />
+            </label>
+          </div>
+          <section class="sa-card" aria-labelledby="eaCountHeading">
+            <div class="sa-card-head">
+              <h2 id="eaCountHeading">Sign-ups</h2>
+              <span id="eaSelectedNote" class="sa-strong-link"></span>
+            </div>
+            <div id="earlyAccessTableWrap"></div>
+            <div class="sa-card-foot">
+              <span>You can resend an invite to the same person once every 24 hours.</span>
+              <span id="eaShowing"></span>
+            </div>
+          </section>
+        </section>
+
+        <!-- Notifications -->
+        <section id="panelNotifications" class="sa-panel" data-panel="notifications" aria-labelledby="notifTitle" hidden>
+          <div class="sa-head">
+            <div>
+              <span class="sa-eyebrow">Settings</span>
+              <h2 class="sa-title" id="notifTitle">Notifications</h2>
+              <p class="sa-sub">Choose which platform alerts we email you about.</p>
+            </div>
+          </div>
+          <div id="notifNotice"></div>
+          <section class="sa-card" aria-labelledby="notifEventsHeading">
+            <div class="sa-card-head sa-card-head-stack">
+              <h2 id="notifEventsHeading">Events</h2>
+              <p class="sa-muted" id="notifEmailNote">Alerts go to the email on your account.</p>
+            </div>
+            <div class="sa-notif-cols" aria-hidden="true"><span>Event</span><span>Email</span></div>
+            <div id="notifRows"></div>
+          </section>
+          <section class="sa-card" aria-labelledby="notifSystemHeading">
+            <div class="sa-card-head sa-card-head-stack">
+              <h2 id="notifSystemHeading">System alerts</h2>
+              <p class="sa-muted">These are set by the platform, not here.</p>
+            </div>
+            <div id="notifSystemRows"></div>
+          </section>
         </section>
       </div>
     </div>
@@ -322,16 +385,17 @@
 
   <dialog id="editUserDialog" class="cf-dialog" aria-labelledby="editUserHeading">
     <div class="cf-dialog-head">
-      <h2 id="editUserHeading">Edit account &amp; quotas</h2>
-      <button type="button" class="cf-close-btn" data-close-dialog="editUserDialog" aria-label="Close user dialog">×</button>
+      <h2 id="editUserHeading">Account, plan and limits</h2>
+      <button type="button" class="cf-close-btn" data-close-dialog="editUserDialog" aria-label="Close account dialog">×</button>
     </div>
     <form id="editUserForm" novalidate>
       <div class="cf-dialog-body">
         <input type="hidden" id="euUserId" />
         <p id="euEmailLabel" class="cf-lede" style="margin-bottom: 14px;"></p>
+        <p id="euUnlimitedNote" class="alert-banner info" hidden>This person is a Super Admin, so their own workspaces are unlimited. Limits below don't apply to them.</p>
         <div class="cf-grid-2">
           <div class="field">
-            <label for="euPlanTier">Plan tier</label>
+            <label for="euPlanTier">Plan</label>
             <select id="euPlanTier">
               <option value="free">Free</option>
               <option value="pro">Pro</option>
@@ -343,7 +407,7 @@
             <select id="euStatus">
               <option value="active">Active</option>
               <option value="suspended">Suspended</option>
-              <option value="banned">Banned (also suspends owned boards)</option>
+              <option value="banned">Banned (also suspends their boards)</option>
             </select>
           </div>
         </div>
@@ -351,7 +415,7 @@
           <label for="euBillingRef">Billing reference (optional)</label>
           <input type="text" id="euBillingRef" maxlength="120" />
         </div>
-        <h3>Quota overrides (leave blank for plan defaults)</h3>
+        <h3>Limit overrides (leave blank for plan defaults)</h3>
         <div class="cf-grid-2">
           <div class="field">
             <label for="euMaxBoards">Max boards</label>
@@ -362,11 +426,11 @@
             <input type="number" id="euMaxStories" min="1" placeholder="Plan default" />
           </div>
           <div class="field">
-            <label for="euMaxMedia">Max media per board</label>
+            <label for="euMaxMedia">Max photos per board</label>
             <input type="number" id="euMaxMedia" min="1" placeholder="Plan default" />
           </div>
           <div class="field">
-            <label for="euMaxStorage">Max storage bytes</label>
+            <label for="euMaxStorage">Max storage (bytes)</label>
             <input type="number" id="euMaxStorage" min="1" placeholder="Plan default" />
           </div>
           <div class="field">
@@ -377,7 +441,7 @@
       </div>
       <div class="cf-dialog-foot">
         <button type="button" class="btn-ghost" data-close-dialog="editUserDialog">Cancel</button>
-        <button type="submit" class="btn-primary">Save account changes</button>
+        <button type="submit" class="btn-primary">Save changes</button>
       </div>
     </form>
   </dialog>
@@ -410,33 +474,33 @@
         </div>
         <div class="cf-check-row">
           <input type="checkbox" id="ebAllowIndexing" />
-          <label for="ebAllowIndexing">Allow search engine indexing</label>
+          <label for="ebAllowIndexing">Allow search engines to list it</label>
         </div>
         <div class="field" style="margin-top: 12px;">
-          <label for="ebOwnerUserId">Transfer ownership to user_id (optional)</label>
-          <span id="ebOwnerHint" class="hint">Leave unchanged to keep the current owner. Target user must exist in accounts.</span>
-          <input type="text" id="ebOwnerUserId" aria-describedby="ebOwnerHint" placeholder="Target account user_id" />
+          <label for="ebOwnerUserId">Move ownership to user ID (optional)</label>
+          <span id="ebOwnerHint" class="hint">Leave blank to keep the current owner. The new owner needs an account.</span>
+          <input type="text" id="ebOwnerUserId" aria-describedby="ebOwnerHint" placeholder="Account user ID" />
         </div>
       </div>
       <div class="cf-dialog-foot">
         <button type="button" class="btn-ghost" data-close-dialog="editBoardDialog">Cancel</button>
-        <button type="submit" class="btn-primary">Save board changes</button>
+        <button type="submit" class="btn-primary">Save board</button>
       </div>
     </form>
   </dialog>
 
   <dialog id="confirmTakedownDialog" class="cf-dialog" aria-labelledby="confirmTakedownHeading">
     <div class="cf-dialog-head">
-      <h2 id="confirmTakedownHeading">Confirm emergency takedown</h2>
-      <button type="button" class="cf-close-btn" data-close-dialog="confirmTakedownDialog" aria-label="Close takedown confirmation">×</button>
+      <h2 id="confirmTakedownHeading">Remove this story now?</h2>
+      <button type="button" class="cf-close-btn" data-close-dialog="confirmTakedownDialog" aria-label="Close confirmation">×</button>
     </div>
     <form method="dialog">
       <div class="cf-dialog-body">
-        <p id="confirmTakedownText">This will permanently delete the story, its consent record, and its stored media.</p>
+        <p id="confirmTakedownText">This permanently deletes the story, its consent record and its photos.</p>
       </div>
       <div class="cf-dialog-foot">
         <button type="submit" value="cancel" class="btn-ghost" autofocus>Cancel</button>
-        <button type="submit" value="confirm" class="btn-danger">Confirm takedown</button>
+        <button type="submit" value="confirm" class="btn-danger">Remove story</button>
       </div>
     </form>
   </dialog>

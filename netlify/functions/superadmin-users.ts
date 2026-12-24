@@ -81,6 +81,7 @@ function formatUser(row: AccountDirectoryRow) {
     storageBytes,
     isBanned: row.status === "banned",
     effectiveLimits: resolveEffectiveLimits(row),
+    unlimited: isSuperAdminUser(row.user_id),
   };
 }
 

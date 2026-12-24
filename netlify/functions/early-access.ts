@@ -1,3 +1,4 @@
+import { notifySuperAdmins } from "./_lib/superadmin-notify";
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import { withServiceContext } from "./_lib/db";
@@ -108,6 +109,10 @@ export default async function handler(
         to: normalizedEmail,
         name: body.name ?? null,
       }).catch(() => {});
+      await notifySuperAdmins(
+        "early_access_signups",
+        "Someone new asked for early access. You can invite them from Early access in Super Admin."
+      );
     }
 
     return json(

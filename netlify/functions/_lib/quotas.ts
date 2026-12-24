@@ -1,6 +1,7 @@
-import type { AccountPlan, AccountRow } from "./auth";
+import { isSuperAdminUser, type AccountPlan, type AccountRow } from "./auth";
 import { withServiceContext, type DbClient } from "./db";
 import { sendUsageAlertEmail } from "./email";
+import { notifySuperAdmins } from "./superadmin-notify";
 import { ApiError } from "./http";
 
 export interface EffectiveLimits {
@@ -101,7 +102,30 @@ export interface PlatformAlertRow extends Record<string, unknown> {
   created_at: string;
 }
 
+/** Sentinel for "no cap" (matches the -1 convention in plan_entitlements). */
+export const UNLIMITED = -1;
+
+/** Super Admins are on the unlimited plan: their own workspaces have no caps. */
+export const UNLIMITED_LIMITS: EffectiveLimits = Object.freeze({
+  maxBoards: UNLIMITED,
+  maxStoriesPerBoard: UNLIMITED,
+  maxMediaPerBoard: UNLIMITED,
+  maxStorageBytes: UNLIMITED,
+  maxEditorsPerBoard: UNLIMITED,
+});
+
+export function isUnlimited(limit: number): boolean {
+  return limit === UNLIMITED;
+}
+
+/** True when one more item would go past a capped limit. Never true for UNLIMITED. */
+export function exceedsLimit(used: number, limit: number): boolean {
+  if (isUnlimited(limit)) return false;
+  return used >= limit;
+}
+
 export function resolveEffectiveLimits(account: AccountRow): EffectiveLimits {
+  if (isSuperAdminUser(account.user_id)) return { ...UNLIMITED_LIMITS };
   const base = PLAN_DEFAULTS[account.plan_tier] ?? PLAN_DEFAULTS.free;
   return {
     maxBoards: account.max_boards ?? base.maxBoards,
@@ -138,7 +162,7 @@ export async function assertBoardCreationQuota(
   );
   const used = Number(countRes.rows[0]?.count ?? 0);
 
-  if (used >= limits.maxBoards) {
+  if (exceedsLimit(used, limits.maxBoards)) {
     throw new ApiError(
       403,
       "QUOTA_EXCEEDED",
@@ -198,7 +222,7 @@ export async function assertStoryQuota(
   const limits = resolveEffectiveLimits(account);
   const used = Number(board.story_count ?? 0);
 
-  if (used >= limits.maxStoriesPerBoard) {
+  if (exceedsLimit(used, limits.maxStoriesPerBoard)) {
     throw new ApiError(
       403,
       "QUOTA_EXCEEDED",
@@ -249,7 +273,7 @@ export async function assertMediaQuota(
   const pendingBytes = Number(pendingRes.rows[0]?.pending_bytes ?? 0);
 
   const mediaUsed = Number(board.media_count ?? 0) + pendingCount;
-  if (mediaUsed >= limits.maxMediaPerBoard) {
+  if (exceedsLimit(mediaUsed, limits.maxMediaPerBoard)) {
     throw new ApiError(
       403,
       "QUOTA_EXCEEDED",
@@ -259,7 +283,10 @@ export async function assertMediaQuota(
   }
 
   const storageUsed = Number(board.storage_bytes_used ?? 0) + pendingBytes;
-  if (storageUsed + incomingBytes > limits.maxStorageBytes) {
+  if (
+    !isUnlimited(limits.maxStorageBytes) &&
+    storageUsed + incomingBytes > limits.maxStorageBytes
+  ) {
     throw new ApiError(
       403,
       "QUOTA_EXCEEDED",
@@ -303,7 +330,7 @@ export async function assertEditorQuota(
   );
   const used = Number(countRes.rows[0]?.count ?? 0);
 
-  if (used >= limits.maxEditorsPerBoard) {
+  if (exceedsLimit(used, limits.maxEditorsPerBoard)) {
     throw new ApiError(
       403,
       "QUOTA_EXCEEDED",
@@ -409,6 +436,9 @@ async function insertAlertIfNeeded(
   );
 
   const createdAlert = inserted.rows[0] ?? null;
+  if (createdAlert && candidate.scope === "platform") {
+    await notifySuperAdmins("capacity_alerts", candidate.message, db);
+  }
   if (createdAlert && candidate.boardId) {
     try {
       const ownerRes = await db.query<{ email: string; title: string }>(

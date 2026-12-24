@@ -162,6 +162,12 @@ function formatBoardDirectoryRow(row: BoardDirectoryRow) {
       status: row.owner_status,
     },
     quota,
+    workspace_id: row.workspace_id ?? null,
+    workspace_name: row.workspace_name ?? null,
+    workspace_plan_key: row.workspace_plan_key ?? null,
+    workspace_status: row.workspace_status ?? null,
+    workspace_created_at: row.workspace_created_at ?? null,
+    owner_unlimited: isSuperAdminUser(String(row.created_by || "")),
   };
 }
 
@@ -253,9 +259,14 @@ export default async function handler(
                     a.max_media_per_board AS owner_max_media_per_board,
                     a.max_storage_bytes AS owner_max_storage_bytes,
                     a.max_editors_per_board AS owner_max_editors_per_board,
-                    COALESCE(ed.editor_count, 0)::int AS editor_count
+                    COALESCE(ed.editor_count, 0)::int AS editor_count,
+                    w.name AS workspace_name,
+                    w.plan_key AS workspace_plan_key,
+                    w.status AS workspace_status,
+                    w.created_at AS workspace_created_at
              FROM public.boards b
              JOIN public.accounts a ON a.user_id = b.created_by
+             LEFT JOIN public.workspaces w ON w.id = b.workspace_id
              LEFT JOIN (
                SELECT board_id, COUNT(*)::int AS editor_count
                FROM public.board_members

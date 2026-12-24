@@ -132,6 +132,7 @@ function formatSummary(summary: WorkspaceUsageSummary) {
       active_invite_links: summary.metrics.active_invite_links.used,
     },
     features: summary.features,
+    unlimited: summary.unlimited,
     anyWarning80: summary.anyWarning80,
     anyAtLimit: summary.anyAtLimit,
   };

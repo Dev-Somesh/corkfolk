@@ -374,11 +374,16 @@ async function init() {
     const storage = q.storageBytes || { used: 0, limit: 26214400, pct: 0 };
     const editors = q.editors || { used: 0, limit: 2, pct: 0 };
 
+    // A limit of -1 means unlimited (Super Admin plan): show "Unlimited", not "x / y".
+    const meter = (label, m, fmt = (v) => v) =>
+      Number(m.limit) < 0
+        ? { label, val: `${fmt(m.used)} / Unlimited`, pct: 0 }
+        : { label, val: `${fmt(m.used)} / ${fmt(m.limit)}`, pct: m.pct ?? Math.round((m.used / Math.max(1, m.limit)) * 100) };
     const items = [
-      { label: "Stories", val: `${stories.used} / ${stories.limit}`, pct: stories.pct ?? Math.round((stories.used / Math.max(1, stories.limit)) * 100) },
-      { label: "Media items", val: `${media.used} / ${media.limit}`, pct: media.pct ?? Math.round((media.used / Math.max(1, media.limit)) * 100) },
-      { label: "Storage", val: `${formatBytesMb(storage.used)} / ${formatBytesMb(storage.limit)}`, pct: storage.pct ?? Math.round((storage.used / Math.max(1, storage.limit)) * 100) },
-      { label: "Editors", val: `${editors.used} / ${editors.limit}`, pct: editors.pct ?? Math.round((editors.used / Math.max(1, editors.limit)) * 100) },
+      meter("Stories", stories),
+      meter("Media items", media),
+      meter("Storage", storage, formatBytesMb),
+      meter("Editors", editors),
     ];
 
     container.innerHTML = items.map((m) => {

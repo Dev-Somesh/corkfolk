@@ -211,6 +211,61 @@ function renderAppHeaderHtml(me, { dark = false, currentPage = "", unreadCount =
   `;
 }
 
+/**
+ * Super Admin header: logo, a "Super Admin" label and an account-only profile menu.
+ * No public or app nav links: every Super Admin control lives in the page sidebar.
+ * On mobile it becomes: menu button, "Super Admin" title, bell.
+ */
+export function renderSuperAdminHeaderHtml(me) {
+  const account = me?.account || {};
+  const ws = me?.activeWorkspace || null;
+  const displayName = account.displayName || account.email?.split("@")[0] || "Account";
+  const email = account.email || "";
+  const initials = getInitials(displayName, email);
+  const openWorkspace = ws
+    ? `<a class="cf-menu-item" role="menuitem" href="/workspace.html">Open my workspace</a>`
+    : "";
+  return `
+    <div class="cf-header-inner sa-header">
+      <button type="button" id="saMenuBtn" class="sa-menu-btn" aria-label="Open Super Admin menu" aria-expanded="false" aria-controls="saSidebar">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
+        </svg>
+      </button>
+      ${renderBrandLink(false)}
+      <span class="sa-header-label">Super Admin</span>
+      <div class="sa-header-right">
+        <a id="saBell" class="sa-bell" href="#takedowns" aria-label="Takedown requests">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span id="saBellDot" class="sa-bell-dot" hidden></span>
+        </a>
+        <div class="cf-profile-wrap sa-profile">
+          <button type="button" id="cfProfileTrigger" class="cf-profile-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="cf-profile-menu">
+            <span class="cf-avatar" aria-hidden="true">${esc(initials)}</span>
+            <span class="cf-profile-name">${esc(displayName)}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+          </button>
+          <div id="cf-profile-menu" class="cf-profile-menu" role="menu" aria-labelledby="cfProfileTrigger" hidden>
+            <div class="cf-profile-identity">
+              <span class="cf-profile-identity-name">${esc(displayName)}</span>
+              ${email ? `<span class="cf-profile-identity-email">${esc(email)}</span>` : ""}
+              <div>${roleTagHtml("super_admin")}</div>
+            </div>
+            <div class="cf-menu-list">
+              <a class="cf-menu-item" role="menuitem" href="/workspace.html#settings">Profile and settings</a>
+              ${openWorkspace}
+              <hr class="cf-menu-sep" aria-hidden="true" />
+              <button type="button" id="cfSignOutMenuBtn" class="cf-menu-item danger" role="menuitem">Sign out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderMobileDrawerHtml(me, { currentPage = "" } = {}) {
   const topLogo = `
     <div class="cf-drawer-top">
@@ -445,7 +500,7 @@ function wireMobileDrawer(headerEl, me, opts) {
 
 /**
  * Initialize shared header and footer on the current page.
- * @param {{ mode?: 'app'|'public'|'auto', dark?: boolean, currentPage?: string, unreadCount?: number, me?: any }} opts
+ * @param {{ mode?: 'app'|'public'|'auto', dark?: boolean, currentPage?: string, unreadCount?: number, me?: any, superadmin?: boolean }} opts
  */
 export async function initChrome(opts = {}) {
   const {
@@ -453,6 +508,7 @@ export async function initChrome(opts = {}) {
     dark = false,
     currentPage = "",
     unreadCount = 0,
+    superadmin = false,
   } = opts;
 
   let me = "me" in opts ? opts.me : null;
@@ -466,6 +522,14 @@ export async function initChrome(opts = {}) {
     // to match the design. `dark` is still accepted so older callers work.
     void dark;
     headerHost.className = "cf-header";
+    if (superadmin && me?.account?.isSuperAdmin) {
+      headerHost.classList.add("sa-header-host");
+      headerHost.innerHTML = renderSuperAdminHeaderHtml(me);
+      wireProfileMenu(headerHost);
+      const footerEl = document.getElementById("cf-chrome-footer");
+      if (footerEl) footerEl.hidden = true;
+      return { me };
+    }
     const showApp = mode === "app" ? Boolean(me) : mode === "auto" ? Boolean(me) : false;
     headerHost.innerHTML = showApp
       ? renderAppHeaderHtml(me, { dark: false, currentPage, unreadCount })
