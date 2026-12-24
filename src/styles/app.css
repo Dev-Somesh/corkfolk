@@ -1825,14 +1825,15 @@ dialog.cf-drawer::backdrop {
   border-color: var(--deep);
 }
 
+/* A deeper pin red so white text passes contrast (4.9:1); hover goes deeper still. */
 .btn-danger {
-  background: var(--pin);
-  border-color: var(--pin);
+  background: #C8432E;
+  border-color: #C8432E;
   color: var(--white);
 }
 .btn-danger:hover:not(:disabled) {
-  background: #C8432F;
-  border-color: #C8432F;
+  background: #B93A26;
+  border-color: #B93A26;
 }
 
 .btn-quiet {
