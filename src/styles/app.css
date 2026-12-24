@@ -1698,3 +1698,59 @@ dialog.cf-drawer::backdrop {
     transition: none !important;
   }
 }
+
+/* Phone bottom tab bar (Board, Map, Add, Me). Design: CtNHm, zLRJF. */
+.cf-tabbar {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .cf-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    justify-content: space-around;
+    align-items: stretch;
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
+    background: var(--paper, #FCFAF5);
+    border-top: 1px solid var(--line);
+  }
+
+  .cf-tab {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    min-width: 44px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .cf-tab[aria-current="page"] {
+    color: var(--ocean, #0E7490);
+    font-weight: 600;
+  }
+
+  .cf-tab:focus-visible {
+    outline: 2px solid var(--ocean, #0E7490);
+    outline-offset: -2px;
+    border-radius: var(--radius-md);
+  }
+
+  body.has-cf-tabbar {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+}

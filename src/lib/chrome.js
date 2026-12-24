@@ -43,13 +43,121 @@ export function getNavItemsForRole(role, isSuperAdmin) {
     items.push({ id: "workspace", label: "Workspace", href: "/workspace.html" });
   }
 
-  // Map is reached from the Board/Map switch in each board's page bar, so it
-  // is not repeated in the top nav.
-  if (isSuperAdmin) {
-    items.push({ id: "superadmin", label: "Admin", href: "/superadmin.html" });
+  // Board admin (review queue, invites, members) for people who run boards.
+  if (r === "owner" || r === "admin") {
+    items.push({ id: "admin", label: "Admin", href: "/admin.html" });
   }
 
+  // Map is reached from the Board/Map switch in each board's page bar, and
+  // Super Admin lives in the profile menu, so neither is repeated here.
+  void isSuperAdmin;
   return items;
+}
+
+// TODO(settings-page): point this at /settings.html once the Settings page
+// ships. Until then the profile panel on the workspace page is the only home
+// for account settings.
+export const PROFILE_SETTINGS_HREF = "/workspace.html#settings";
+
+/**
+ * Phone menu sections per role, following the five designed menus
+ * (Owner yxEDL, Admin r9rkL, Contributor odayn, Viewer nE9Fz, Super Admin sUC8y).
+ * Items whose feature does not exist yet (Billing, Notifications, Request
+ * contributor access, Audit log) are left out rather than linking nowhere.
+ */
+export function getMobileMenuForRole(role, isSuperAdmin, hasWorkspace = true) {
+  const r = String(role || "viewer").toLowerCase();
+  const sections = [];
+  if (isSuperAdmin) {
+    sections.push({
+      id: "platform",
+      label: "Platform",
+      items: [
+        { label: "Overview", href: "/superadmin.html#overview" },
+        { label: "Workspaces", href: "/superadmin.html#workspaces" },
+        { label: "People", href: "/superadmin.html#people" },
+        { label: "Takedowns", href: "/superadmin.html#takedowns" },
+        { label: "Early access", href: "/superadmin.html#early-access" },
+      ],
+    });
+  }
+  let ws = [];
+  if (r === "owner" || r === "admin") {
+    ws = [
+      { label: "Home", href: "/workspace.html" },
+      { label: "Boards", href: "/board.html" },
+      { label: "Map", href: "/map.html" },
+      { label: "Review queue", href: "/admin.html" },
+      { label: "Members", href: "/workspace.html#membersSection" },
+    ];
+  } else if (r === "contributor") {
+    ws = [
+      { label: "Home", href: "/workspace.html" },
+      { label: "My boards", href: "/board.html" },
+      { label: "My stories", href: "/workspace.html#myStoriesSection" },
+      { label: "Map", href: "/map.html" },
+      { label: "Add a story", href: "/submit.html" },
+    ];
+  } else if (!isSuperAdmin || hasWorkspace) {
+    ws = [
+      { label: "Boards", href: "/board.html" },
+      { label: "Map", href: "/map.html" },
+    ];
+  }
+  if (ws.length) sections.push({ id: "workspace", label: "Workspace", items: ws });
+  sections.push({
+    id: "account",
+    label: "Account",
+    items: [
+      { label: "Profile and settings", href: PROFILE_SETTINGS_HREF },
+      { label: "Help and consent", href: "/guide.html" },
+    ],
+  });
+  return sections;
+}
+
+const TAB_BAR_PAGES = new Set(["board.html", "map.html", "workspace.html"]);
+
+function currentBoardSlug() {
+  if (typeof window === "undefined") return "";
+  const m = window.location.pathname.match(/^\/b\/([^/]+)/);
+  if (m) return decodeURIComponent(m[1]);
+  const q = new URLSearchParams(window.location.search);
+  return (q.get("b") || q.get("board") || "").trim();
+}
+
+const TAB_ICONS = {
+  board: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+  add: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+};
+
+/**
+ * Phone bottom tab bar (Board, Map, Add, Me) per the Board CtNHm and Map
+ * zLRJF frames. Add is only shown to roles that can add stories. Me opens the
+ * role menu. Full-screen flows (submit, create) do not get the bar.
+ */
+export function renderTabBarHtml(me, { currentPage = "", slug = "" } = {}) {
+  if (!me || !TAB_BAR_PAGES.has(currentPage)) return "";
+  const role = String(me.activeWorkspace?.role || "viewer").toLowerCase();
+  const canAdd = role === "owner" || role === "admin" || role === "contributor";
+  const enc = encodeURIComponent(slug);
+  const tabs = [
+    { id: "board", label: "Board", href: slug ? `/b/${enc}` : "/board.html", page: "board.html" },
+    { id: "map", label: "Map", href: slug ? `/b/${enc}/map` : "/map.html", page: "map.html" },
+  ];
+  if (canAdd) {
+    tabs.push({ id: "add", label: "Add", href: slug ? `/submit.html?b=${enc}` : "/workspace.html#boardsSection", page: "submit.html" });
+  }
+  const icon = (id) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICONS[id]}</svg>`;
+  const links = tabs
+    .map((t) => {
+      const cur = t.page === currentPage ? ' aria-current="page"' : "";
+      return `<a class="cf-tab" data-tab="${t.id}" href="${esc(t.href)}"${cur}>${icon(t.id)}<span>${esc(t.label)}</span></a>`;
+    })
+    .join("");
+  return `<nav class="cf-tabbar" aria-label="Phone navigation">${links}<button type="button" class="cf-tab" data-tab="me" aria-haspopup="dialog" aria-controls="cf-mobile-drawer">${icon("me")}<span>Me</span></button></nav>`;
 }
 
 /**
@@ -131,10 +239,7 @@ function renderAppHeaderHtml(me, { dark = false, currentPage = "", unreadCount =
     })
     .join("");
 
-  const badgeHtml =
-    unreadCount > 0
-      ? `<span class="cf-bell-badge" aria-label="${esc(String(unreadCount))} unread notifications">${esc(String(unreadCount))}</span>`
-      : "";
+  void unreadCount;
 
   const newBoardHtml = canCreate
     ? `<a class="btn-primary cf-new-board" href="/create.html"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>New board</a>`
@@ -154,13 +259,7 @@ function renderAppHeaderHtml(me, { dark = false, currentPage = "", unreadCount =
         ${navHtml}
       </nav>
       <div class="cf-header-right">
-        <a class="cf-bell-btn" href="/workspace.html#notifications" aria-label="Notifications">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-          </svg>
-          ${badgeHtml}
-        </a>
+        <!-- Bell hidden until notifications exist (no notifications section yet). -->
         ${newBoardHtml}
         <div class="cf-profile-wrap">
           <button
@@ -191,7 +290,7 @@ function renderAppHeaderHtml(me, { dark = false, currentPage = "", unreadCount =
               </div>
             </div>
             <div class="cf-menu-list">
-              <a class="cf-menu-item" role="menuitem" href="/workspace.html#settings">Settings</a>
+              <a class="cf-menu-item" role="menuitem" href="${PROFILE_SETTINGS_HREF}">Profile and settings</a>
               <a class="cf-menu-item" role="menuitem" href="/workspace.html">Workspace</a>
               ${superAdminMenuLink}
               <hr class="cf-menu-sep" aria-hidden="true" />
@@ -301,37 +400,18 @@ function renderMobileDrawerHtml(me, { currentPage = "" } = {}) {
   const wsInitial = wsName[0]?.toUpperCase() || "W";
   const roleTag = roleTagHtml(isSuperAdmin && !ws ? "super_admin" : role);
 
-  const wsLinks = [];
-  if (role === "owner" || role === "admin") {
-    wsLinks.push({ label: "Home", href: "/workspace.html" });
-    wsLinks.push({ label: "Boards", href: "/board.html" });
-    wsLinks.push({ label: "Map", href: "/map.html" });
-    wsLinks.push({ label: "Review queue", href: "/admin.html" });
-    wsLinks.push({ label: "Members", href: "/admin.html#members" });
-    wsLinks.push({ label: "New board", href: "/create.html" });
-  } else if (role === "contributor") {
-    wsLinks.push({ label: "Home", href: "/workspace.html" });
-    wsLinks.push({ label: "My boards", href: "/board.html" });
-    wsLinks.push({ label: "Map", href: "/map.html" });
-    wsLinks.push({ label: "Add a story", href: "/submit.html" });
-  } else {
-    wsLinks.push({ label: "Boards", href: "/board.html" });
-    wsLinks.push({ label: "Map", href: "/map.html" });
-  }
-
-  const wsLinksHtml = wsLinks
-    .map((l) => {
-      const cur = currentPathMatch(l.href, currentPage) ? ' aria-current="page"' : "";
-      return `<a class="cf-drawer-item" href="${esc(l.href)}"${cur}>${esc(l.label)}</a>`;
+  const sections = getMobileMenuForRole(role, isSuperAdmin, Boolean(ws));
+  const sectionsHtml = sections
+    .map((sec) => {
+      const links = sec.items
+        .map((l) => {
+          const cur = currentPathMatch(l.href, currentPage) && !l.href.includes("#") ? ' aria-current="page"' : "";
+          return `<a class="cf-drawer-item" href="${esc(l.href)}"${cur}>${esc(l.label)}</a>`;
+        })
+        .join("");
+      return `<span class="cf-drawer-cap">${esc(sec.label)}</span>${links}`;
     })
     .join("");
-
-  const platformHtml = isSuperAdmin
-    ? `
-      <span class="cf-drawer-cap">Platform</span>
-      <a class="cf-drawer-item" href="/superadmin.html"${currentPathMatch("/superadmin.html", currentPage) ? ' aria-current="page"' : ""}>Super Admin</a>
-    `
-    : "";
 
   return `
     <div class="cf-drawer-sheet">
@@ -349,13 +429,8 @@ function renderMobileDrawerHtml(me, { currentPage = "" } = {}) {
         <span class="cf-drawer-ws-name">${esc(wsName)}</span>
         <a class="cf-drawer-ws-switch" href="/workspace.html">Switch</a>
       </div>
-      <span class="cf-drawer-cap">Workspace</span>
-      <nav aria-label="Mobile workspace navigation">
-        ${wsLinksHtml}
-        ${platformHtml}
-        <span class="cf-drawer-cap">Account</span>
-        <a class="cf-drawer-item" href="/workspace.html#settings">Settings</a>
-        <a class="cf-drawer-item" href="/guide.html">Help and consent</a>
+      <nav aria-label="Mobile menu">
+        ${sectionsHtml}
         <button type="button" id="cfDrawerSignOutBtn" class="cf-drawer-item danger">Sign out</button>
       </nav>
     </div>
@@ -498,6 +573,23 @@ function wireMobileDrawer(headerEl, me, opts) {
   });
 }
 
+function wireTabBar(me, { currentPage = "" } = {}) {
+  document.getElementById("cf-tabbar-host")?.remove();
+  document.body.classList.remove("has-cf-tabbar");
+  const html = renderTabBarHtml(me, { currentPage, slug: currentBoardSlug() });
+  if (!html) return;
+  const host = document.createElement("div");
+  host.id = "cf-tabbar-host";
+  host.innerHTML = html;
+  document.body.appendChild(host);
+  document.body.classList.add("has-cf-tabbar");
+  const meBtn = host.querySelector('[data-tab="me"]');
+  meBtn?.addEventListener("click", () => {
+    const drawer = document.getElementById("cf-mobile-drawer");
+    if (drawer && !drawer.open) drawer.showModal();
+  });
+}
+
 /**
  * Initialize shared header and footer on the current page.
  * @param {{ mode?: 'app'|'public'|'auto', dark?: boolean, currentPage?: string, unreadCount?: number, me?: any, superadmin?: boolean }} opts
@@ -538,6 +630,7 @@ export async function initChrome(opts = {}) {
       wireProfileMenu(headerHost);
     }
     wireMobileDrawer(headerHost, showApp ? me : null, { currentPage });
+    wireTabBar(showApp ? me : null, { currentPage });
   }
 
   const footerHost = document.getElementById("cf-chrome-footer") || document.querySelector("footer.cf-public-footer");

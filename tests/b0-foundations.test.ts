@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { getInitials, getNavItemsForRole, renderPublicFooterHtml } from "../src/lib/chrome.js";
+import { getInitials, getMobileMenuForRole, getNavItemsForRole, renderPublicFooterHtml, renderTabBarHtml } from "../src/lib/chrome.js";
 import { planTagHtml, roleTagHtml, statusTagHtml } from "../src/lib/ui.js";
 
 describe("B0 Foundations: chrome, roles, tags, and page hygiene", () => {
@@ -12,22 +12,46 @@ describe("B0 Foundations: chrome, roles, tags, and page hygiene", () => {
     expect(getInitials("", "")).toBe("CF");
   });
 
-  it("hides Admin link for non-super-admins and restricts Workspace for viewers", () => {
+  it("top nav is Boards, Workspace and board Admin by role; no Map, no Super Admin", () => {
     const ownerNav = getNavItemsForRole("owner", false).map((i) => i.href);
-    expect(ownerNav).toEqual(["/board.html", "/workspace.html"]);
+    expect(ownerNav).toEqual(["/board.html", "/workspace.html", "/admin.html"]);
+    expect(getNavItemsForRole("admin", false).map((i) => i.href)).toEqual(["/board.html", "/workspace.html", "/admin.html"]);
 
     const contribNav = getNavItemsForRole("contributor", false).map((i) => i.href);
     expect(contribNav).toEqual(["/board.html", "/workspace.html"]);
-    expect(contribNav).not.toContain("/superadmin.html");
-    expect(contribNav).not.toContain("/admin.html");
 
     const viewerNav = getNavItemsForRole("viewer", false).map((i) => i.href);
     expect(viewerNav).toEqual(["/board.html"]);
-    expect(viewerNav).not.toContain("/superadmin.html");
-    expect(viewerNav).not.toContain("/admin.html");
 
+    // Super Admin lives only in the profile menu on app pages.
     const saNav = getNavItemsForRole("owner", true).map((i) => i.href);
-    expect(saNav).toContain("/superadmin.html");
+    expect(saNav).not.toContain("/superadmin.html");
+    for (const r of ["owner", "admin", "contributor", "viewer"]) {
+      expect(getNavItemsForRole(r, true).map((i) => i.href)).not.toContain("/map.html");
+    }
+  });
+
+  it("phone menus follow the five role designs and only link to real pages", () => {
+    const labels = (r: string, sa = false) =>
+      getMobileMenuForRole(r, sa).flatMap((s: { items: { label: string }[] }) => s.items.map((i) => i.label));
+    expect(labels("owner")).toContain("Review queue");
+    expect(labels("contributor")).toContain("Add a story");
+    expect(labels("contributor")).not.toContain("Review queue");
+    expect(labels("viewer")).not.toContain("Add a story");
+    expect(labels("viewer", true)).toContain("Takedowns");
+    expect(labels("owner")).not.toContain("Takedowns");
+    for (const r of ["owner", "admin", "contributor", "viewer"]) expect(labels(r)).toContain("Profile and settings");
+  });
+
+  it("tab bar shows Board, Map, Add, Me; viewers get no Add; full-screen submit gets none", () => {
+    const me = (role: string) => ({ account: { email: "a@example.com" }, activeWorkspace: { role } });
+    const owner = renderTabBarHtml(me("owner"), { currentPage: "board.html", slug: "fam" });
+    expect(owner).toContain('href="/b/fam/map"');
+    expect(owner).toContain('data-tab="add"');
+    expect(owner).toContain('data-tab="me"');
+    expect(renderTabBarHtml(me("viewer"), { currentPage: "map.html" })).not.toContain('data-tab="add"');
+    expect(renderTabBarHtml(me("owner"), { currentPage: "submit.html" })).toBe("");
+    expect(renderTabBarHtml(null, { currentPage: "board.html" })).toBe("");
   });
 
   it("renders public footer with only existing pages", () => {
