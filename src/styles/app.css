@@ -45,6 +45,8 @@ body.cf-app {
   color: var(--deep);
   padding: 4px 2px;
   border-radius: 8px;
+  min-height: 44px;
+  box-sizing: border-box;
 }
 
 .cf-brand img {
@@ -517,6 +519,7 @@ body.cf-app {
 }
 
 .cf-shape-option input[type="radio"] {
+  flex: none;
   width: 18px;
   height: 18px;
   accent-color: var(--ocean);

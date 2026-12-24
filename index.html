@@ -164,6 +164,11 @@
 
     .skip-link:focus {
       position: fixed;
+      width: auto;
+      height: auto;
+      margin: 0;
+      overflow: visible;
+      clip: auto;
       top: 12px;
       left: 12px;
       z-index: 100;
@@ -418,7 +423,7 @@
     }
     .qp-field input,
     .qp-field select {
-      min-block-size: 40px;
+      min-block-size: 44px;
       padding: 7px 11px;
       border: 1.5px solid rgba(11, 74, 94, .18);
       border-radius: 8px;
@@ -492,8 +497,8 @@
       color: var(--ocean);
     }
     .sway-toggle {
-      min-block-size: 34px;
-      padding: 5px 12px;
+      min-block-size: 44px;
+      padding: 5px 14px;
       border-radius: 999px;
       border: 1px solid var(--line);
       background: #fff;

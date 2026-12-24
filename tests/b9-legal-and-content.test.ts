@@ -62,8 +62,10 @@ describe("B9: Legal pages and public content", () => {
     for (const page of ["guidelines.html", "contact.html"]) {
       const html = readPage(page);
       expect(html).toContain("mailto:corkfolk+safety@someshbhardwaj.dev");
-      expect(html).not.toContain("mailto:corkfolk@someshbhardwaj.dev");
     }
+    // Guidelines is safety-only; contact also lists the general address.
+    expect(readPage("guidelines.html")).not.toContain("mailto:corkfolk@someshbhardwaj.dev");
+    expect(readPage("contact.html")).toContain("mailto:corkfolk@someshbhardwaj.dev");
   });
 
   it("guide.html roles table never mentions schools or students", () => {

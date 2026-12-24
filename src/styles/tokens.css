@@ -149,6 +149,15 @@ html, body {
   top: 10px;
 }
 
+/* Tap targets: the skip link is at least 44px tall whenever it shows. */
+.skip-link:focus,
+.skip-link:focus-visible {
+  min-height: 44px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+}
+
 /* Focus outlines */
 :focus-visible {
   outline: 2px solid var(--teal);
