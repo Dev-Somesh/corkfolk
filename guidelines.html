@@ -14,24 +14,11 @@
   <link rel="stylesheet" href="/src/styles/tokens.css" />
   <link rel="stylesheet" href="/src/styles/forms.css" />
   <link rel="stylesheet" href="/src/styles/app.css" />
+  <link rel="stylesheet" href="/src/styles/legal.css" />
   <style>
-    .legal-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 36px; align-items: start; }
-    .legal-toc { position: sticky; top: 84px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
-    .legal-toc h2 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-family: var(--font-sans); }
-    .legal-toc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-    .legal-toc a { font-size: 14px; text-decoration: none; color: var(--deep); display: inline-flex; min-height: 44px; align-items: center; }
-    .legal-toc a:hover { color: var(--ocean); text-decoration: underline; }
-    .legal-article { max-width: 720px; }
-    .legal-article h2 { font-family: var(--font-serif); font-weight: 500; font-size: 1.5rem; color: var(--deep); margin: 32px 0 10px; }
-    .legal-article p, .legal-article li { color: var(--ink); line-height: 1.7; }
-    .draft-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--paper-warm, #f3efe4); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--deep); margin-bottom: 12px; }
     @media (max-width: 820px) {
-      .legal-shell { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-      .legal-toc { position: static; min-width: 0; }
-      .legal-toc ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
-      .legal-toc a { overflow-wrap: anywhere; }
-      .legal-article { min-width: 0; }
-      .cookie-table { display: block; overflow-x: auto; }
+      .legal-shell { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+      .gl-cols { grid-template-columns: minmax(0, 1fr); }
     }
   </style>
 </head>
@@ -40,47 +27,58 @@
 
   <header id="cf-chrome-header" class="cf-header"></header>
 
-  <main id="main-content" class="cf-main">
-    <div class="legal-shell">
-      <nav class="legal-toc" aria-label="Contents">
-        <h2>Contents</h2>
-        <ul>
-          <li><a href="#real-people">Stories about real people</a></li>
-          <li><a href="#consent-first">Consent comes first</a></li>
-          <li><a href="#private-details">Keep private details private</a></li>
-          <li><a href="#respect">Be kind and truthful</a></li>
-          <li><a href="#takedowns">Edits and removals</a></li>
-        </ul>
-      </nav>
-
-      <article class="legal-article cf-panel">
+  <main id="main-content" class="lp-main">
+    <section class="lp-hero">
+      <div class="lp-wrap">
         <span class="draft-pill">Draft, pending owner review</span>
         <h1>Community guidelines</h1>
-        <p class="cf-lede">Corkfolk is a place for real people's stories. These guidelines keep every board welcoming, truthful, and safe for the people named in it.</p>
+        <p class="lp-lede">Corkfolk boards hold real stories about real people. These guidelines keep boards kind, honest and safe for everyone on them.</p>
+      </div>
+    </section>
 
-        <h2 id="real-people">Stories about real people</h2>
-        <p>Every pin on a Corkfolk board represents a real person, place, or shared moment. Write with the same care you would use if the person were standing right beside you.</p>
+    <div class="lp-wrap">
+      <div class="gl-cols">
+        <section class="gl-panel ok" aria-labelledby="glBelong">
+          <h2 id="glBelong">Stories that belong</h2>
+          <ul class="lp-checks">
+            <li>Memories, milestones and moments people are glad to share</li>
+            <li>Stories told with the agreement of the people in them. For anyone under 18, a parent or guardian confirms consent first.</li>
+            <li>Places pinned to show where something happened, not where someone lives</li>
+            <li>Honest accounts, in the person's own words where possible. Don't invent quotes or change what someone meant without asking them.</li>
+            <li>Photos that show people as they'd want to be seen, with photographers and storytellers credited accurately</li>
+          </ul>
+        </section>
+        <section class="gl-panel no" aria-labelledby="glNot">
+          <h2 id="glNot">Not allowed</h2>
+          <ul class="lp-crosses">
+            <li>Stories about someone who hasn't agreed, or has asked for removal</li>
+            <li>Harassment, threats, hate or content meant to shame someone</li>
+            <li>Home addresses, phone numbers, personal email addresses, medical records or other private details</li>
+            <li>Sexual content, or anything that puts a child at risk</li>
+            <li>Spam, advertising, or pretending to be someone else</li>
+            <li>Copying other people's photos or words without permission</li>
+          </ul>
+        </section>
+      </div>
 
-        <h2 id="consent-first">Consent comes first</h2>
-        <ul>
-          <li>Only share someone's story, quote, or photo if they have agreed to it.</li>
-          <li>For anyone under 18, a parent or guardian must confirm consent before the story is published.</li>
-          <li>Board Owners and Admins review every submission before it appears on the board or map.</li>
-        </ul>
+      <h2 class="lp-section-title" id="reports">How reports are handled</h2>
+      <ol class="gl-steps">
+        <li><span class="gl-num" aria-hidden="true">1</span><h3>Someone reports</h3><p>Anyone named or pictured in a story can ask for it to be edited or taken down at any time, with or without an account.</p></li>
+        <li><span class="gl-num" aria-hidden="true">2</span><h3>We may hide it straight away</h3><p>For takedown requests about a person, we may hide the story while we look.</p></li>
+        <li><span class="gl-num" aria-hidden="true">3</span><h3>We review</h3><p>A person checks it against these guidelines and the consent record.</p></li>
+        <li><span class="gl-num" aria-hidden="true">4</span><h3>We let people know</h3><p>We tell the person who asked what we decided. We aim to respond within 48 hours.</p></li>
+      </ol>
 
-        <h2 id="private-details">Keep private details private</h2>
-        <p>Do not include home addresses, phone numbers, personal email addresses, medical records, or anything else a person would not want made public. Uploaded photos have EXIF and GPS location data stripped automatically.</p>
+      <section class="lp-card gl-breaks" aria-labelledby="glPrivacy">
+        <h2 id="glPrivacy">Behind the scenes</h2>
+        <p>Board Owners and Admins review every submission before it appears on the board or map. Uploaded photos have EXIF and GPS location data stripped automatically.</p>
+        <p>To ask for an edit or removal, use the <a href="/takedown.html">takedown request form</a> or email <a href="mailto:corkfolk+safety@someshbhardwaj.dev">corkfolk+safety@someshbhardwaj.dev</a>.</p>
+      </section>
 
-        <h2 id="respect">Be kind and truthful</h2>
-        <ul>
-          <li>No harassment, hate speech, threats, or impersonation.</li>
-          <li>Do not invent quotes or alter someone's words in a way that changes their meaning without asking them.</li>
-          <li>Credit photographers and storytellers accurately.</li>
-        </ul>
-
-        <h2 id="takedowns">Edits and removals</h2>
-        <p>Anyone named or pictured in a story can ask for it to be edited or taken down at any time using the <a href="/takedown.html">takedown request form</a> or by emailing <a href="mailto:corkfolk+safety@someshbhardwaj.dev">corkfolk+safety@someshbhardwaj.dev</a>. We aim to respond within 48 hours.</p>
-      </article>
+      <div class="lp-actions gl-foot">
+        <a class="btn-primary" href="/takedown.html">Request a takedown</a>
+        <a class="btn-ghost" href="/guide.html">Read the consent guide</a>
+      </div>
     </div>
   </main>
 

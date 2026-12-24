@@ -14,59 +14,82 @@
   <link rel="stylesheet" href="/src/styles/tokens.css" />
   <link rel="stylesheet" href="/src/styles/forms.css" />
   <link rel="stylesheet" href="/src/styles/app.css" />
+  <link rel="stylesheet" href="/src/styles/legal.css" />
 </head>
 <body class="cf-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header id="cf-chrome-header" class="cf-header"></header>
 
-  <main id="main-content" class="cf-main auth-narrow">
-    <div class="cf-page-head">
-      <div>
-        <span class="cf-eyebrow">Contact &amp; support</span>
-        <h1>Write to us</h1>
-        <p class="cf-lede">A person reads every message. Need a story edited or removed? Use the <a href="/takedown.html">takedown request form</a> or email our safety contact directly.</p>
+  <main id="main-content" class="lp-main">
+    <div class="lp-wrap wide">
+      <div class="ct-grid">
+        <div>
+          <div class="cf-page-head">
+            <div>
+              <span class="lp-hand">Get in touch</span>
+              <h1>Contact &amp; support</h1>
+              <p class="cf-lede">A person reads every message. Questions about a board, your account or early access are all welcome.</p>
+            </div>
+          </div>
+
+          <div id="contactBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
+
+          <form id="contactForm" class="lp-card ct-form" novalidate>
+            <div class="field">
+              <label for="contactTopic">Topic <span aria-hidden="true">*</span></label>
+              <select id="contactTopic" name="topic" required>
+                <option value="General question">General question</option>
+                <option value="Early access">Early access</option>
+                <option value="Safety or privacy">Safety or privacy</option>
+                <option value="Bug or error ID">Bug or error ID</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="contactEmail">Your email <span aria-hidden="true">*</span></label>
+              <input type="email" id="contactEmail" name="email" required autocomplete="email" placeholder="you@example.com" aria-describedby="contactEmailHint" />
+              <p class="hint" id="contactEmailHint">We'll reply to this address.</p>
+            </div>
+
+            <div class="field">
+              <label for="contactMessage">Message <span aria-hidden="true">*</span></label>
+              <textarea id="contactMessage" name="message" rows="6" required maxlength="2000" placeholder="Tell us what happened or what you need help with." aria-describedby="contactMessageHint"></textarea>
+              <p class="hint" id="contactMessageHint">Please don't include anyone's private details, like addresses or ID numbers.</p>
+            </div>
+
+            <div class="cf-actions-row">
+              <button type="submit" class="btn-primary">Send message</button>
+            </div>
+          </form>
+        </div>
+
+        <aside class="ct-side" aria-label="Other ways to reach us">
+          <section class="lp-card ct-takedown" aria-labelledby="ctTakedown">
+            <div class="lp-card-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 1-1h12l-2 4 2 4H5"/></svg><h2 id="ctTakedown">Want a story taken down?</h2></div>
+            <p>Need a story edited or removed? Use the takedown form. For story edits or removals, we aim to respond within 48 hours.</p>
+            <a class="ct-link" href="/takedown.html">Request a takedown &rarr;</a>
+          </section>
+
+          <section class="lp-card ct-safety" aria-labelledby="safetyContactHeading">
+            <div class="lp-card-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 8v4M12 16h.01"/></svg><h2 id="safetyContactHeading">Email us</h2></div>
+            <p>For takedowns, safety or privacy worries, email our safety contact directly:</p>
+            <a class="ct-link" href="mailto:corkfolk+safety@someshbhardwaj.dev">corkfolk+safety@someshbhardwaj.dev</a>
+            <p>For general questions, ideas or just to say hello, write to:</p>
+            <a class="ct-link" href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a>
+          </section>
+
+          <section class="lp-card ct-quick" aria-labelledby="ctQuick">
+            <h2 id="ctQuick">Quicker answers</h2>
+            <ul>
+              <li><a class="ct-link" href="/guide.html">Consent guide &rarr;</a></li>
+              <li><a class="ct-link" href="/guidelines.html">Community guidelines &rarr;</a></li>
+              <li><a class="ct-link" href="/privacy.html">Privacy policy &rarr;</a></li>
+            </ul>
+          </section>
+        </aside>
       </div>
     </div>
-
-    <div id="contactBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
-
-    <form id="contactForm" class="cf-panel" novalidate>
-      <div class="field">
-        <label for="contactTopic">Topic <span aria-hidden="true">*</span></label>
-        <select id="contactTopic" name="topic" required>
-          <option value="General question">General question</option>
-          <option value="Early access">Early access</option>
-          <option value="Safety or privacy">Safety or privacy</option>
-          <option value="Bug or error ID">Bug or error ID</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label for="contactEmail">Your email <span aria-hidden="true">*</span></label>
-        <input type="email" id="contactEmail" name="email" required autocomplete="email" placeholder="you@example.com" />
-      </div>
-
-      <div class="field">
-        <label for="contactMessage">Message <span aria-hidden="true">*</span></label>
-        <textarea id="contactMessage" name="message" rows="5" required maxlength="2000" placeholder="Tell us what happened or what you need help with."></textarea>
-      </div>
-
-      <div class="cf-actions-row">
-        <button type="submit" class="btn-primary">Send message</button>
-        <a class="btn-ghost" href="/takedown.html">Request a takedown</a>
-      </div>
-    </form>
-
-    <section class="cf-panel" style="margin-top:20px" aria-labelledby="safetyContactHeading">
-      <h2 id="safetyContactHeading" style="margin-top:0">Email us</h2>
-      <p style="color:var(--muted)">
-        For general questions, ideas or just to say hello, write to <a href="mailto:corkfolk@someshbhardwaj.dev">corkfolk@someshbhardwaj.dev</a>. We read every message.
-      </p>
-      <p style="margin-bottom:0;color:var(--muted)">
-        For takedowns, safety or privacy worries, email <a href="mailto:corkfolk+safety@someshbhardwaj.dev">corkfolk+safety@someshbhardwaj.dev</a> directly. For story edits or removals, we aim to respond within 48 hours.
-      </p>
-    </section>
   </main>
 
   <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
