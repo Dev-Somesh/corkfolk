@@ -7,7 +7,7 @@ import {
 import { esc } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
 import { authedFetch } from "/src/lib/api.js";
-import { renderEmpty, renderLoadError, renderSkeleton, showToast, statusTagHtml } from "/src/lib/ui.js";
+import { confirmDialog, openDialog, renderEmpty, renderLoadError, renderSkeleton, showToast, statusTagHtml } from "/src/lib/ui.js";
 
 const ACTIVE_WORKSPACE_KEY = "corkfolk.workspace.active";
 
@@ -480,96 +480,171 @@ function renderUsageAndLimitBanner() {
   }
 }
 
+/** Who can manage people (server checks the same rule on every write). */
+export function canManagePeople(role) {
+  const r = String(role || "").toLowerCase();
+  return r === "owner" || r === "admin";
+}
+
+/** Editors see the list read only. Contributors and Viewers do not see it (design CV6or). */
+export function canSeePeople(role) {
+  const r = String(role || "").toLowerCase();
+  return canManagePeople(r) || r === "editor";
+}
+
+export function initialsFor(name) {
+  const parts = String(name || "").replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] || "?").slice(0, 2);
+  return letters.toUpperCase();
+}
+
+function avatarTone(key) {
+  let h = 0;
+  for (const ch of String(key || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return `mem-av-${h % 5}`;
+}
+
+export function relativeDays(iso, now = Date.now()) {
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return "";
+  const days = Math.round((now - t) / 86400000);
+  const abs = Math.abs(days);
+  if (abs === 0) return "today";
+  if (abs === 1) return days > 0 ? "yesterday" : "tomorrow";
+  return days > 0 ? `${abs} days ago` : `in ${abs} days`;
+}
+
+/** What a role gains or keeps out of, for the change-role sheet. */
+export const ROLE_CHANGES = {
+  admin: [
+    ["+", "Can edit, approve, archive and delete any story"],
+    ["+", "Can invite people and manage boards"],
+    ["+", "Sees the review queue"],
+    ["-", "Still cannot delete the workspace or change billing"],
+  ],
+  editor: [
+    ["+", "Can edit, approve and archive any story"],
+    ["+", "Can make invite links for boards"],
+    ["-", "Cannot invite people to the workspace or change roles"],
+  ],
+  contributor: [
+    ["+", "Can see private boards"],
+    ["+", "Can send stories for review"],
+    ["-", "Cannot publish or edit other people's stories"],
+  ],
+  viewer: [
+    ["+", "Can read approved stories"],
+    ["-", "Cannot send stories or change anything"],
+  ],
+};
+
+function isSelfMember(m) {
+  return Boolean(
+    (state.currentUserId && m.user_id === state.currentUserId) ||
+      (state.currentUserEmail && m.email?.toLowerCase() === state.currentUserEmail.toLowerCase())
+  );
+}
+
+function firstName(m) {
+  const n = String(m?.display_name || m?.email || "them").trim();
+  return n.includes("@") ? n.split("@")[0] : n.split(/\s+/)[0];
+}
+
 function renderMembersSection() {
   const ws = getActiveWorkspace();
   const tbody = document.getElementById("membersTableBody");
-  const inviteForm = document.getElementById("inviteMemberForm");
+  const inviteCard = document.getElementById("memberInviteCard");
   const inviteRoleSelect = document.getElementById("inviteRole");
   const inviteSubmitBtn = document.getElementById("inviteSubmitBtn");
   const inviteEmailInput = document.getElementById("inviteEmail");
   const noteEl = document.getElementById("invitePermissionNote");
-  if (!ws || !tbody || !inviteForm || !inviteRoleSelect || !inviteSubmitBtn || !inviteEmailInput || !noteEl) {
+  const readOnlyNote = document.getElementById("membersReadOnlyNote");
+  const heading = document.getElementById("membersHeading");
+  if (!ws || !tbody || !inviteRoleSelect || !inviteSubmitBtn || !inviteEmailInput || !noteEl) {
     return;
   }
 
   const actorRole = String(ws.my_role || "viewer").toLowerCase();
+  const manager = canManagePeople(actorRole);
   const assignable = buildAssignableRoles(actorRole);
   const metrics = computeUsageMetrics(ws);
   const seatMetric = metrics.find((m) => m.key === "seats");
   const seatsFull = Boolean(seatMetric && !seatMetric.unlimited && seatMetric.used >= seatMetric.limit);
+  const members = Array.isArray(ws.members) ? ws.members : [];
 
-  inviteRoleSelect.innerHTML = (assignable.length ? assignable : ["editor", "contributor", "viewer"])
-    .map((r) => `<option value="${esc(r)}"${r === "editor" ? " selected" : ""}>${esc(roleLabel(r))}</option>`)
+  if (heading) {
+    const n = members.length;
+    heading.textContent = `${n} ${n === 1 ? "person" : "people"} in ${ws.name || "this workspace"}`;
+  }
+  if (inviteCard) inviteCard.hidden = !manager;
+  if (readOnlyNote) readOnlyNote.hidden = manager;
+
+  const prevRole = inviteRoleSelect.value;
+  inviteRoleSelect.innerHTML = assignable
+    .map((r) => `<option value="${esc(r)}">${esc(roleLabel(r))}</option>`)
     .join("");
+  inviteRoleSelect.value = assignable.includes(prevRole) ? prevRole : (assignable.includes("contributor") ? "contributor" : assignable[0] || "");
 
-  const canInvite = assignable.length > 0 && !seatsFull;
+  const canInvite = manager && !seatsFull;
   inviteEmailInput.disabled = !canInvite;
   inviteRoleSelect.disabled = !canInvite;
   inviteSubmitBtn.disabled = !canInvite;
-
-  if (assignable.length === 0) {
-    noteEl.textContent = `Your current role (${roleLabel(actorRole)}) cannot invite or change workspace members. Ask an owner or admin.`;
-    noteEl.hidden = false;
-  } else if (seatsFull) {
-    noteEl.textContent = `All ${seatMetric.limit} member seats on the ${planLabel(ws.plan_key)} plan are in use. Remove an inactive member to free a seat.`;
+  if (manager && seatsFull) {
+    noteEl.textContent = `All ${seatMetric.limit} seats on the ${planLabel(ws.plan_key)} plan are in use. Remove someone or cancel an invite to free a seat.`;
     noteEl.hidden = false;
   } else {
     noteEl.hidden = true;
     noteEl.textContent = "";
   }
 
-  const members = Array.isArray(ws.members) ? ws.members : [];
   if (members.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5">No members found in this workspace yet.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="4">No one here yet. Invite someone to get started.</td></tr>`;
     return;
   }
 
   tbody.innerHTML = members
     .map((m) => {
-      const isSelf =
-        (state.currentUserId && m.user_id === state.currentUserId) ||
-        (state.currentUserEmail && m.email?.toLowerCase() === state.currentUserEmail.toLowerCase()) ||
-        (state.demoMode && actorRole === m.role && m.display_name === "Maya Lin");
+      const isSelf = isSelfMember(m);
       const memberName = m.display_name || m.email || "Workspace member";
-      const canManage = canManageTargetMember(actorRole, m.role, isSelf);
-      const roleOptions = buildAssignableRoles(actorRole);
-
+      const canManage = manager && canManageTargetMember(actorRole, m.role, isSelf);
+      const joined = m.created_at ? `Joined ${formatShortDate(m.created_at)}` : "";
+      const pillClass = m.role === "owner" ? "mem-role-pill" : "mem-role-pill soft";
       const roleCell = canManage
-        ? `<select class="ws-inline-select" data-role-select="${esc(m.user_id)}" aria-label="Role for ${esc(memberName)}">
-            ${roleOptions
-              .map(
-                (r) =>
-                  `<option value="${esc(r)}"${r === m.role ? " selected" : ""}>${esc(roleLabel(r))}</option>`
-              )
+        ? `<select class="ws-inline-select mem-role-select" data-role-select="${esc(m.user_id)}" aria-label="Role for ${esc(memberName)}">
+            ${assignable
+              .map((r) => `<option value="${esc(r)}"${r === m.role ? " selected" : ""}>${esc(roleLabel(r))}</option>`)
               .join("")}
-          </select>`
-        : `<span class="cf-pill">${esc(roleLabel(m.role))}</span>${isSelf ? ` <span class="hint">(you)</span>` : ""}`;
+          </select><span class="mem-role-text mem-role-phone">${esc(roleLabel(m.role))}</span>`
+        : `<span class="${pillClass}">${esc(roleLabel(m.role))}</span>`;
 
-      const statusTone = m.status === "invited" ? "warn" : "ok";
-      const statusText = m.status === "invited" ? "Invited" : "Active";
-
-      const actionButtons = [];
+      const actions = [];
       if (canManage) {
-        actionButtons.push(
-          `<button type="button" class="btn-danger btn-sm" data-remove-member="${esc(m.user_id)}" aria-label="Remove ${esc(memberName)}">Remove</button>`
+        actions.push(
+          `<button type="button" class="mem-link danger" data-remove-member="${esc(m.user_id)}" aria-label="Remove ${esc(memberName)}">Remove</button>`,
+          `<button type="button" class="mem-kebab" data-member-menu="${esc(m.user_id)}" aria-label="Options for ${esc(memberName)}">&#8942;</button>`
         );
       }
-      if (actorRole === "owner" && !isSelf && m.role !== "owner" && m.status !== "invited") {
-        actionButtons.push(
-          `<button type="button" class="btn-ghost btn-sm" data-transfer-owner="${esc(m.user_id)}" aria-label="Transfer ownership to ${esc(memberName)}">Make owner</button>`
+      if (actorRole === "owner" && !isSelf && m.role !== "owner") {
+        actions.unshift(
+          `<button type="button" class="mem-link" data-transfer-owner="${esc(m.user_id)}" aria-label="Make ${esc(memberName)} the Owner">Make owner</button>`
         );
       }
 
       return `
-        <tr>
+        <tr data-member-row="${esc(m.user_id)}">
           <th scope="row">
-            <div>${esc(memberName)}</div>
-            <div class="hint" style="font-weight: 400;">${esc(m.email || "")}</div>
+            <div class="mem-person">
+              <span class="mem-avatar ${avatarTone(m.user_id || m.email)}" aria-hidden="true">${esc(initialsFor(memberName))}</span>
+              <div>
+                <div class="mem-name">${esc(memberName)}${isSelf ? ' <span class="mem-you">(you)</span>' : ""}</div>
+                <div class="mem-email">${esc(m.email || "")}</div>
+                <div class="mem-meta mem-meta-phone">${esc(joined)}</div>
+              </div>
+            </div>
           </th>
           <td>${roleCell}</td>
-          <td><span class="cf-pill ${statusTone}">${esc(statusText)}</span></td>
-          <td>${esc(formatShortDate(m.created_at))}</td>
-          <td><div class="cf-actions-row" style="margin-top: 0;">${actionButtons.length ? actionButtons.join("") : '<span class="hint">No actions</span>'}</div></td>
+          <td class="mem-col-joined mem-meta">${esc(m.created_at ? formatShortDate(m.created_at) : "")}</td>
+          <td class="mem-actions">${actions.join("")}</td>
         </tr>
       `;
     })
@@ -590,7 +665,7 @@ function renderBoardsSection() {
   const isContributorOrEditor = actorRole === "contributor" || actorRole === "editor";
 
   if (usageSection) usageSection.hidden = !isOwnerOrAdmin;
-  if (membersSection) membersSection.hidden = !isOwnerOrAdmin;
+  if (membersSection) membersSection.hidden = !canSeePeople(actorRole);
 
   const boards = Array.isArray(ws.boards) ? ws.boards : [];
   const pendingTotal = Number(ws.pendingReviewCount ?? boards.reduce((s, b) => s + Number(b.pending_review_count || 0), 0));
@@ -698,34 +773,39 @@ function renderPendingInvites() {
   const ws = getActiveWorkspace();
   const wrap = document.getElementById("pendingInvitesWrap");
   const listEl = document.getElementById("pendingInvitesList");
+  const headingEl = document.getElementById("pendingInvitesHeading");
   if (!ws || !wrap || !listEl) return;
 
-  const actorRole = String(ws.my_role || "viewer").toLowerCase();
-  const canManage = actorRole === "owner" || actorRole === "admin";
+  const canManage = canManagePeople(ws.my_role);
   if (canManage && ws.pendingInvites === null) {
     wrap.hidden = false;
-    listEl.innerHTML = `<p class="hint" role="alert">Pending invites could not be loaded. Use Refresh to try again.</p>`;
+    listEl.innerHTML = `<p class="hint" role="alert" style="padding: 12px 20px; margin: 0;">We could not load pending invites. Use Refresh to try again.</p>`;
     return;
   }
   const invites = Array.isArray(ws.pendingInvites) ? ws.pendingInvites : [];
   wrap.hidden = !canManage || invites.length === 0;
   if (wrap.hidden) return;
+  if (headingEl) headingEl.textContent = `Pending invites (${invites.length})`;
 
+  const now = Date.now();
   listEl.innerHTML = invites
-    .map(
-      (inv) => `
-      <div class="cf-card" style="padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-        <div>
-          <strong>${esc(inv.email)}</strong>
-          <div class="hint">Role: ${esc(roleLabel(inv.role))} · Expires ${esc(formatShortDate(inv.expires_at))}</div>
-        </div>
-        <div class="cf-actions-row" style="margin-top:0;">
-          <button type="button" class="btn-ghost btn-sm" data-resend-invite="${esc(inv.id)}">Resend</button>
-          <button type="button" class="btn-danger btn-sm" data-revoke-invite="${esc(inv.id)}">Revoke</button>
-        </div>
-      </div>
-    `
-    )
+    .map((inv) => {
+      const expired = new Date(inv.expires_at).getTime() <= now;
+      const when = expired
+        ? `Expired ${relativeDays(inv.expires_at, now)}`
+        : `Sent ${relativeDays(inv.created_at, now)}`;
+      return `
+      <div class="mem-invite-row" data-invite-row="${esc(inv.id)}">
+        <span class="mem-invite-email">${esc(inv.email)}</span>
+        <span class="mem-role-pill soft">${esc(roleLabel(inv.role))}</span>
+        <span class="mem-invite-when${expired ? " expired" : ""}">${esc(when)}</span>
+        <span>
+          <button type="button" class="mem-link" data-resend-invite="${esc(inv.id)}">Resend</button>
+          <button type="button" class="mem-link" data-copy-invite="${esc(inv.id)}">Copy link</button>
+          <button type="button" class="mem-link danger" data-revoke-invite="${esc(inv.id)}">Revoke</button>
+        </span>
+      </div>`;
+    })
     .join("");
 }
 
@@ -965,30 +1045,22 @@ async function handleInviteSubmit(event) {
     return;
   }
 
+  const btn = document.getElementById("inviteSubmitBtn");
+  if (btn) btn.disabled = true;
   try {
-    try {
-      await apiFetch(`/api/workspaces/${encodeURIComponent(ws.id)}/members`, {
-        method: "POST",
-        body: { email, role },
-      });
-      form.reset();
-      setBanner(banner, "success", `<div><strong>Member invited:</strong> ${esc(email)} added as ${esc(roleLabel(role))}.</div>`);
-      await switchWorkspace(ws.id);
-    } catch (memberErr) {
-      if (memberErr?.status === 404) {
-        await apiFetch(`/api/workspaces/${encodeURIComponent(ws.id)}/invites`, {
-          method: "POST",
-          body: { email, role },
-        });
-        form.reset();
-        setBanner(banner, "success", `<div><strong>Invitation emailed:</strong> ${esc(email)} invited as ${esc(roleLabel(role))}.</div>`);
-        await switchWorkspace(ws.id);
-      } else {
-        throw memberErr;
-      }
-    }
+    const res = await apiFetch(`/api/workspaces/${encodeURIComponent(ws.id)}/invites`, {
+      method: "POST",
+      body: { email, role },
+    });
+    form.reset();
+    state.lastInviteLinks = { ...(state.lastInviteLinks || {}), [res?.invite?.id]: res?.acceptUrl };
+    showToast({ type: "success", message: `Invite sent to ${email} as ${roleLabel(role)}.` });
+    await switchWorkspace(ws.id);
   } catch (err) {
-    setBanner(banner, "error", `<div><strong>Invite failed:</strong> ${esc(err.message)}</div>`);
+    showToast({ type: "error", message: `We could not send that invite. ${err.message}` });
+  } finally {
+    if (btn) btn.disabled = false;
+    renderMembersSection();
   }
 }
 
@@ -1016,10 +1088,10 @@ async function handleRoleChange(userId, newRole) {
       method: "PATCH",
       body: { role: newRole },
     });
-    setBanner(banner, "success", `<div><strong>Role updated:</strong> Member role changed to ${esc(roleLabel(newRole))}.</div>`);
+    showToast({ type: "success", message: `Role changed to ${roleLabel(newRole)}.` });
     await switchWorkspace(ws.id);
   } catch (err) {
-    setBanner(banner, "error", `<div><strong>Role update failed:</strong> ${esc(err.message)}</div>`);
+    showToast({ type: "error", message: `We could not change that role. ${err.message}` });
     renderMembersSection();
   }
 }
@@ -1041,11 +1113,87 @@ async function handleRemoveMember(userId, storyAction = "keep") {
     await apiFetch(`/api/workspaces/${encodeURIComponent(ws.id)}/members/${encodeURIComponent(userId)}?storyAction=${encodeURIComponent(storyAction)}`, {
       method: "DELETE",
     });
-    setBanner(banner, "success", "<div><strong>Member removed.</strong></div>");
+    showToast({ type: "success", message: "Removed from the workspace." });
     await switchWorkspace(ws.id);
   } catch (err) {
-    setBanner(banner, "error", `<div><strong>Unable to remove member:</strong> ${esc(err.message)}</div>`);
+    showToast({ type: "error", message: `We could not remove them. ${err.message}` });
   }
+}
+
+async function openChangeRoleSheet(member, preselect = "") {
+  const ws = getActiveWorkspace();
+  if (!ws) return;
+  const assignable = buildAssignableRoles(ws.my_role).filter((r) => r !== member.role);
+  if (!assignable.length) return;
+  const name = firstName(member);
+  let target = assignable.includes(preselect) ? preselect : assignable[0];
+
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `
+    <div class="mem-fromto">
+      <div class="field"><label>From</label><input type="text" readonly value="${esc(roleLabel(member.role))}" aria-label="Current role" /></div>
+      <span class="mem-arrow" aria-hidden="true">&rarr;</span>
+      <div class="field"><label for="memRoleTo">To</label><select id="memRoleTo">${assignable
+        .map((r) => `<option value="${esc(r)}"${r === target ? " selected" : ""}>${esc(roleLabel(r))}</option>`)
+        .join("")}</select></div>
+    </div>
+    <div class="mem-change-box"><strong>What changes for ${esc(name)}</strong><ul class="mem-change-list" data-change-list></ul></div>
+    <p class="mem-note">${esc(name)} gets an email about the change. It is logged in the audit log. Admins can't make someone Owner or change another Admin.</p>`;
+  const list = wrap.querySelector("[data-change-list]");
+  const select = wrap.querySelector("#memRoleTo");
+  let confirmBtn = null;
+  const paint = () => {
+    list.innerHTML = (ROLE_CHANGES[target] || [])
+      .map(([sign, text]) => `<li class="${sign === "-" ? "minus" : ""}">${esc(text)}</li>`)
+      .join("");
+    if (confirmBtn) confirmBtn.textContent = `Make ${name} ${/^[aeiou]/i.test(roleLabel(target)) ? "an" : "a"} ${roleLabel(target)}`;
+  };
+  select.addEventListener("change", () => { target = select.value; paint(); });
+  paint();
+
+  const pending = openDialog({
+    title: `Change ${name}'s role`,
+    contentNode: wrap,
+    variant: "confirm",
+    actions: [
+      { label: "Cancel", value: "cancel", variant: "ghost" },
+      { label: "Confirm", value: "confirm", variant: "primary" },
+    ],
+  });
+  confirmBtn = [...document.querySelectorAll("dialog.cf-dialog .cf-dialog-foot .btn-primary")].pop() || null;
+  paint();
+  if ((await pending) === "confirm") await handleRoleChange(member.user_id, target);
+  else renderMembersSection();
+}
+
+async function openRemoveSheet(member) {
+  const ws = getActiveWorkspace();
+  if (!ws) return;
+  const name = firstName(member);
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `
+    <fieldset style="border:0;padding:0;margin:12px 0 0;">
+      <legend class="sr-only">What happens to ${esc(name)}'s stories</legend>
+      <label class="mem-choice"><input type="radio" name="memStoryAction" value="keep" checked />
+        <span><strong>Keep the stories, credit stays with ${esc(name)}</strong><small>Recommended. Stories stay live.</small></span></label>
+      <label class="mem-choice"><input type="radio" name="memStoryAction" value="archive" />
+        <span><strong>Archive their stories</strong><small>Hidden from boards and the map, and you can bring them back later.</small></span></label>
+    </fieldset>`;
+  const result = await openDialog({
+    title: `Remove ${name} from this workspace?`,
+    body: `${name} will lose access straight away, including every private board here. Choose what happens to the stories they pinned.`,
+    contentNode: wrap,
+    variant: "confirm",
+    actions: [
+      { label: "Cancel", value: "cancel", variant: "ghost", autofocus: true },
+      {
+        label: `Remove ${name}`,
+        variant: "danger",
+        onClick: (dlg) => dlg.close(wrap.querySelector('input[name="memStoryAction"]:checked')?.value || "keep"),
+      },
+    ],
+  });
+  if (result === "keep" || result === "archive") await handleRemoveMember(member.user_id, result);
 }
 
 async function handleTransferOwnership(userId) {
@@ -1172,46 +1320,56 @@ function bindEvents() {
   document.getElementById("createWorkspaceForm")?.addEventListener("submit", handleCreateWorkspace);
   document.getElementById("inviteMemberForm")?.addEventListener("submit", handleInviteSubmit);
 
-  document.getElementById("membersTableBody")?.addEventListener("change", (e) => {
+  document.getElementById("membersTableBody")?.addEventListener("change", async (e) => {
     const select = e.target.closest("[data-role-select]");
     if (!select) return;
-    handleRoleChange(select.dataset.roleSelect, select.value);
+    const userId = select.dataset.roleSelect;
+    const ws = getActiveWorkspace();
+    const member = ws?.members?.find((m) => m.user_id === userId);
+    const chosen = select.value;
+    if (member) select.value = member.role;
+    if (member && chosen !== member.role) await openChangeRoleSheet(member, chosen);
   });
 
-  document.getElementById("membersTableBody")?.addEventListener("click", (e) => {
+  document.getElementById("membersTableBody")?.addEventListener("click", async (e) => {
+    const ws = getActiveWorkspace();
+    const findMember = (id) => ws?.members?.find((m) => m.user_id === id);
+
     const removeBtn = e.target.closest("[data-remove-member]");
     if (removeBtn) {
-      const userId = removeBtn.dataset.removeMember;
-      const ws = getActiveWorkspace();
-      const member = ws?.members?.find((m) => m.user_id === userId);
-      const label = member?.display_name || member?.email || "this member";
-      openConfirmDialog({
-        title: "Remove workspace member",
-        body: `Remove ${label} from ${ws?.name || "this workspace"}? They will lose access to private workspace boards.`,
-        proceedLabel: "Remove member",
-        danger: true,
-        showStoryChoice: true,
-        onConfirm: () => {
-          const selected = document.querySelector('input[name="removeStoryAction"]:checked')?.value || "keep";
-          return handleRemoveMember(userId, selected);
-        },
+      const member = findMember(removeBtn.dataset.removeMember);
+      if (member) await openRemoveSheet(member);
+      return;
+    }
+
+    const menuBtn = e.target.closest("[data-member-menu]");
+    if (menuBtn) {
+      const member = findMember(menuBtn.dataset.memberMenu);
+      if (!member) return;
+      const choice = await openDialog({
+        title: member.display_name || member.email || "Member",
+        body: `${member.email || ""} · ${roleLabel(member.role)}`,
+        actions: [
+          { label: "Change role", value: "role", variant: "primary" },
+          { label: "Remove", value: "remove", variant: "danger" },
+        ],
       });
+      if (choice === "role") await openChangeRoleSheet(member);
+      if (choice === "remove") await openRemoveSheet(member);
       return;
     }
 
     const transferBtn = e.target.closest("[data-transfer-owner]");
     if (transferBtn) {
       const userId = transferBtn.dataset.transferOwner;
-      const ws = getActiveWorkspace();
-      const member = ws?.members?.find((m) => m.user_id === userId);
-      const label = member?.display_name || member?.email || "this member";
-      openConfirmDialog({
-        title: "Transfer workspace ownership",
-        body: `Make ${label} the Owner of ${ws?.name || "this workspace"}? Your role will become Admin.`,
-        proceedLabel: "Transfer ownership",
-        danger: false,
-        onConfirm: () => handleTransferOwnership(userId),
+      const member = findMember(userId);
+      const label = member?.display_name || member?.email || "this person";
+      const ok = await confirmDialog({
+        title: "Hand over this workspace?",
+        body: `${label} becomes the Owner of ${ws?.name || "this workspace"}. You become an Admin.`,
+        confirmLabel: "Make them Owner",
       });
+      if (ok) await handleTransferOwnership(userId);
     }
   });
 
@@ -1229,34 +1387,67 @@ function bindEvents() {
 
   document.getElementById("pendingInvitesList")?.addEventListener("click", async (e) => {
     const ws = getActiveWorkspace();
-    const banner = document.getElementById("workspaceBanner");
     if (!ws) return;
-    const resendBtn = e.target.closest("[data-resend-invite]");
-    if (resendBtn) {
-      const inviteId = resendBtn.dataset.resendInvite;
-      resendBtn.disabled = true;
+    const base = `/api/workspaces/${encodeURIComponent(ws.id)}/invites`;
+    const btn = e.target.closest("[data-resend-invite],[data-copy-invite],[data-revoke-invite]");
+    if (!btn) return;
+    const inviteId = btn.dataset.resendInvite || btn.dataset.copyInvite || btn.dataset.revokeInvite;
+    const invite = (ws.pendingInvites || []).find((i) => i.id === inviteId);
+    const email = invite?.email || "them";
+
+    if (btn.dataset.resendInvite) {
+      btn.disabled = true;
       try {
-        await apiFetch(`/api/workspaces/${encodeURIComponent(ws.id)}/invites/${encodeURIComponent(inviteId)}/resend`, { method: "POST" });
-        setBanner(banner, "success", "<div><strong>Invitation resent.</strong></div>");
+        await apiFetch(`${base}/${encodeURIComponent(inviteId)}/resend`, { method: "POST" });
+        showToast({ type: "success", message: `Invite sent again to ${email}. It now expires in 7 days.` });
         await switchWorkspace(ws.id);
       } catch (err) {
-        setBanner(banner, "error", `<div><strong>Could not resend invite:</strong> ${esc(err.message)}</div>`);
-        resendBtn.disabled = false;
+        showToast({ type: "error", message: `We could not resend that invite. ${err.message}` });
+        btn.disabled = false;
       }
       return;
     }
-    const revokeBtn = e.target.closest("[data-revoke-invite]");
-    if (revokeBtn) {
-      const inviteId = revokeBtn.dataset.revokeInvite;
-      revokeBtn.disabled = true;
+
+    if (btn.dataset.copyInvite) {
+      btn.disabled = true;
       try {
-        await apiFetch(`/api/workspaces/${encodeURIComponent(ws.id)}/invites/${encodeURIComponent(inviteId)}`, { method: "DELETE" });
-        setBanner(banner, "success", "<div><strong>Invitation revoked.</strong></div>");
-        await switchWorkspace(ws.id);
+        let url = state.lastInviteLinks?.[inviteId];
+        if (!url) {
+          const ok = await confirmDialog({
+            title: "Make a new invite link?",
+            body: `For safety we only keep a scrambled copy of each link. Copying makes a fresh link for ${email}, and any older link stops working.`,
+            confirmLabel: "Make and copy link",
+          });
+          if (!ok) return;
+          const res = await apiFetch(`${base}/${encodeURIComponent(inviteId)}/link`, { method: "POST" });
+          url = res?.acceptUrl;
+          state.lastInviteLinks = { ...(state.lastInviteLinks || {}), [inviteId]: url };
+        }
+        await navigator.clipboard.writeText(url);
+        showToast({ type: "success", message: "Invite link copied. Only share it with the person it is for." });
       } catch (err) {
-        setBanner(banner, "error", `<div><strong>Could not revoke invite:</strong> ${esc(err.message)}</div>`);
-        revokeBtn.disabled = false;
+        showToast({ type: "error", message: `We could not copy the link. ${err?.message || ""}`.trim() });
+      } finally {
+        btn.disabled = false;
       }
+      return;
+    }
+
+    const ok = await confirmDialog({
+      title: `Revoke the invite for ${email}?`,
+      body: "Their link stops working straight away. You can invite them again later.",
+      confirmLabel: "Revoke invite",
+      danger: true,
+    });
+    if (!ok) return;
+    btn.disabled = true;
+    try {
+      await apiFetch(`${base}/${encodeURIComponent(inviteId)}`, { method: "DELETE" });
+      showToast({ type: "success", message: `Invite for ${email} revoked.` });
+      await switchWorkspace(ws.id);
+    } catch (err) {
+      showToast({ type: "error", message: `We could not revoke that invite. ${err.message}` });
+      btn.disabled = false;
     }
   });
 

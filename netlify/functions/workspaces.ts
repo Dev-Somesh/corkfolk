@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import { verifyBearerToken, withRequestAuth } from "./_lib/auth";
+import { writeWorkspaceAudit } from "./_lib/audit";
 import { withServiceContext, type DbClient } from "./_lib/db";
 import { getAppBaseUrl, sendWorkspaceInviteEmail } from "./_lib/email";
 import {
@@ -542,6 +543,16 @@ export default async function handler(
           );
           const inserted = insRes.rows[0];
 
+          await writeWorkspaceAudit({
+            actorUserId: user.userId,
+            actorEmail: user.email,
+            action: "workspace.member_add",
+            targetType: "workspace_member",
+            targetId: inserted.user_id,
+            workspaceId: ws.id,
+            meta: { role: inserted.role },
+          });
+
           await sendWorkspaceInviteEmail({
             to: targetAccount.email,
             inviterName: user.displayName || user.email || "A teammate",
@@ -620,6 +631,16 @@ export default async function handler(
              RETURNING user_id, role, updated_at`,
             [ws.id, targetUserId, body.role]
           );
+
+          await writeWorkspaceAudit({
+            actorUserId: user.userId,
+            actorEmail: user.email,
+            action: "workspace.member_role_change",
+            targetType: "workspace_member",
+            targetId: targetUserId,
+            workspaceId: ws.id,
+            meta: { from: target.role, to: body.role },
+          });
 
           return {
             member: {
@@ -704,6 +725,16 @@ export default async function handler(
              WHERE workspace_id = $1::uuid AND user_id = $2`,
             [ws.id, targetUserId]
           );
+
+          await writeWorkspaceAudit({
+            actorUserId: user.userId,
+            actorEmail: user.email,
+            action: "workspace.member_remove",
+            targetType: "workspace_member",
+            targetId: targetUserId,
+            workspaceId: ws.id,
+            meta: { previousRole: target.role, storyAction },
+          });
 
           return { removed: true, userId: targetUserId, storyAction };
         }
