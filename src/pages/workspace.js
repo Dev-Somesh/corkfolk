@@ -520,7 +520,7 @@ export const ROLE_CHANGES = {
     ["+", "Can edit, approve, archive and delete any story"],
     ["+", "Can invite people and manage boards"],
     ["+", "Sees the review queue"],
-    ["-", "Still cannot delete the workspace or change billing"],
+    ["-", "Still cannot delete the workspace"],
   ],
   editor: [
     ["+", "Can edit, approve and archive any story"],
@@ -1138,7 +1138,7 @@ async function openChangeRoleSheet(member, preselect = "") {
         .join("")}</select></div>
     </div>
     <div class="mem-change-box"><strong>What changes for ${esc(name)}</strong><ul class="mem-change-list" data-change-list></ul></div>
-    <p class="mem-note">${esc(name)} gets an email about the change. It is logged in the audit log. Admins can't make someone Owner or change another Admin.</p>`;
+    <p class="mem-note">The change is logged in the audit log. Admins can't make someone Owner or change another Admin.</p>`;
   const list = wrap.querySelector("[data-change-list]");
   const select = wrap.querySelector("#memRoleTo");
   let confirmBtn = null;
