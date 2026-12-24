@@ -117,6 +117,76 @@
       font-size: 1.35rem;
       color: var(--deep);
     }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .mem-section { margin: 28px 0; }
+    .mem-eyebrow { font-family: var(--font-hand); font-size: 22px; color: var(--ocean); text-transform: none; letter-spacing: 0; }
+    .mem-title { font-family: var(--font-serif); font-weight: 500; font-size: clamp(1.6rem, 3vw, 2.3rem); color: var(--deep); margin: 2px 0 6px; }
+    .mem-lede { margin: 0 0 18px; color: var(--muted); }
+    .mem-card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-xl); margin-bottom: 18px; }
+    .mem-invite-card { padding: 20px; }
+    .mem-card-title { font-family: var(--font-serif); font-weight: 500; font-size: 1.3rem; color: var(--deep); margin: 0; }
+    .mem-invites-card .mem-card-title { padding: 18px 20px 12px; border-bottom: 1px solid var(--line); }
+    .mem-hint { margin: 8px 0 0; font-size: 13px; }
+    .mem-readonly { margin: 0 0 12px; }
+    .mem-table { width: 100%; border-collapse: collapse; }
+    .mem-table thead th { text-align: left; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 12px 20px; background: var(--paper); border-bottom: 1px solid var(--line); }
+    .mem-table thead th:first-child { border-top-left-radius: var(--radius-xl); }
+    .mem-table thead th:last-child { border-top-right-radius: var(--radius-xl); }
+    .mem-table td, .mem-table tbody th { padding: 10px 20px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; font-weight: 400; }
+    .mem-table tbody tr:last-child > * { border-bottom: 0; }
+    .mem-person { display: flex; align-items: center; gap: 12px; }
+    .mem-avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #fff; }
+    .mem-av-0 { background: var(--teal); } .mem-av-1 { background: var(--ocean); } .mem-av-2 { background: var(--green); } .mem-av-3 { background: var(--deep); } .mem-av-4 { background: var(--pin); }
+    .mem-name { font-weight: 600; color: var(--ink); font-size: 14.5px; }
+    .mem-email, .mem-meta { font-size: 12.5px; color: var(--muted); }
+    .mem-meta-phone { display: none; }
+    .mem-role-pill { display: inline-block; padding: 2px 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; background: var(--deep); color: #fff; }
+    .mem-role-pill.soft { background: #E8F3F2; color: var(--deep); }
+    .mem-role-text { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .mem-actions { text-align: right; white-space: nowrap; }
+    .mem-link { background: none; border: 0; padding: 8px 4px; min-height: 44px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ocean); cursor: pointer; }
+    .mem-link:hover { text-decoration: underline; }
+    .mem-link.danger { color: var(--pin); }
+    .mem-kebab { display: none; background: none; border: 0; width: 44px; height: 44px; border-radius: 8px; font-size: 20px; color: var(--ink); cursor: pointer; }
+    .mem-you { font-size: 12px; color: var(--muted); font-weight: 400; }
+    .mem-invite-row { display: flex; align-items: center; gap: 12px; padding: 8px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+    .mem-invite-row:last-child { border-bottom: 0; }
+    .mem-invite-email { flex: 1 1 200px; font-weight: 600; font-size: 14.5px; overflow-wrap: anywhere; }
+    .mem-invite-when { font-size: 13px; color: var(--muted); min-width: 120px; }
+    .mem-invite-when.expired { color: var(--pin); }
+    .mem-change-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+    .mem-change-box { margin-top: 14px; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: #F5FAFA; }
+    .mem-change-box strong { font-size: 14px; }
+    .mem-change-list li::before { content: "+"; color: var(--teal); margin-right: 10px; font-weight: 600; }
+    .mem-change-list li.minus::before { content: "\2212"; color: var(--muted); }
+    .mem-fromto { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: end; margin-top: 12px; }
+    .mem-fromto .field { margin: 0; }
+    .mem-fromto input[readonly] { background: var(--paper); color: var(--muted); }
+    .mem-note { font-size: 12.5px; color: var(--muted); margin: 12px 0 0; }
+    .mem-choice { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-lg); margin-top: 10px; cursor: pointer; }
+    .mem-choice:has(input:checked) { border-color: var(--ocean); background: #F5FAFA; }
+    .mem-choice input { margin-top: 3px; }
+    .mem-choice small { display: block; color: var(--muted); font-size: 12.5px; }
+    @media (max-width: 640px) {
+      .mem-table thead { display: none; }
+      .mem-table, .mem-table tbody, .mem-table tr { display: block; width: 100%; }
+      .mem-table tr { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+      .mem-table tbody tr:last-child { border-bottom: 0; }
+      .mem-table td, .mem-table tbody th { padding: 0; border: 0; }
+      .mem-table tbody th { flex: 1 1 auto; min-width: 0; }
+      .mem-col-joined { display: none; }
+      .mem-meta-phone { display: block; }
+      .mem-role-select { display: none; }
+      .mem-role-phone { display: inline; }
+      .mem-actions .mem-link { display: none; }
+      .mem-kebab { display: inline-grid; place-items: center; }
+      .mem-invite-row { padding: 12px 14px; }
+      .mem-invite-email { flex-basis: 100%; }
+      .mem-fromto { grid-template-columns: 1fr; }
+      .mem-fromto .mem-arrow { display: none; }
+    }
+    @media (min-width: 641px) { .mem-role-phone { display: none; } }
   </style>
 </head>
 <body class="cf-app">
@@ -191,72 +261,64 @@
         <div id="myStoriesList"></div>
       </section>
 
-      <section id="membersSection" class="cf-panel" aria-labelledby="membersHeading">
-        <h2 id="membersHeading">Members &amp; roles</h2>
+      <section id="membersSection" class="mem-section" aria-labelledby="membersHeading" hidden>
+        <div class="mem-head">
+          <span class="cf-eyebrow mem-eyebrow">Members &amp; roles</span>
+          <h2 id="membersHeading" class="mem-title">People in this workspace</h2>
+          <p class="mem-lede">Everyone here can see your private boards. What they can do depends on their role.</p>
+        </div>
 
-        <details class="ws-role-guide">
-          <summary>Workspace role permissions</summary>
-          <ul class="ws-role-list">
-            <li><strong>Owner:</strong> Full workspace control, billing, member management, and ownership transfer. One owner per workspace.</li>
-            <li><strong>Admin:</strong> Manage boards, settings, invites, and members (cannot promote to or remove owners or other admins).</li>
-            <li><strong>Editor:</strong> Create, edit, publish, and remove stories, view consent records, and create invite links.</li>
-            <li><strong>Contributor:</strong> View private boards and submit stories to the review queue; cannot publish.</li>
-            <li><strong>Viewer:</strong> Read-only access to public, unlisted, and private workspace boards.</li>
-          </ul>
-        </details>
+        <div id="memberInviteCard" class="mem-card mem-invite-card">
+          <h3 class="mem-card-title">Invite someone</h3>
+          <form id="inviteMemberForm" class="ws-invite-form" novalidate>
+            <div class="field">
+              <label for="inviteEmail">Email</label>
+              <input type="email" id="inviteEmail" name="email" required maxlength="254" autocomplete="email"
+                placeholder="name@example.com" aria-describedby="inviteEmailHint" data-error="inviteEmailError" />
+              <span id="inviteEmailError" class="field-error" role="alert"></span>
+            </div>
+            <div class="field">
+              <label for="inviteRole">Role</label>
+              <select id="inviteRole" name="role"></select>
+            </div>
+            <button id="inviteSubmitBtn" type="submit" class="btn-primary">Send invite</button>
+          </form>
+          <p id="inviteEmailHint" class="hint mem-hint">They get an email with a link to join. Invites expire after 7 days.</p>
+          <p id="invitePermissionNote" class="hint mem-hint" hidden></p>
+        </div>
 
-        <form id="inviteMemberForm" class="ws-invite-form" novalidate>
-          <div class="field">
-            <label for="inviteEmail">Member email</label>
-            <input
-              type="email"
-              id="inviteEmail"
-              name="email"
-              required
-              maxlength="254"
-              autocomplete="email"
-              placeholder="teammate@example.org"
-              aria-describedby="inviteEmailHint"
-              data-error="inviteEmailError"
-            />
-            <p id="inviteEmailHint" class="hint">They'll get an email invite, or join straight away if they already have an account.</p>
-            <span id="inviteEmailError" class="field-error" role="alert"></span>
-          </div>
-          <div class="field">
-            <label for="inviteRole">Role</label>
-            <select id="inviteRole" name="role" aria-describedby="inviteRoleHint">
-              <option value="editor" selected>Editor</option>
-              <option value="contributor">Contributor</option>
-              <option value="viewer">Viewer</option>
-              <option value="admin">Admin</option>
-            </select>
-            <p id="inviteRoleHint" class="hint">See what each role can do above.</p>
-          </div>
-          <button id="inviteSubmitBtn" type="submit" class="btn-primary">Invite member</button>
-        </form>
+        <p id="membersReadOnlyNote" class="hint mem-readonly" hidden>Only the Owner and Admins can invite people or change roles.</p>
 
-        <p id="invitePermissionNote" class="hint" hidden style="margin-bottom: 14px;"></p>
-
-        <div class="table-wrapper" style="margin-top: 16px;">
-          <table class="cf-table">
-            <caption>Workspace members and roles</caption>
+        <div class="mem-card mem-list-card">
+          <table class="mem-table">
+            <caption class="sr-only">Workspace members and roles</caption>
             <thead>
               <tr>
-                <th scope="col">Member</th>
+                <th scope="col">Name</th>
                 <th scope="col">Role</th>
-                <th scope="col">Status</th>
-                <th scope="col">Added</th>
-                <th scope="col">Actions</th>
+                <th scope="col">Joined</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody id="membersTableBody"></tbody>
           </table>
         </div>
 
-        <div id="pendingInvitesWrap" hidden style="margin-top: 22px;">
-          <h3 style="margin: 0 0 10px;">Pending invitations</h3>
+        <div id="pendingInvitesWrap" class="mem-card mem-invites-card" hidden>
+          <h3 id="pendingInvitesHeading" class="mem-card-title">Pending invites</h3>
           <div id="pendingInvitesList"></div>
         </div>
+
+        <details class="ws-role-guide">
+          <summary>See what each role can do</summary>
+          <ul class="ws-role-list">
+            <li><strong>Owner:</strong> Everything, including billing, deleting the workspace and handing it to someone else. There is one Owner.</li>
+            <li><strong>Admin:</strong> Invites people, manages boards and roles. Cannot make someone Owner or change another Admin.</li>
+            <li><strong>Editor:</strong> Edits, approves and archives stories, and makes invite links for boards.</li>
+            <li><strong>Contributor:</strong> Sees private boards and sends stories for review.</li>
+            <li><strong>Viewer:</strong> Reads approved stories.</li>
+          </ul>
+        </details>
       </section>
 
       <section id="settings" class="cf-panel" aria-labelledby="profileSettingsHeading">

@@ -5,6 +5,7 @@ import { syncAndLoadAccount, verifyBearerToken, withRequestAuth } from "./_lib/a
 import { withServiceContext, withUserContext, type DbClient } from "./_lib/db";
 import { getAppBaseUrl, sendWorkspaceInviteEmail } from "./_lib/email";
 import { assertWithinLimit } from "./_lib/entitlements";
+import { writeWorkspaceAudit } from "./_lib/audit";
 import {
   ApiError,
   json,
@@ -24,6 +25,7 @@ export const config: Config = {
     "/api/workspaces/:id/invites",
     "/api/workspaces/:id/invites/:inviteId",
     "/api/workspaces/:id/invites/:inviteId/resend",
+    "/api/workspaces/:id/invites/:inviteId/link",
     "/api/workspace-invites/accept",
   ],
   method: ["GET", "POST", "DELETE"],
@@ -65,17 +67,18 @@ function parseRoute(req: Request):
   | { kind: "accept" }
   | { kind: "list_or_create"; workspaceId: string }
   | { kind: "delete"; workspaceId: string; inviteId: string }
-  | { kind: "resend"; workspaceId: string; inviteId: string } {
+  | { kind: "resend"; workspaceId: string; inviteId: string }
+  | { kind: "link"; workspaceId: string; inviteId: string } {
   const pathname = new URL(req.url).pathname.replace(/\/+$/, "");
   if (pathname === "/api/workspace-invites/accept") {
     return { kind: "accept" };
   }
   const resendMatch = pathname.match(
-    /^\/api\/workspaces\/([^/]+)\/invites\/([^/]+)\/resend$/
+    /^\/api\/workspaces\/([^/]+)\/invites\/([^/]+)\/(resend|link)$/
   );
   if (resendMatch) {
     return {
-      kind: "resend",
+      kind: resendMatch[3] === "link" ? "link" : "resend",
       workspaceId: decodeURIComponent(resendMatch[1]),
       inviteId: decodeURIComponent(resendMatch[2]),
     };
@@ -254,6 +257,34 @@ export default withErrorHandling(async function handler(
         targetNewRole: body.role,
       });
 
+      const emailLower = body.email.toLowerCase();
+      const alreadyMember = await withServiceContext(async (svc) => {
+        const r = await svc.query<{ user_id: string }>(
+          `SELECT wm.user_id FROM public.workspace_members wm
+           JOIN public.accounts a ON a.user_id = wm.user_id
+           WHERE wm.workspace_id = $1::uuid AND lower(a.email) = $2
+           LIMIT 1`,
+          [ws.id, emailLower]
+        );
+        return r.rows.length > 0;
+      });
+      if (alreadyMember) {
+        throw new ApiError(409, "CONFLICT", "That person is already in this workspace.");
+      }
+      const dup = await db.query<{ id: string }>(
+        `SELECT id FROM public.workspace_pending_invites
+         WHERE workspace_id = $1::uuid AND lower(email) = $2 AND accepted_at IS NULL
+         LIMIT 1`,
+        [ws.id, emailLower]
+      );
+      if (dup.rows.length > 0) {
+        throw new ApiError(
+          409,
+          "CONFLICT",
+          "There is already an invite waiting for that email. Use Resend instead."
+        );
+      }
+
       await assertWithinLimit(db, ws.id, "seats", 1);
 
       const ins = await db.query<PendingInviteRow>(
@@ -262,8 +293,18 @@ export default withErrorHandling(async function handler(
          )
          VALUES ($1::uuid, $2, $3::public.workspace_role, $4, $5, $6)
          RETURNING id, workspace_id, email, role, invited_by, expires_at, accepted_at, created_at`,
-        [ws.id, body.email.toLowerCase(), body.role, tokenHash, user.userId, expiresAt]
+        [ws.id, emailLower, body.role, tokenHash, user.userId, expiresAt]
       );
+
+      await writeWorkspaceAudit({
+        actorUserId: user.userId,
+        actorEmail: user.email,
+        action: "workspace.invite_create",
+        targetType: "workspace_invite",
+        targetId: ins.rows[0].id,
+        workspaceId: ws.id,
+        meta: { email: emailLower, role: body.role },
+      });
 
       return {
         invite: ins.rows[0],
@@ -281,13 +322,14 @@ export default withErrorHandling(async function handler(
       acceptUrl,
     }).catch(() => {});
 
-    return json({ invite: data.invite }, 201);
+    return json({ invite: data.invite, acceptUrl }, 201);
   }
 
-  if (route.kind === "resend" && method === "POST") {
+  if ((route.kind === "resend" || route.kind === "link") && method === "POST") {
     if (!UUID_RE.test(route.inviteId)) {
       throw new ApiError(400, "BAD_REQUEST", "Invalid invite ID.");
     }
+    const sendEmail = route.kind === "resend";
     const rawToken = crypto.randomBytes(32).toString("base64url");
     const tokenHash = sha256Hex(rawToken);
     const expiresAt = new Date(
@@ -302,10 +344,24 @@ export default withErrorHandling(async function handler(
           workspaceId: ws.id,
           accountStatus: user.account.status,
         });
+      // Gate on the invite's own role, so an Admin cannot re-issue an Admin invite.
       requirePolicy(policyUser, "member.invite", {
         workspaceId: ws.id,
         workspaceStatus,
         targetNewRole: "viewer",
+      });
+      const existing = await db.query<{ role: WorkspaceRole }>(
+        `SELECT role FROM public.workspace_pending_invites
+         WHERE id = $1::uuid AND workspace_id = $2::uuid AND accepted_at IS NULL`,
+        [route.inviteId, ws.id]
+      );
+      if (!existing.rows[0]) {
+        throw new ApiError(404, "NOT_FOUND", "Pending invite not found.");
+      }
+      requirePolicy(policyUser, "member.invite", {
+        workspaceId: ws.id,
+        workspaceStatus,
+        targetNewRole: existing.rows[0].role,
       });
 
       const upd = await db.query<PendingInviteRow>(
@@ -320,6 +376,16 @@ export default withErrorHandling(async function handler(
         throw new ApiError(404, "NOT_FOUND", "Pending invite not found.");
       }
 
+      await writeWorkspaceAudit({
+        actorUserId: user.userId,
+        actorEmail: user.email,
+        action: sendEmail ? "workspace.invite_resend" : "workspace.invite_link",
+        targetType: "workspace_invite",
+        targetId: updated.id,
+        workspaceId: ws.id,
+        meta: { email: updated.email, role: updated.role },
+      });
+
       return {
         invite: updated,
         workspaceName: ws.name,
@@ -328,15 +394,17 @@ export default withErrorHandling(async function handler(
     });
 
     const acceptUrl = `${getAppBaseUrl()}/accept-invite.html?token=${encodeURIComponent(rawToken)}`;
-    await sendWorkspaceInviteEmail({
-      to: data.invite.email,
-      inviterName: data.inviterName,
-      workspaceName: data.workspaceName,
-      role: data.invite.role,
-      acceptUrl,
-    }).catch(() => {});
+    if (sendEmail) {
+      await sendWorkspaceInviteEmail({
+        to: data.invite.email,
+        inviterName: data.inviterName,
+        workspaceName: data.workspaceName,
+        role: data.invite.role,
+        acceptUrl,
+      }).catch(() => {});
+    }
 
-    return json({ invite: data.invite }, 200);
+    return json({ invite: data.invite, acceptUrl }, 200);
   }
 
   if (route.kind === "delete" && method === "DELETE") {
@@ -357,15 +425,24 @@ export default withErrorHandling(async function handler(
         targetNewRole: "viewer",
       });
 
-      const res = await db.query<{ id: string }>(
+      const res = await db.query<{ id: string; email: string; role: WorkspaceRole }>(
         `DELETE FROM public.workspace_pending_invites
          WHERE id = $1::uuid AND workspace_id = $2::uuid AND accepted_at IS NULL
-         RETURNING id`,
+         RETURNING id, email, role`,
         [route.inviteId, ws.id]
       );
       if (res.rows.length === 0) {
         throw new ApiError(404, "NOT_FOUND", "Pending invite not found.");
       }
+      await writeWorkspaceAudit({
+        actorUserId: user.userId,
+        actorEmail: user.email,
+        action: "workspace.invite_revoke",
+        targetType: "workspace_invite",
+        targetId: res.rows[0].id,
+        workspaceId: ws.id,
+        meta: { email: res.rows[0].email, role: res.rows[0].role },
+      });
       return { ok: true, id: res.rows[0].id };
     });
     return json(deleted, 200);

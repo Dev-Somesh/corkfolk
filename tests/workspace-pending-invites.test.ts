@@ -155,6 +155,10 @@ describe("G2: Pending workspace invites (create, resend, expire, accept, revoke)
             invitesStore.push(row);
             return { rows: [row as unknown as T], rowCount: 1 };
           }
+          if (s.startsWith("SELECT role FROM public.workspace_pending_invites")) {
+            const inv = invitesStore.find((i) => i.id === params[0] && !i.accepted_at);
+            return inv ? { rows: [{ role: inv.role } as unknown as T], rowCount: 1 } : { rows: [], rowCount: 0 };
+          }
           if (s.startsWith("UPDATE public.workspace_pending_invites SET token_hash")) {
             const inv = invitesStore.find((i) => i.id === params[0] && !i.accepted_at);
             if (!inv) return { rows: [], rowCount: 0 };
