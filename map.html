@@ -96,28 +96,46 @@
   .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
   .filters { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .filters[hidden] { display: none; }
-  .filter-divider { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.16); }
+  .map-filter-select {
+    appearance: none;
+    min-height: 36px;
+    padding: 6px 30px 6px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background-color: var(--map-panel);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23D9DCF0' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 11px center;
+    color: #EEF0F8;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .map-filter-select option { color: var(--ink); background: #fff; }
+  .map-filter-select:focus-visible { outline: 3px solid var(--served); outline-offset: 2px; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   .map-view-switch {
     display: inline-flex;
     align-items: center;
     padding: 3px;
     background: var(--map-panel);
-    border-radius: var(--radius-md);
+    border-radius: 10px;
     border: 1px solid rgba(255, 255, 255, 0.14);
   }
   .map-view-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 36px;
-    padding: 6px 14px;
-    border-radius: 6px;
+    min-height: 30px;
+    padding: 4px 14px;
+    border-radius: 7px;
     border: none;
     background: transparent;
     color: #C9CCE4;
     font-family: var(--font-sans);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
@@ -127,16 +145,18 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
-    padding: 8px 16px;
-    border-radius: var(--radius-md);
-    background: var(--white);
-    color: var(--deep);
+    min-height: 36px;
+    padding: 7px 16px;
+    border-radius: 10px;
+    background: var(--deep);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--white);
     font-family: var(--font-sans);
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 14.5px;
+    font-weight: 600;
     text-decoration: none;
   }
+  .btn-add-map:hover { background: var(--ocean); }
   .btn-add-map[hidden] { display: none; }
 
   header .chip {
@@ -160,8 +180,26 @@
     outline: 3px solid var(--served);
     outline-offset: 2px;
   }
-  .help-btn { font-weight: 600; white-space: nowrap; }
+  .help-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: transparent;
+    color: #D9DCF0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .help-btn:hover { background: rgba(255, 255, 255, 0.08); }
+  .help-btn:focus-visible { outline: 3px solid var(--served); outline-offset: 2px; }
   .help-btn[aria-expanded="true"] { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.35); }
+  @media (pointer: coarse), (max-width: 720px) {
+    .map-filter-select, .btn-add-map { min-height: 44px; }
+    .help-btn { width: 44px; height: 44px; }
+    .map-view-btn { min-height: 38px; }
+  }
 
   #main-content {
     min-height: 0;
@@ -394,7 +432,17 @@
 
   @media (max-width: 820px) {
     header.map-titlebar { padding: 12px 16px; gap: 10px; }
-    .map-view-switch { display: none; }
+    .header-actions { width: 100%; margin-left: 0; gap: 8px; }
+    .header-actions .btn-add-map { margin-left: auto; }
+    .header-actions .filters {
+      order: 3;
+      flex: 1 1 100%;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      min-width: 0;
+    }
+    .header-actions .filters > * { flex: none; }
     .zoom-controls { display: none; }
     .whole-world-btn { display: inline-flex; }
     #main-content {
@@ -976,7 +1024,7 @@
 <body class="map-page">
 <a href="#main-content" class="skip-link">Skip to map</a>
 <div id="app">
-  <header id="cf-chrome-header" class="cf-header cf-header-dark"></header>
+  <header id="cf-chrome-header" class="cf-header"></header>
   <header class="map-titlebar">
     <div class="header-label">
       <span class="map-kicker" id="mapKicker">Stories across the world</span>
@@ -984,17 +1032,22 @@
       <p id="mapTagline">Stories pinned where they happened</p>
     </div>
     <div class="header-actions">
-      <div class="filters" id="filters" role="group" aria-label="Filter by region"></div>
-      <span class="filter-divider" id="filterDivider" aria-hidden="true"></span>
-      <div class="filters" id="roleFilters" role="group" aria-label="Filter by voice">
-        <button type="button" class="chip active" data-role="all" aria-pressed="true">All voices</button>
+      <div class="filters" id="mapFilters">
+        <label class="visually-hidden" for="roleFilters">Filter by role</label>
+        <select id="roleFilters" class="map-filter-select">
+          <option value="all">Role: Everyone</option>
+        </select>
+        <label class="visually-hidden" for="filters">Filter by place</label>
+        <select id="filters" class="map-filter-select">
+          <option value="All">Place: All places</option>
+        </select>
       </div>
       <div class="map-view-switch" role="group" aria-label="Board or Map view">
         <a class="map-view-btn" id="navBoard" href="/board.html">Board</a>
         <button type="button" class="map-view-btn active" aria-current="page">Map</button>
       </div>
-      <a class="btn-add-map" id="btnAddStoryMap" href="/submit.html">+ Add a story</a>
-      <button type="button" class="chip help-btn" id="btnHowTo" aria-expanded="false" aria-controls="helpPanel">How to use</button>
+      <a class="btn-add-map" id="btnAddStoryMap" href="/submit.html">Add a story</a>
+      <button type="button" class="help-btn" id="btnHowTo" aria-expanded="false" aria-controls="helpPanel" aria-label="How to use this map" title="How to use this map">?</button>
     </div>
   </header>
   <main id="main-content" tabindex="-1">
@@ -1055,7 +1108,7 @@
   <ol>
     <li><b>Pan:</b> click and drag the map with your mouse</li>
     <li><b>Zoom:</b> mouse scroll wheel (up = in, down = out), pinch on trackpad, or the + / − buttons</li>
-    <li><b>Filter:</b> pick a region or voice with the chips above</li>
+    <li><b>Filter:</b> pick a role or place from the menus above</li>
     <li><b>Preview:</b> hover a green country or city pin to see its name</li>
     <li><b>Read:</b> click a pinned story card; hover a two-card stack to spread them</li>
   </ol>

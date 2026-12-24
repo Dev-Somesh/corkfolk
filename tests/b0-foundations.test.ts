@@ -14,15 +14,15 @@ describe("B0 Foundations: chrome, roles, tags, and page hygiene", () => {
 
   it("hides Admin link for non-super-admins and restricts Workspace for viewers", () => {
     const ownerNav = getNavItemsForRole("owner", false).map((i) => i.href);
-    expect(ownerNav).toEqual(["/board.html", "/workspace.html", "/map.html"]);
+    expect(ownerNav).toEqual(["/board.html", "/workspace.html"]);
 
     const contribNav = getNavItemsForRole("contributor", false).map((i) => i.href);
-    expect(contribNav).toEqual(["/board.html", "/workspace.html", "/map.html"]);
+    expect(contribNav).toEqual(["/board.html", "/workspace.html"]);
     expect(contribNav).not.toContain("/superadmin.html");
     expect(contribNav).not.toContain("/admin.html");
 
     const viewerNav = getNavItemsForRole("viewer", false).map((i) => i.href);
-    expect(viewerNav).toEqual(["/board.html", "/map.html"]);
+    expect(viewerNav).toEqual(["/board.html"]);
     expect(viewerNav).not.toContain("/superadmin.html");
     expect(viewerNav).not.toContain("/admin.html");
 

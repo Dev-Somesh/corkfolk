@@ -209,7 +209,7 @@
         "<li><b>Tap:</b> tap a balloon pin to open that place's story</li>" +
         "<li><b>Pinch:</b> pinch to zoom in on a region; spread to zoom out</li>" +
         "<li><b>Drag:</b> drag to pan around the map</li>" +
-        "<li><b>Filter:</b> pick a region or voice with the chips above</li>" +
+        "<li><b>Filter:</b> pick a role or place from the menus above</li>" +
         "<li><b>Badge:</b> a 2 badge means two stories are available</li>";
     }
   }
@@ -549,52 +549,34 @@
     if (!pinPicker.open) pinPicker.showModal();
   }
 
-  // Filters
+  // Filters: compact dropdowns, role labels from the configurable BOARD.roles.
   var fWrap = document.getElementById("filters");
   REGIONS.forEach(function (r) {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "chip" + (r === "All" ? " active" : "");
-    b.textContent = r;
-    b.addEventListener("click", function () {
-      activeRegion = r;
-      Array.from(fWrap.children).forEach(function (c) { c.classList.toggle("active", c === b); });
-      rebuildVisiblePins();
-      if (popup.open && !isPlaceVisible(popup.dataset.key)) closeModal();
-    });
-    fWrap.appendChild(b);
+    if (r === "All") return;
+    var opt = document.createElement("option");
+    opt.value = r;
+    opt.textContent = "Place: " + r;
+    fWrap.appendChild(opt);
   });
-
-  var roleWrap = document.getElementById("roleFilters");
-  var allRoleBtn = roleWrap.querySelector('[data-role="all"]');
-  allRoleBtn.addEventListener("click", function () {
-    activeRole = "all";
-    roleWrap.querySelectorAll("[data-role]").forEach(function (c) {
-      c.classList.toggle("active", c === allRoleBtn);
-      c.setAttribute("aria-pressed", String(c === allRoleBtn));
-    });
+  fWrap.addEventListener("change", function () {
+    activeRegion = fWrap.value || "All";
     rebuildVisiblePins();
     if (popup.open && !isPlaceVisible(popup.dataset.key)) closeModal();
   });
+
+  var roleWrap = document.getElementById("roleFilters");
   BOARD.roles.forEach(function (r) {
     var id = r.id || r.slug;
-    if (roleWrap.querySelector('[data-role="' + CSS.escape(id) + '"]')) return;
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "chip";
-    b.dataset.role = id;
-    b.setAttribute("aria-pressed", "false");
-    b.textContent = r.plural || r.label || id;
-    b.addEventListener("click", function () {
-      activeRole = id;
-      roleWrap.querySelectorAll("[data-role]").forEach(function (c) {
-        c.classList.toggle("active", c === b);
-        c.setAttribute("aria-pressed", String(c === b));
-      });
-      rebuildVisiblePins();
-      if (popup.open && !isPlaceVisible(popup.dataset.key)) closeModal();
-    });
-    roleWrap.appendChild(b);
+    if (Array.from(roleWrap.options).some(function (o) { return o.value === id; })) return;
+    var opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = "Role: " + (r.plural || r.label || id);
+    roleWrap.appendChild(opt);
+  });
+  roleWrap.addEventListener("change", function () {
+    activeRole = roleWrap.value || "all";
+    rebuildVisiblePins();
+    if (popup.open && !isPlaceVisible(popup.dataset.key)) closeModal();
   });
 
   // Build ISO lookup and draw map + city pins

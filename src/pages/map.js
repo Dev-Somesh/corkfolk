@@ -46,7 +46,6 @@ const pinPicker = document.getElementById("pinPicker");
 const btnHowTo = document.getElementById("btnHowTo");
 const fWrap = document.getElementById("filters");
 const roleWrap = document.getElementById("roleFilters");
-const filterDivider = document.getElementById("filterDivider");
 const countryBadgesEl = document.getElementById("countryBadges");
 const edgeChipWest = document.getElementById("edgeChipWest");
 const edgeChipEast = document.getElementById("edgeChipEast");
@@ -898,64 +897,48 @@ function setupZoomAndHelp() {
 
   if (isTouchDevice) {
     const hdrP = document.getElementById("mapTagline");
-    if (hdrP) hdrP.textContent = "Tap a pin to read a story · filter by region or voice · pinch to zoom";
+    if (hdrP) hdrP.textContent = "Tap a pin to read a story · filter by role or place · pinch to zoom";
     const ol = helpPanel.querySelector("ol");
     if (ol) {
       ol.innerHTML =
         "<li><b>Tap:</b> tap a balloon pin to open that place's story</li>" +
         "<li><b>Pinch:</b> pinch to zoom in on a region; spread to zoom out</li>" +
         "<li><b>Drag:</b> drag to pan around the map</li>" +
-        "<li><b>Filter:</b> pick a region or voice with the chips above</li>" +
+        "<li><b>Filter:</b> pick a role or place from the menus above</li>" +
         "<li><b>Badge:</b> a 2 badge means two stories are available</li>";
     }
   }
 }
 
 function buildFilterChips() {
-  REGIONS.forEach((r) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "chip" + (r === "All" ? " active" : "");
-    b.textContent = r;
-    b.addEventListener("click", () => {
-      activeRegion = r;
-      [...fWrap.children].forEach((c) => c.classList.toggle("active", c === b));
-      rebuildVisiblePins();
-      if (popup.open && !isPlaceVisible(popup.dataset.key)) closeModal();
+  // Compact dropdowns (design: "Role: Everyone", "Place: All places").
+  // Role labels come from the board's configurable roles.
+  if (fWrap && fWrap.options.length <= 1) {
+    REGIONS.filter((r) => r !== "All").forEach((r) => {
+      const opt = document.createElement("option");
+      opt.value = r;
+      opt.textContent = `Place: ${r}`;
+      fWrap.appendChild(opt);
     });
-    fWrap.appendChild(b);
-  });
-
-  const allRoleBtn = roleWrap.querySelector('[data-role="all"]');
-  allRoleBtn.addEventListener("click", () => {
-    activeRole = "all";
-    roleWrap.querySelectorAll("[data-role]").forEach((c) => {
-      c.classList.toggle("active", c === allRoleBtn);
-      c.setAttribute("aria-pressed", String(c === allRoleBtn));
-    });
+  }
+  fWrap?.addEventListener("change", () => {
+    activeRegion = fWrap.value || "All";
     rebuildVisiblePins();
     if (popup.open && !isPlaceVisible(popup.dataset.key)) closeModal();
   });
 
   (board.roles || []).forEach((r) => {
     const id = roleIdOf(r);
-    if (roleWrap.querySelector(`[data-role="${CSS.escape(id)}"]`)) return;
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "chip";
-    b.dataset.role = id;
-    b.setAttribute("aria-pressed", "false");
-    b.textContent = r.plural || r.label || id;
-    b.addEventListener("click", () => {
-      activeRole = id;
-      roleWrap.querySelectorAll("[data-role]").forEach((c) => {
-        c.classList.toggle("active", c === b);
-        c.setAttribute("aria-pressed", String(c === b));
-      });
-      rebuildVisiblePins();
-      if (popup.open && !isPlaceVisible(popup.dataset.key)) closeModal();
-    });
-    roleWrap.appendChild(b);
+    if (!roleWrap || [...roleWrap.options].some((o) => o.value === id)) return;
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = `Role: ${r.plural || r.label || id}`;
+    roleWrap.appendChild(opt);
+  });
+  roleWrap?.addEventListener("change", () => {
+    activeRole = roleWrap.value || "all";
+    rebuildVisiblePins();
+    if (popup.open && !isPlaceVisible(popup.dataset.key)) closeModal();
   });
 }
 
@@ -1023,9 +1006,8 @@ async function init() {
     }
 
     const hasStories = Object.values(program || {}).some((entry) => Array.isArray(entry?.stories) && entry.stories.length > 0);
-    if (fWrap) fWrap.hidden = !hasStories;
-    if (roleWrap) roleWrap.hidden = !hasStories;
-    if (filterDivider) filterDivider.hidden = !hasStories;
+    const mapFilters = document.getElementById("mapFilters");
+    if (mapFilters) mapFilters.hidden = !hasStories;
 
     updateLiveNavigationAndMeta();
     if (hasStories) buildFilterChips();
