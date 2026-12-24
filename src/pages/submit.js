@@ -15,7 +15,7 @@ import { getTemplates } from "/src/lib/templates.js";
 import { uploadStoryImage, validateImageFile } from "/src/lib/upload.js";
 import { initChrome } from "/src/lib/chrome.js";
 import { apiFetch, notifyFailed, notifySaved } from "/src/lib/api.js";
-import { showToast } from "/src/lib/ui.js";
+import { renderLoadError, showToast } from "/src/lib/ui.js";
 
 const DRAFT_PREFIX = "corkfolk.submit.draft.";
 
@@ -343,11 +343,12 @@ async function init() {
           if (deadLink && slug) deadLink.href = `/b/${encodeURIComponent(slug)}`;
         }
       } else {
-        setBanner(
-          submitBanner,
-          "error",
-          `<div><strong>Could not load board settings:</strong> ${esc(err?.message || "Unknown error.")}</div>`
-        );
+        renderLoadError(err, {
+          container: document.getElementById("main-content"),
+          homeHref: slug ? `/b/${encodeURIComponent(slug)}` : "/board.html",
+          homeLabel: "Back to the board",
+        });
+        return;
       }
     }
   } else {
@@ -706,12 +707,7 @@ async function init() {
       successPanel.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
       if (err?.status === 401) {
-        persistDraft();
-        setBanner(
-          submitBanner,
-          "info",
-          "<div><strong>Session expired.</strong> Your draft is saved on this device. Sign in again to submit.</div>"
-        );
+        // apiFetch already saved the draft and opened the "signed out" sheet.
         return;
       }
       const errCode = err?.code || "";
@@ -731,12 +727,6 @@ async function init() {
         }
         return;
       }
-      const reqNote = err?.requestId ? ` (Error ID: ${esc(err.requestId)})` : "";
-      setBanner(
-        submitBanner,
-        "error",
-        `<div><strong>Could not submit story:</strong> ${esc(err?.message || "Unable to submit story.")}${reqNote}</div>`
-      );
       notifyFailed(err?.message || "Could not submit story.", err?.requestId || "");
     } finally {
       submitBtn.disabled = false;
@@ -785,7 +775,14 @@ async function init() {
           }
           return;
         }
-        setBanner(submitBanner, "error", `<div><strong>Could not load story:</strong> ${esc(data?.error?.message || `Error (${res.status})`)}</div>`);
+        renderLoadError(
+          { status: res.status, requestId: data?.error?.requestId || res.headers.get("x-request-id") || "" },
+          {
+            container: document.getElementById("main-content"),
+            homeHref: slug ? `/b/${encodeURIComponent(slug)}` : "/workspace.html",
+            homeLabel: "Back to the board",
+          }
+        );
         return;
       }
       const st = data.story;

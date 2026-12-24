@@ -5,8 +5,7 @@
  */
 
 import { getAccessToken } from "./auth.js";
-import { esc } from "./sanitize.js";
-import { roleTagHtml, sessionExpiredDialog, showToast } from "./ui.js";
+import { renderErrorScreen, sessionExpiredDialog, showToast } from "./ui.js";
 
 const DEFAULT_CONTACT_EMAIL = "corkfolk@someshbhardwaj.dev";
 
@@ -117,7 +116,7 @@ export async function apiFetch(url, options = {}) {
       if (typeof onBeforeSessionExpired === "function") {
         onBeforeSessionExpired();
       }
-      triggerSessionExpired();
+      triggerSessionExpired({ draftSaved: typeof onBeforeSessionExpired === "function" });
     }
     throw new ApiClientError(info.message, {
       status: res.status,
@@ -130,164 +129,34 @@ export async function apiFetch(url, options = {}) {
   return data;
 }
 
-function formatContactList(people) {
-  if (!Array.isArray(people) || people.length === 0) return "";
-  return people
-    .map((p) => {
-      if (typeof p === "string") return p.trim();
-      const name = String(p?.name || "").trim();
-      const email = String(p?.email || "").trim();
-      if (name && email) return `${name} (${email})`;
-      return name || email;
-    })
-    .filter(Boolean)
-    .join(", ");
+function toHelper(p, role) {
+  if (typeof p === "string") return { name: p.trim(), email: p.includes("@") ? p.trim() : "", role };
+  return { name: String(p?.name || "").trim(), email: String(p?.email || "").trim(), role };
 }
 
 /**
- * Render the 403 No Access state into a container element.
- * Shows the signed-in person's role and who to ask (Owner and Admins of that workspace).
+ * Render the 403 No Access screen into a container (shared screen from ui.js).
+ * Shows the signed-in person's role and who can help (owner and admins).
  */
 export function renderForbiddenState(
   container,
-  {
-    role = "",
-    roles = null,
-    owners = [],
-    admins = [],
-    workspaceName = "",
-    homeHref = "/workspace.html",
-    homeLabel = "Go to workspace",
-  } = {}
+  { role = "", roles = null, owners = [], admins = [], workspaceName = "", email = "", homeHref = "/workspace.html", homeLabel = "Back to workspace" } = {}
 ) {
   if (!container) return null;
-  container.innerHTML = "";
-
-  const panel = document.createElement("section");
-  panel.className = "cf-panel cf-error-state";
-  panel.setAttribute("role", "alert");
-
-  const eyebrow = document.createElement("span");
-  eyebrow.className = "cf-eyebrow";
-  eyebrow.textContent = "403 · Access needed";
-
-  const h = document.createElement("h1");
-  h.style.marginTop = "8px";
-  h.textContent = "You don't have access to this page";
-
-  const roleLine = document.createElement("p");
-  roleLine.className = "cf-lede";
-  roleLine.style.marginTop = "10px";
-  if (role) {
-    roleLine.innerHTML = `Your role${workspaceName ? ` in ${esc(workspaceName)}` : ""} is ${roleTagHtml(role, roles)}.`;
-  } else {
-    roleLine.textContent = "You're signed in, but your account doesn't have permission to open this.";
-  }
-
-  const askLine = document.createElement("p");
-  askLine.style.color = "var(--muted)";
-  askLine.style.margin = "10px 0 22px";
-  const ownerList = formatContactList(owners);
-  const adminList = formatContactList(admins);
-  const contacts = [ownerList, adminList].filter(Boolean).join(", ");
-  askLine.textContent = contacts
-    ? `Ask an Owner or Admin of this workspace for access: ${contacts}.`
-    : "Ask an Owner or Admin of this workspace for access.";
-
-  const actions = document.createElement("div");
-  actions.className = "cf-actions-row";
-
-  const homeBtn = document.createElement("a");
-  homeBtn.className = "btn-primary";
-  homeBtn.href = homeHref;
-  homeBtn.textContent = homeLabel;
-
-  const backBtn = document.createElement("button");
-  backBtn.type = "button";
-  backBtn.className = "btn-ghost";
-  backBtn.textContent = "Go back";
-  backBtn.addEventListener("click", () => {
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      window.history.back();
-    } else if (typeof window !== "undefined") {
-      window.location.assign(homeHref);
-    }
-  });
-
-  actions.append(homeBtn, backBtn);
-  panel.append(eyebrow, h, roleLine, askLine, actions);
-  container.appendChild(panel);
-  container.hidden = false;
-  return panel;
+  const helpers = [
+    ...(Array.isArray(owners) ? owners : []).map((p) => toHelper(p, "owner")),
+    ...(Array.isArray(admins) ? admins : []).map((p) => toHelper(p, "admin")),
+  ];
+  return renderErrorScreen(403, { container, role, roles, workspaceName, email, helpers, homeHref, homeLabel });
 }
 
-/**
- * Render the 500 Something Broke state with Error ID, Try again, and Contact.
- */
+/** Render the 500 screen with the request id, Try again and a contact link. */
 export function renderServerErrorState(
   container,
-  {
-    requestId = "",
-    message = "",
-    onRetry = null,
-    contactEmail = DEFAULT_CONTACT_EMAIL,
-  } = {}
+  { requestId = "", message = "", onRetry = null, contactEmail = DEFAULT_CONTACT_EMAIL } = {}
 ) {
   if (!container) return null;
-  container.innerHTML = "";
-
-  const panel = document.createElement("section");
-  panel.className = "cf-panel cf-error-state";
-  panel.setAttribute("role", "alert");
-
-  const eyebrow = document.createElement("span");
-  eyebrow.className = "cf-eyebrow";
-  eyebrow.textContent = "500 · Something broke";
-
-  const h = document.createElement("h1");
-  h.style.marginTop = "8px";
-  h.textContent = "Something broke on our end";
-
-  const p = document.createElement("p");
-  p.className = "cf-lede";
-  p.style.marginTop = "10px";
-  p.textContent = message || "We couldn't complete that request right now. Your data is safe.";
-
-  panel.append(eyebrow, h, p);
-
-  if (requestId) {
-    const idBox = document.createElement("p");
-    idBox.style.margin = "14px 0 0";
-    idBox.style.fontSize = "14px";
-    idBox.style.color = "var(--muted)";
-    idBox.innerHTML = `Error ID: <code style="user-select:all">${esc(requestId)}</code>`;
-    panel.appendChild(idBox);
-  }
-
-  const actions = document.createElement("div");
-  actions.className = "cf-actions-row";
-  actions.style.marginTop = "22px";
-
-  const retryBtn = document.createElement("button");
-  retryBtn.type = "button";
-  retryBtn.className = "btn-primary";
-  retryBtn.textContent = "Try again";
-  retryBtn.addEventListener("click", () => {
-    if (typeof onRetry === "function") onRetry();
-    else if (typeof window !== "undefined") window.location.reload();
-  });
-
-  const contactLink = document.createElement("a");
-  contactLink.className = "btn-ghost";
-  const subject = encodeURIComponent(requestId ? `Corkfolk error (${requestId})` : "Corkfolk error");
-  contactLink.href = `mailto:${contactEmail}?subject=${subject}`;
-  contactLink.textContent = "Contact";
-
-  actions.append(retryBtn, contactLink);
-  panel.appendChild(actions);
-  container.appendChild(panel);
-  container.hidden = false;
-  return panel;
+  return renderErrorScreen(500, { container, requestId, body: message || undefined, onRetry, contactEmail });
 }
 
 export function notifySaved(message = "Saved.") {

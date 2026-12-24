@@ -107,6 +107,7 @@ export async function loadBoardData({ slug, accessToken } = {}) {
       );
       err.status = res.status;
       err.code = errBody?.error?.code;
+      err.requestId = String(errBody?.error?.requestId || errBody?.requestId || res.headers?.get?.("x-request-id") || "");
       throw err;
     }
 
