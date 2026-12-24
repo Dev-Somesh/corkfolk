@@ -151,6 +151,51 @@ async function init() {
   const resendCooldownEl = document.getElementById("resendCooldown");
   const googleOAuthBtn = document.getElementById("googleOAuthBtn");
   const otpDigits = Array.from(document.querySelectorAll(".cf-otp-digit"));
+  const codeHeading = document.getElementById("code-heading");
+  const codeNotice = document.getElementById("codeNotice");
+  const redirectPanel = document.getElementById("redirectPanel");
+  const redirectLink = document.getElementById("redirectLink");
+  const inviteOnlyPanel = document.getElementById("inviteOnlyPanel");
+  const inviteOnlyEmail = document.getElementById("inviteOnlyEmail");
+  const lockoutPanel = document.getElementById("lockoutPanel");
+  const lockoutEmail = document.getElementById("lockoutEmail");
+  const lockoutNote = document.getElementById("lockoutNote");
+  const googleSignInEl = document.getElementById("googleSignIn");
+
+  // Extra designed states (invite only, too many tries, redirecting) sit beside the main panels.
+  let lockoutTimer = null;
+  const hideStatePanels = () => {
+    if (redirectPanel) redirectPanel.hidden = true;
+    if (inviteOnlyPanel) inviteOnlyPanel.hidden = true;
+    if (lockoutPanel) lockoutPanel.hidden = true;
+    if (lockoutTimer) {
+      clearInterval(lockoutTimer);
+      lockoutTimer = null;
+    }
+  };
+  const showStatePanel = (panel) => {
+    hideStatePanels();
+    if (loginPanel) loginPanel.hidden = true;
+    if (signedInPanel) signedInPanel.hidden = true;
+    if (termsPanel) termsPanel.hidden = true;
+    if (panel) panel.hidden = false;
+  };
+  const setCodeView = (mode, email) => {
+    const target = esc(email || "your email");
+    if (mode === "expired") {
+      if (codeHeading) codeHeading.textContent = "That code has expired";
+      if (codeSentTo) codeSentTo.innerHTML = `Codes only work for a short while. We can send a fresh one to <strong>${target}</strong>.`;
+    } else {
+      if (codeHeading) codeHeading.textContent = "Check your email";
+      if (codeSentTo) codeSentTo.innerHTML = `We sent a 6-digit code to <strong>${target}</strong>. It works for a few minutes.`;
+    }
+  };
+  const setCodeNotice = (text, tone = "warn") => {
+    if (!codeNotice) return;
+    codeNotice.className = `auth-note ${tone}`;
+    codeNotice.textContent = text || "";
+    codeNotice.hidden = !text;
+  };
 
   const configured = isConfigured();
   if (navCreateBoard) {
@@ -172,7 +217,10 @@ async function init() {
       clearInterval(cooldownTimer);
       cooldownTimer = null;
     }
-    if (resendCodeBtn) resendCodeBtn.disabled = false;
+    if (resendCodeBtn) {
+      resendCodeBtn.disabled = false;
+      resendCodeBtn.hidden = false;
+    }
     if (resendCooldownEl) resendCooldownEl.textContent = "";
   };
 
@@ -188,7 +236,8 @@ async function init() {
         return;
       }
       resendCodeBtn.disabled = true;
-      resendCooldownEl.textContent = `You can request a new code in ${formatCooldown(remaining)}.`;
+      resendCodeBtn.hidden = true;
+      resendCooldownEl.textContent = `Resend code in ${formatCooldown(remaining)}`;
     };
 
     render();
@@ -287,21 +336,19 @@ async function init() {
           const meErr = await meRes.json().catch(() => ({}));
           if (meErr?.error?.code === "INVITE_ONLY") {
             await signOut().catch(() => {});
-            if (signedInPanel) signedInPanel.hidden = true;
-            if (termsPanel) termsPanel.hidden = true;
-            if (loginPanel) loginPanel.hidden = false;
             if (form) form.hidden = false;
             if (codeForm) codeForm.hidden = true;
-            setBanner(
-              statusBanner,
-              "info",
-              '<div><strong>Corkfolk is invite only for now.</strong> <a href="/index.html#early">Ask for early access</a> to get your invite.</div>'
-            );
+            clearBanner(statusBanner);
+            if (inviteOnlyEmail) {
+              inviteOnlyEmail.textContent = activeSession.user?.email || activeEmail || "this email";
+            }
+            showStatePanel(inviteOnlyPanel);
             return;
           }
         } else if (meRes.status === 401) {
           // The stored session doesn't work any more: start a fresh sign-in.
           await signOut().catch(() => {});
+          hideStatePanels();
           if (signedInPanel) signedInPanel.hidden = true;
           if (termsPanel) termsPanel.hidden = true;
           if (loginPanel) loginPanel.hidden = false;
@@ -330,6 +377,9 @@ async function init() {
 
     const dest = resolveDestination(hasExplicitNext, safeNext, meData);
     if (redirectOnComplete) {
+      if (redirectLink) redirectLink.href = dest;
+      clearBanner(statusBanner);
+      showStatePanel(redirectPanel);
       window.location.assign(dest);
       return;
     }
@@ -349,6 +399,7 @@ async function init() {
   const handleSignOut = async () => {
     await signOut();
     stopCooldown();
+    hideStatePanels();
     pendingTermsVersions = null;
     if (signedInPanel) signedInPanel.hidden = true;
     if (termsPanel) termsPanel.hidden = true;
@@ -360,6 +411,20 @@ async function init() {
   };
 
   signOutBtn?.addEventListener("click", handleSignOut);
+
+  const backToEmail = () => {
+    stopCooldown();
+    hideStatePanels();
+    clearBanner(statusBanner);
+    if (loginPanel) loginPanel.hidden = !configured;
+    if (codeForm) codeForm.hidden = true;
+    if (form) form.hidden = false;
+    if (googleSignInEl && googleOAuthBtn?.getAttribute("href") !== "#") googleSignInEl.hidden = false;
+    clearOtpInputs();
+    emailInput?.focus();
+  };
+  document.getElementById("inviteOnlyBackBtn")?.addEventListener("click", backToEmail);
+  document.getElementById("lockoutBackBtn")?.addEventListener("click", backToEmail);
   termsSignOutBtn?.addEventListener("click", handleSignOut);
 
   const googleSignIn = document.getElementById("googleSignIn");
@@ -401,15 +466,10 @@ async function init() {
           `<div><strong>Could not send a code:</strong> ${esc(result.error || "Unknown error.")}</div>`
         );
       } else {
-        setBanner(
-          statusBanner,
-          "success",
-          `<div><strong>Check your inbox.</strong> We sent a 6-digit code to <strong>${esc(activeEmail)}</strong>.</div>`
-        );
-        if (codeSentTo) {
-          codeSentTo.textContent = `Enter the 6-digit code sent to ${activeEmail}.`;
-        }
+        setCodeView("sent", activeEmail);
+        setCodeNotice("");
         form.hidden = true;
+        if (googleSignInEl) googleSignInEl.hidden = true;
         codeForm.hidden = false;
         clearOtpInputs();
         if (result.retryAfterSeconds > 0) startCooldown(result.retryAfterSeconds);
@@ -426,6 +486,7 @@ async function init() {
     clearBanner(statusBanner);
     codeForm.hidden = true;
     form.hidden = false;
+    if (googleSignInEl && googleOAuthBtn?.getAttribute("href") !== "#") googleSignInEl.hidden = false;
     clearOtpInputs();
     emailInput.focus();
   });
@@ -450,11 +511,8 @@ async function init() {
         );
       } else {
         clearOtpInputs();
-        setBanner(
-          statusBanner,
-          "success",
-          `<div><strong>New code sent</strong> to <strong>${esc(activeEmail)}</strong>.</div>`
-        );
+        setCodeView("sent", activeEmail);
+        setCodeNotice("A new code is on its way. Use the newest email from Corkfolk.", "");
         if (result.retryAfterSeconds > 0) {
           startCooldown(result.retryAfterSeconds);
         } else {
@@ -466,6 +524,35 @@ async function init() {
       resendCodeBtn.textContent = "Resend code";
     }
   });
+
+  const showLockout = (seconds) => {
+    stopCooldown();
+    clearBanner(statusBanner);
+    if (lockoutEmail) lockoutEmail.textContent = activeEmail || "this email";
+    showStatePanel(lockoutPanel);
+    let remaining = Math.ceil(Number(seconds) || 0);
+    const base = "Any codes already sent may no longer work.";
+    const render = () => {
+      if (!lockoutNote) return;
+      if (remaining > 0) {
+        lockoutNote.textContent = `You can try again in ${formatCooldown(remaining)}. ${base}`;
+      } else {
+        lockoutNote.textContent = `Please wait a few minutes, then ask for a fresh code. ${base}`;
+      }
+    };
+    render();
+    if (remaining > 0) {
+      lockoutTimer = setInterval(() => {
+        remaining -= 1;
+        render();
+        if (remaining <= 0 && lockoutTimer) {
+          clearInterval(lockoutTimer);
+          lockoutTimer = null;
+          if (lockoutNote) lockoutNote.textContent = "You can try again now. Use a different email, or ask for a fresh code.";
+        }
+      }, 1000);
+    }
+  };
 
   codeForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -488,10 +575,21 @@ async function init() {
         return;
       }
 
-      if (result.retryAfterSeconds > 0) startCooldown(result.retryAfterSeconds);
       const errMsg = result.error || "Could not sign in.";
-      if (result.errorCode === "WRONG_CODE" || result.errorCode === "CODE_EXPIRED") {
+      if (result.errorCode === "TOO_MANY_ATTEMPTS") {
+        showLockout(result.retryAfterSeconds);
+        return;
+      }
+      if (result.retryAfterSeconds > 0) startCooldown(result.retryAfterSeconds);
+      if (result.errorCode === "WRONG_CODE") {
         showOtpError(errMsg);
+        return;
+      }
+      if (result.errorCode === "CODE_EXPIRED") {
+        setCodeView("expired", activeEmail);
+        setCodeNotice("Ask for a fresh code below. Only the newest code will work.");
+        clearOtpInputs();
+        return;
       }
       setBanner(statusBanner, "error", `<div>${esc(errMsg)}</div>`);
     } finally {
@@ -536,7 +634,7 @@ async function init() {
       window.location.assign(resolveDestination(hasExplicitNext, safeNext, meData));
     } finally {
       acceptTermsBtn.disabled = false;
-      acceptTermsBtn.textContent = "Accept and continue";
+      acceptTermsBtn.textContent = "Agree and continue";
     }
   });
 }
