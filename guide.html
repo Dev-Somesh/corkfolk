@@ -58,94 +58,106 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=Varela+Round&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --teal: #2AA7B0; --ocean: #0E7490; --deep: #0B4A5E; --green: #4E9F7E;
-      --paper: #FCFAF5; --ink: #23252b; --muted: #5c6570; --line: rgba(11,74,94,.12);
-      --display: 'Newsreader', Georgia, serif;
-      --body: 'Inter', system-ui, sans-serif;
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: var(--body); font-size: 15px; line-height: 1.65; color: var(--ink); background: var(--paper); }
-    a { color: var(--ocean); }
-    a:hover { color: var(--deep); }
-    a:focus-visible, button:focus-visible { outline: 3px solid var(--ocean); outline-offset: 2px; border-radius: 4px; }
-    .skip-link { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
-    .skip-link:focus { position: fixed; left: 16px; top: 16px; width: auto; height: auto; padding: 10px 14px; background: var(--deep); color: #fff; font-weight: 600; text-decoration: none; border-radius: 8px; z-index: 100; }
-    .wrap { max-width: 720px; margin: 0 auto; padding: 0 24px 64px; }
-    .banner { padding: 7px 20px; background: var(--deep); color: rgba(255,255,255,.85); font-size: 12px;
-      display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
-    .banner a { color: #fff; font-weight: 700; text-decoration: none; padding: 6px 4px; }
-    .banner a:hover { text-decoration: underline; }
-    header { padding: 40px 0 28px; border-bottom: 1px solid var(--line); margin-bottom: 32px; }
-    .eyebrow { font-family: 'Varela Round', sans-serif; font-size: 11px; text-transform: uppercase;
-      letter-spacing: .06em; color: var(--ocean); margin-bottom: 10px; }
-    h1 { font-family: var(--display); font-size: clamp(1.75rem, 4vw, 2.25rem); font-weight: 500;
-      color: var(--deep); line-height: 1.2; margin-bottom: 12px; }
-    .lede { font-size: 16px; color: var(--muted); max-width: 58ch; }
-    h2 { font-family: var(--display); font-size: 1.35rem; font-weight: 500; color: var(--deep);
-      margin: 36px 0 14px; padding-top: 8px; }
-    h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
-      color: var(--ocean); margin: 24px 0 10px; }
-    p { margin-bottom: 14px; }
-    ul, ol { margin: 0 0 16px 1.25rem; }
-    li { margin-bottom: 6px; }
-    .phase { display: grid; gap: 16px; margin: 20px 0; }
-    .phase-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px;
-      box-shadow: 0 4px 20px -12px rgba(11,74,94,.15); }
-    .phase-card strong { display: block; font-size: 13px; color: var(--deep); margin-bottom: 6px; }
-    .phase-card span { font-size: 14px; color: var(--muted); }
-    .phase-card.now { border-left: 4px solid var(--teal); }
-    .phase-card.later { border-left: 4px solid var(--green); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 16px 0 20px; }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-    th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
-    code { font-size: 12px; background: #eef4f6; padding: 2px 6px; border-radius: 4px; word-break: break-all; }
-    .callout { background: rgba(42,167,176,.08); border: 1px solid rgba(42,167,176,.25);
-      border-radius: 10px; padding: 14px 18px; margin: 18px 0; font-size: 14px; }
-    .callout strong { color: var(--deep); }
-    .checklist { list-style: none; margin-left: 0; }
-    .checklist li { padding-left: 1.6em; position: relative; }
-    .checklist li::before { content: "\2610"; position: absolute; left: 0; color: var(--ocean); }
-    .steps { counter-reset: step; list-style: none; margin-left: 0; }
-    .steps li { counter-increment: step; padding-left: 2.4em; position: relative; margin-bottom: 12px; }
-    .steps li::before { content: counter(step); position: absolute; left: 0; width: 1.6em; height: 1.6em;
-      background: var(--ocean); color: #fff; border-radius: 50%; font-size: 11px; font-weight: 700;
-      display: flex; align-items: center; justify-content: center; }
-    footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line);
-      font-size: 13px; color: var(--muted); }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/styles/tokens.css" />
   <link rel="stylesheet" href="/src/styles/app.css" />
+  <link rel="stylesheet" href="/src/styles/legal.css" />
 </head>
-<body>
+<body class="cf-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header id="cf-chrome-header" class="cf-header"></header>
 
-  <main id="main-content" class="wrap">
-    <header>
-      <div class="eyebrow">Corkfolk</div>
-      <h1>How to add stories &amp; media to Corkfolk</h1>
-      <p class="lede">A practical guide for setting up your board, inviting contributors to share a quote, photo, or short video, confirming digital consent, and reviewing submissions before they go live on your Board and Map.</p>
-    </header>
-
-    <h2>Two ways to use Corkfolk</h2>
-    <div class="phase">
-      <div class="phase-card now">
-        <strong>Live hosted boards (invite links + moderation)</strong>
-        <span>Sign in on <a href="/login.html">the login page</a>, set up your board on <a href="/create.html">Create board</a>, and generate contributor invite links in <a href="/admin.html">Board admin</a>. Contributors submit stories through <a href="/submit.html">the contributor form</a> with 5 MB photo uploads (automatically stripped of EXIF metadata and resized to WebP), optional YouTube links, and a mandatory digital consent checklist. Every invite submission is marked <strong>Waiting for review</strong> until an owner or editor approves it.</span>
+  <main id="main-content" class="lp-main">
+    <section class="lp-hero cork">
+      <div class="lp-wrap wide">
+        <span class="lp-hand">Stories about real people</span>
+        <h1>Asking for consent, kindly and clearly</h1>
+        <p class="lp-lede">Every story on a board names or shows a real person. Here is how to ask, what to keep, and what to do if someone changes their mind. Further down, you'll find how to set up a board and add stories.</p>
       </div>
-      <div class="phase-card later">
-        <strong>Offline &amp; demo mode (no account needed)</strong>
-        <span>Want to test layouts or run a quick preview without signing in? The <a href="/board.html">demo board</a> and <a href="/map.html">demo map</a> still work offline (even from local <code>file://</code> files) using sample stories in <code>public/stories.js</code>. Any cards you pin in demo mode stay in your browser tab and vanish when you refresh.</span>
+    </section>
+
+    <div class="lp-wrap wide">
+      <div class="guide-grid">
+        <div class="lp-stack guide-main">
+          <section class="lp-card">
+            <div class="lp-card-head"><span class="lp-icon "><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span><h2>Who to ask</h2></div>
+            <p>Ask the person the story is about. If other people are named or in the photo, ask them too. If you are telling someone else's story, they should hear it first.</p>
+            <ul class="lp-checks">
+              <li>The person the story is about</li>
+              <li>Anyone else named, quoted or pictured</li>
+              <li>The storyteller, if it's someone different</li>
+            </ul>
+          </section>
+          <section class="lp-card">
+            <div class="lp-card-head"><span class="lp-icon ocean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span><h2>What to record</h2></div>
+            <p>Every submission includes a digital consent checklist. Consent records are stored separately from public stories, and only the board's owners and editors can see them in Board admin. They are never shown on a public board.</p>
+            <ul class="lp-checks">
+              <li>Permission to share the story, name and any photo or video</li>
+              <li>The name shown the way they asked (first name and initial is common)</li>
+              <li>They have read the final wording, or approved it</li>
+              <li>No details they'd want kept private, like a home address or workplace</li>
+              <li>The photo shows them as they'd want to be seen</li>
+            </ul>
+          </section>
+          <section class="lp-card">
+            <div class="lp-card-head"><span class="lp-icon pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 12 5a5.5 5.5 0 0 0-10 3.5c0 2.3 1.5 4 3 5.5l7 7z"/></svg></span><h2>Children and vulnerable people</h2></div>
+            <p>For anyone under 18, a parent or guardian must confirm consent as well. Take extra care with anyone who may find it hard to say no. If you are unsure, leave the story out or keep the board private.</p>
+            <ul class="lp-checks">
+              <li>A parent or guardian has agreed for anyone under 18</li>
+              <li>The young person is happy too, not just the adult</li>
+              <li>Leave out where they live, their routines and anything that locates them</li>
+            </ul>
+          </section>
+          <section class="lp-card">
+            <div class="lp-card-head"><span class="lp-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></span><h2>Withdrawing consent</h2></div>
+            <p>People can change their mind at any time and don't need to give a reason. Board owners and editors can edit or delete a story whenever they need to, so take it down promptly and let the person know it's done.</p>
+          </section>
+          <section class="lp-card">
+            <div class="lp-card-head"><span class="lp-icon deep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 1-1h12l-2 4 2 4H5"/></svg></span><h2>Takedowns</h2></div>
+            <p>Anyone named or pictured in a story can ask for an edit or removal using the <a href="/takedown.html">takedown request form</a>. We aim to respond within 48 hours.</p>
+          </section>
+        </div>
+
+        <aside class="guide-aside" aria-label="Printable consent form">
+          <section id="printable-consent" class="consent-sheet" aria-labelledby="printableConsentHeading">
+            <h2 id="printableConsentHeading">Consent to share a story</h2>
+            <p class="sheet-sub">Gathering stories in person or offline? Print this short form to record written permission before typing a story into Corkfolk. Keep the signed copy somewhere private.</p>
+            <div class="sheet-line">Board name</div>
+            <div class="sheet-line">Person's name</div>
+            <div class="sheet-line">Display name / byline, as it should appear</div>
+            <div class="sheet-line">Contact email (kept private)</div>
+            <ul class="sheet-checks">
+              <li>I agree to share my story and quote on this Corkfolk board.</li>
+              <li>I agree to my display name / byline being shown.</li>
+              <li>I agree to any attached photo or video being shown.</li>
+              <li>I have read the final wording.</li>
+              <li>If under 18, parent or guardian permission is confirmed.</li>
+            </ul>
+            <p class="sheet-note">You can ask for this story to come down at any time.</p>
+            <div class="sheet-sign"><div class="sheet-line">Signature</div><div class="sheet-line">Date</div></div>
+          </section>
+          <div class="lp-actions">
+            <button type="button" id="printConsentBtn" class="btn-primary">Print the form</button>
+            <a class="btn-ghost" href="/takedown.html">Request an edit or removal</a>
+          </div>
+          <div class="lp-note"><p>Corkfolk also asks contributors to tick a short digital checklist when they submit a story. The paper form is for times you'd rather have a signature.</p></div>
+        </aside>
       </div>
     </div>
 
-    <h2>First, pick roles that fit your group</h2>
-    <p>Every story has a <strong>role</strong>: the kind of person telling it. Roles become the filter buttons on your Board and the badge on each card. You can start from a template in <a href="/create.html">Create board</a> or customize them anytime in <a href="/admin.html">Board admin</a>:</p>
-    <table>
+    <section class="guide-howto" aria-labelledby="howtoHeading">
+      <div class="lp-wrap wide">
+        <h2 class="lp-section-title" id="howtoHeading">How to add stories &amp; media to Corkfolk</h2>
+        <div class="lp-card">
+          <h3>Two ways to use Corkfolk</h3>
+          <p><strong>Live hosted boards (invite links + moderation).</strong> Sign in on <a href="/login.html">the login page</a>, set up your board on <a href="/create.html">Create board</a>, and generate contributor invite links in <a href="/admin.html">Board admin</a>. Contributors submit stories through <a href="/submit.html">the contributor form</a> with 5 MB photo uploads (automatically stripped of EXIF metadata and resized to WebP), optional YouTube links, and a mandatory digital consent checklist. Every invite submission is marked <strong>Waiting for review</strong> until an owner or editor approves it.</p>
+          <p><strong>Offline &amp; demo mode (no account needed).</strong> Want to test layouts or run a quick preview without signing in? The <a href="/board.html">demo board</a> and <a href="/map.html">demo map</a> still work offline (even from local <code>file://</code> files) using sample stories in <code>public/stories.js</code>. Any cards you pin in demo mode stay in your browser tab and vanish when you refresh.</p>
+        </div>
+        <div class="lp-card">
+          <h3>First, pick roles that fit your group</h3>
+          <p>Every story has a <strong>role</strong>: the kind of person telling it. Roles become the filter buttons on your Board and the badge on each card. You can start from a template in <a href="/create.html">Create board</a> or customize them anytime in <a href="/admin.html">Board admin</a>:</p>
+    <div class="lp-table-scroll"><table class="lp-table">
       <thead><tr><th scope="col">Your board</th><th scope="col">Possible roles</th></tr></thead>
       <tbody>
         <tr><td>Community group</td><td>Member, Volunteer, Neighbour</td></tr>
@@ -153,10 +165,11 @@
         <tr><td>Family</td><td>Elder, Parent, Kid</td></tr>
         <tr><td>Event</td><td>Guest, Speaker, Organiser</td></tr>
       </tbody>
-    </table>
-
-    <h2>What goes into each story</h2>
-    <table>
+    </table></div>
+        </div>
+        <div class="lp-card">
+          <h3>What goes into each story</h3>
+          <div class="lp-table-scroll"><table class="lp-table">
       <thead>
         <tr><th scope="col">Item</th><th scope="col">Example</th><th scope="col">Notes</th></tr>
       </thead>
@@ -170,31 +183,31 @@
         <tr><td><strong>Video</strong> (optional)</td><td>A YouTube link</td><td>Public or Unlisted, embedded via <code>youtube-nocookie.com</code> with captions if possible.</td></tr>
         <tr><td><strong>Photo caption</strong> (optional)</td><td>Ada in her kitchen, 2025</td><td>Read aloud by screen readers to describe what is in the picture.</td></tr>
       </tbody>
-    </table>
-
-    <div class="callout">
-      <strong>One story, two views.</strong> Approved stories appear automatically on both your board (<code>/b/your-slug</code>) and your map (<code>/b/your-slug/map</code>), so you only add and review each story once.
-    </div>
-
-    <h2>Photo uploads: 5 MB WebP &amp; automatic EXIF stripping</h2>
-    <p>On <a href="/submit.html">the submission form</a>, contributors can upload a photo straight from their phone or computer:</p>
+    </table></div>
+          <div class="lp-note"><p><strong>One story, two views.</strong> Approved stories appear automatically on both your board (<code>/b/your-slug</code>) and your map (<code>/b/your-slug/map</code>), so you only add and review each story once.</p></div>
+        </div>
+        <div class="lp-card">
+          <h3>Photo uploads: 5 MB WebP &amp; automatic EXIF stripping</h3>
+          <p>On <a href="/submit.html">the submission form</a>, contributors can upload a photo straight from their phone or computer:</p>
     <ul>
       <li><strong>Supported formats &amp; size:</strong> JPEG, PNG, WebP, or GIF up to <strong>5 MB</strong>. Animated GIFs are flattened to a crisp static WebP frame in v1 to keep board loading fast.</li>
       <li><strong>Automatic privacy protection:</strong> Before a photo is saved publicly, our server verifies its file magic bytes, auto-orients it with <strong>Sharp</strong>, strips all EXIF, GPS location, XMP, and camera metadata, and generates optimized <code>display.webp</code> and <code>thumb.webp</code> variants.</li>
       <li><strong>Zero stray drafts:</strong> Raw uploads are deleted as soon as processing finishes, and abandoned pending uploads are cleaned up automatically after 24 hours.</li>
     </ul>
-
-    <h2>YouTube: optional video clips</h2>
-    <ol>
+        </div>
+        <div class="lp-card">
+          <h3>YouTube: optional video clips</h3>
+          <ol>
       <li>Upload the clip to YouTube and set visibility to <strong>Public</strong> or <strong>Unlisted</strong> (not Private).</li>
       <li>Turn on captions for accessibility.</li>
       <li>Paste a standard link such as <code>https://www.youtube.com/watch?v=VIDEO_ID</code> or <code>https://youtu.be/VIDEO_ID</code>.</li>
     </ol>
     <p>Cards look great with both a photo and a video: the photo shows on the cork board card, and the video plays inside the full story dialog using YouTube's privacy-enhanced player (<code>youtube-nocookie.com</code>). If you provide only a video, Corkfolk can use the YouTube thumbnail automatically.</p>
-
-    <h2>Digital consent checklist</h2>
-    <p>Real stories deserve real care. Every submission in <a href="/submit.html">submit.html</a> includes a mandatory digital consent checklist before it can be sent:</p>
-    <ul class="checklist">
+        </div>
+        <div class="lp-card">
+          <h3>Digital consent checklist</h3>
+          <p>Real stories deserve real care. Every submission in <a href="/submit.html">submit.html</a> includes a mandatory digital consent checklist before it can be sent:</p>
+    <ul class="lp-checks">
       <li>The featured person agreed to share their story on this board.</li>
       <li>They agreed to the display name / byline shown on the card.</li>
       <li>They agreed to any attached photo or video link being displayed.</li>
@@ -203,37 +216,19 @@
       <li>If the subject is under 18, a parent or guardian has confirmed consent.</li>
     </ul>
     <p>Consent records (including subject name, optional contact email, checklist confirmations, and verification hash) are stored separately from public stories and can only be viewed by board owners and editors inside <a href="/admin.html">Board admin</a>.</p>
-
-    <h2>Publishing workflow, step by step</h2>
-    <ol class="steps">
+        </div>
+        <div class="lp-card">
+          <h3>Publishing workflow, step by step</h3>
+          <ol class="lp-steps">
       <li>Sign in at <a href="/login.html">login.html</a> and create your board at <a href="/create.html">create.html</a> (choose Public, Unlisted, or Private visibility and your roles).</li>
       <li>Open <a href="/admin.html">admin.html</a> (<code>/b/your-slug/admin</code>) and create an invite link under <strong>Invite links</strong>.</li>
       <li>Share the invite URL (<code>/b/your-slug/submit/TOKEN</code>) with contributors. They fill out the story, upload a photo or YouTube link, pass Turnstile bot protection, and confirm the consent checklist.</li>
       <li>Review incoming <strong>Waiting for review</strong> stories in <a href="/admin.html">Board admin</a>: inspect the consent record, edit wording or place details if needed, and click <strong>Approve</strong> to publish, <strong>Reject</strong>, or <strong>Delete</strong> (which also purges any uploaded media).</li>
       <li>Keep an eye on your usage meters in <a href="/workspace.html">Workspace settings</a> and Board admin; Corkfolk flags an 80% warning before you reach your plan's board, story, photo, storage, seat, or active invite link limits.</li>
     </ol>
-
-    <section id="printable-consent" class="printable-consent" aria-labelledby="printableConsentHeading" style="margin-top:40px;padding:24px;background:#fff;border:1px solid var(--line);border-radius:12px;">
-      <h2 id="printableConsentHeading" style="margin-top:0">Printable consent form</h2>
-      <p style="margin-bottom:16px">Gathering stories in person or offline? Print this short form to record written permission before typing a story into Corkfolk.</p>
-      <div style="display:grid;gap:12px;font-size:14px;border-top:1px solid var(--line);padding-top:16px">
-        <div><strong>Board name:</strong> ________________________________________</div>
-        <div><strong>Person's name:</strong> _____________________________________</div>
-        <div><strong>Display name / byline:</strong> _____________________________</div>
-        <div><strong>Contact email (kept private):</strong> _______________________</div>
-        <div style="margin-top:6px"><strong>Permissions (tick each that applies):</strong></div>
-        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" disabled /> I agree to share my story and quote on this Corkfolk board.</label>
-        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" disabled /> I agree to my display name / byline being shown.</label>
-        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" disabled /> I agree to any attached photo or video being shown.</label>
-        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" disabled /> If under 18, parent or guardian permission is confirmed.</label>
-        <div style="margin-top:10px"><strong>Signature &amp; date:</strong> ___________________________________</div>
-      </div>
-      <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-        <button type="button" id="printConsentBtn" style="min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--deep);background:var(--deep);color:#fff;font-weight:600;cursor:pointer">Print consent form</button>
-        <a href="/takedown.html" style="min-height:44px;display:inline-flex;align-items:center">Request an edit or removal anytime</a>
+        </div>
       </div>
     </section>
-
   </main>
   <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
   <script type="module">
