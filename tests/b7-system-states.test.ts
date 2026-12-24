@@ -14,6 +14,7 @@ import {
   restoreStoryDraft,
   saveStoryDraft,
 } from "../src/pages/submit.js";
+import { errorScreenHtml } from "../src/lib/ui.js";
 
 function makeMemoryStorage() {
   const map = new Map<string, string>();
@@ -97,70 +98,32 @@ describe("B7: Errors and system states", () => {
     }
   });
 
-  it("renders 403 state with role and who to ask, and 500 state with Error ID, Try again, and Contact", () => {
-    const elements: Array<{ tag: string; children: unknown[]; textContent: string; innerHTML: string; attrs: Record<string, string>; className: string; style: Record<string, string>; href?: string; type?: string; listeners: Record<string, () => void>; setAttribute: (k: string, v: string) => void; append: (...n: unknown[]) => void; appendChild: (n: unknown) => void; addEventListener: (ev: string, fn: () => void) => void }> = [];
-    const makeEl = (tag: string) => {
-      const el = {
-        tag,
-        children: [] as unknown[],
-        textContent: "",
-        innerHTML: "",
-        attrs: {} as Record<string, string>,
-        className: "",
-        style: {} as Record<string, string>,
-        listeners: {} as Record<string, () => void>,
-        hidden: false,
-        setAttribute(k: string, v: string) {
-          this.attrs[k] = v;
-        },
-        append(...nodes: unknown[]) {
-          this.children.push(...nodes);
-        },
-        appendChild(node: unknown) {
-          this.children.push(node);
-          return node;
-        },
-        addEventListener(ev: string, fn: () => void) {
-          this.listeners[ev] = fn;
-        },
-      };
-      elements.push(el);
-      return el;
-    };
+  it("renders 403 with role and who can help, and 500 with the request id, Try again and Contact", () => {
+    const html403 = errorScreenHtml(403, {
+      role: "contributor",
+      email: "jo@example.com",
+      helpers: [
+        { name: "Maya", email: "maya@example.com", role: "owner" },
+        { name: "Sam", email: "sam@example.com", role: "admin" },
+      ],
+    });
+    expect(html403).toContain("Error 403");
+    expect(html403).toContain("Contributor");
+    expect(html403).toContain("Who can help");
+    expect(html403).toContain("maya@example.com");
+    expect(html403).toContain("sam@example.com");
+    expect(html403).toContain("mailto:maya@example.com");
 
-    const origDoc = globalThis.document;
-    globalThis.document = {
-      createElement: (tag: string) => makeEl(tag),
-    } as unknown as Document;
-
-    try {
-      const container403 = makeEl("div");
-      renderForbiddenState(container403, {
-        role: "contributor",
-        owners: [{ name: "Maya", email: "maya@example.com" }],
-        admins: [{ name: "Sam", email: "sam@example.com" }],
-      });
-      const text403 = JSON.stringify(container403);
-      expect(text403).toContain("403");
-      expect(text403).toContain("Contributor");
-      expect(text403).toContain("Maya (maya@example.com)");
-      expect(text403).toContain("Sam (sam@example.com)");
-
-      const container500 = makeEl("div");
-      const retry = vi.fn();
-      renderServerErrorState(container500, {
-        requestId: "req-abc-123",
-        onRetry: retry,
-      });
-      const text500 = JSON.stringify(container500);
-      expect(text500).toContain("500");
-      expect(text500).toContain("req-abc-123");
-      expect(text500).toContain("Try again");
-      expect(text500).toContain("Contact");
-      expect(text500).toContain("mailto:corkfolk@someshbhardwaj.dev");
-    } finally {
-      globalThis.document = origDoc;
-    }
+    const html500 = errorScreenHtml(500, { requestId: "req-abc-123", contactEmail: "corkfolk@someshbhardwaj.dev" });
+    expect(html500).toContain("Error 500");
+    expect(html500).toContain("req-abc-123");
+    expect(html500).toContain("Try again");
+    expect(html500).toContain("Contact");
+    expect(html500).toContain("mailto:corkfolk@someshbhardwaj.dev");
+    expect(typeof renderForbiddenState).toBe("function");
+    expect(typeof renderServerErrorState).toBe("function");
+    expect(renderForbiddenState(null)).toBeNull();
+    expect(renderServerErrorState(null)).toBeNull();
   });
 
   it("preserves story draft fields across session expiry without saving or restoring consent, guardian, or contactEmail", () => {

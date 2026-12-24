@@ -13,7 +13,7 @@ import {
   safeTape,
 } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
-import { confirmDialog, openDialog, typedConfirmDialog } from "/src/lib/ui.js";
+import { confirmDialog, deleteBoardDialog, openDialog, renderLoadError, renderSkeleton, showToast } from "/src/lib/ui.js";
 
 const ROLE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
@@ -100,6 +100,13 @@ export function detectAdminSlug(loc = window.location) {
 
 function setBanner(el, type, html) {
   if (!el) return;
+  if (type === "success" && el.id === "adminBanner") {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    showToast({ type: "success", message: tmp.textContent.trim() });
+    el.hidden = true;
+    return;
+  }
   el.className = `alert-banner ${type}`;
   el.innerHTML = html;
   el.hidden = false;
@@ -242,6 +249,7 @@ async function apiJson(url, options = {}) {
     const err = new Error(data?.error?.message || `Request failed (${res.status}).`);
     err.status = res.status;
     err.code = data?.error?.code;
+    err.requestId = String(data?.error?.requestId || data?.requestId || res.headers?.get?.("x-request-id") || "");
     throw err;
   }
   return data;
@@ -807,6 +815,16 @@ async function init() {
 
   async function loadAll() {
     adminBanner.hidden = true;
+    const loadingEl = document.getElementById("adminLoading");
+    if (loadingEl && adminWorkspace.hidden) {
+      renderSkeleton({ kind: "list", count: 4, label: "Loading board admin", container: loadingEl });
+    }
+    const hideLoading = () => {
+      if (loadingEl) {
+        loadingEl.hidden = true;
+        loadingEl.replaceChildren();
+      }
+    };
     try {
       const [adminData, membersData, takedownsData] = await Promise.all([
         apiJson(`/api/boards/${encodeURIComponent(slug)}/admin/stories`),
@@ -833,6 +851,7 @@ async function init() {
         quotaWarningText.textContent = state.alerts[0]?.message || "One or more board limits reached 80% capacity.";
       }
 
+      hideLoading();
       adminWorkspace.hidden = false;
       if (new URLSearchParams(window.location.search).get("welcome") === "1") {
         setBanner(
@@ -849,7 +868,17 @@ async function init() {
       populateSettingsForm();
     } catch (err) {
       adminWorkspace.hidden = true;
-      setBanner(adminBanner, "error", `<div><strong>Unable to load board admin:</strong> ${esc(err.message)}</div>`);
+      hideLoading();
+      if (err?.status === 401) {
+        authPrompt.hidden = false;
+        return;
+      }
+      renderLoadError(err, {
+        container: document.getElementById("main-content"),
+        onRetry: () => window.location.reload(),
+        homeHref: "/workspace.html",
+        homeLabel: err?.status === 404 ? "Go to my boards" : "Back to workspace",
+      });
     }
   }
 
@@ -1295,12 +1324,10 @@ async function init() {
   document.getElementById("deleteBoardBtn")?.addEventListener("click", async () => {
     const b = state.board || {};
     const expected = b.slug || slug;
-    const ok = await typedConfirmDialog({
-      title: "Delete this board?",
-      body: `This permanently deletes "${b.title || expected}" and all its stories. Type ${expected} to confirm.`,
-      expectedText: expected,
-      inputLabel: `Type ${expected}`,
-      confirmLabel: "Delete board",
+    const ok = await deleteBoardDialog({
+      boardName: b.title || expected,
+      confirmText: expected,
+      storyCount: Array.isArray(state.stories) ? state.stories.length : null,
     });
     if (!ok) return;
     try {

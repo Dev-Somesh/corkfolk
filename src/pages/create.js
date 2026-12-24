@@ -7,6 +7,7 @@ import {
 import { getTemplates } from "/src/lib/templates.js";
 import { esc } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
+import { renderErrorScreen, sessionExpiredDialog, showToast } from "/src/lib/ui.js";
 
 const BOARD_SLUG_RE = /^[a-z0-9][a-z0-9-]{2,48}[a-z0-9]$/;
 const ROLE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
@@ -404,7 +405,7 @@ async function init() {
 
     const token = getAccessToken();
     if (!token) {
-      setBanner(createBanner, "error", '<div>Your session expired. Please <a href="/login.html?next=/create.html">sign in again</a>.</div>');
+      sessionExpiredDialog();
       return;
     }
 
@@ -432,7 +433,19 @@ async function init() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setBanner(createBanner, "error", `<div><strong>Could not create board:</strong> ${esc(data?.error?.message || `Error (${res.status})`)}</div>`);
+        const requestId = String(data?.error?.requestId || res.headers.get("x-request-id") || "");
+        if (res.status === 401) {
+          sessionExpiredDialog();
+        } else if (res.status === 403) {
+          renderErrorScreen(403, { container: document.getElementById("main-content") });
+        } else if (res.status >= 500) {
+          showToast({
+            type: "error",
+            message: `Could not create the board. Try again in a moment.${requestId ? ` Error ID: ${requestId}` : ""}`,
+          });
+        } else {
+          setBanner(createBanner, "error", `<div><strong>Could not create board:</strong> ${esc(data?.error?.message || `Error (${res.status})`)}</div>`);
+        }
         return;
       }
       const createdSlug = data?.board?.slug || cleanSlug;
@@ -443,7 +456,7 @@ async function init() {
       });
       window.location.assign(`/b/${encodeURIComponent(createdSlug)}/admin?welcome=1`);
     } catch (err) {
-      setBanner(createBanner, "error", `<div><strong>Network error:</strong> ${esc(err?.message || "Could not reach server.")}</div>`);
+      showToast({ type: "error", message: "Could not reach Corkfolk. Check your connection and try again." });
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = "Create board & open admin";

@@ -7,7 +7,7 @@ import {
 } from "/src/lib/auth.js";
 import { esc } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
-import { statusTagHtml } from "/src/lib/ui.js";
+import { renderEmpty, renderLoadError, renderSkeleton, showToast, statusTagHtml } from "/src/lib/ui.js";
 
 const ACTIVE_WORKSPACE_KEY = "corkfolk.workspace.active";
 
@@ -266,6 +266,13 @@ export function computeUsageMetrics(workspace) {
 
 function setBanner(el, type, html) {
   if (!el) return;
+  if (type === "success") {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    showToast({ type: "success", message: tmp.textContent.trim() });
+    el.hidden = true;
+    return;
+  }
   el.className = `alert-banner ${type}`;
   el.innerHTML = html;
   el.hidden = false;
@@ -345,8 +352,9 @@ async function apiFetch(path, options = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.error || data.message || `Request failed (${res.status})`);
+    const err = new Error(data?.error?.message || data.error || data.message || `Request failed (${res.status})`);
     err.status = res.status;
+    err.requestId = String(data?.error?.requestId || data?.requestId || res.headers?.get?.("x-request-id") || "");
     throw err;
   }
   return data;
@@ -816,7 +824,11 @@ function getPreferredWorkspaceKey() {
 
 async function loadWorkspaces() {
   const banner = document.getElementById("workspaceBanner");
+  const stateEl = document.getElementById("workspaceState");
   clearBanner(banner);
+  if (stateEl && document.getElementById("workspaceShell").hidden) {
+    renderSkeleton({ kind: "list", count: 3, label: "Loading your workspaces", container: stateEl });
+  }
 
   try {
     const listData = await apiFetch("/api/workspaces");
@@ -824,11 +836,16 @@ async function loadWorkspaces() {
     if (items.length === 0) {
       state.workspaces = [];
       document.getElementById("workspaceShell").hidden = true;
-      setBanner(
-        banner,
-        "info",
-        `<div><strong>No workspaces yet:</strong> Create your first workspace to manage boards and members.</div>`
-      );
+      if (stateEl) {
+        renderEmpty({
+          icon: "pin",
+          title: "No workspaces yet",
+          body: "Create your first workspace to start boards and invite people.",
+          actionLabel: "New workspace",
+          onAction: () => document.getElementById("newWorkspaceBtn")?.click(),
+          container: stateEl,
+        });
+      }
       document.getElementById("newWorkspaceBtn").hidden = false;
       return;
     }
@@ -851,13 +868,26 @@ async function loadWorkspaces() {
     persistActiveWorkspace(initial);
 
     document.getElementById("authPrompt").hidden = true;
+    if (stateEl) {
+      stateEl.hidden = true;
+      stateEl.replaceChildren();
+    }
     document.getElementById("workspaceShell").hidden = false;
     document.getElementById("refreshWorkspaceBtn").hidden = false;
     document.getElementById("newWorkspaceBtn").hidden = false;
     renderAll();
     if (invitesError) showInvitesLoadError(invitesError);
   } catch (err) {
-    setBanner(banner, "error", `<div><strong>Unable to load workspaces:</strong> ${esc(err.message)}</div>`);
+    if (stateEl) {
+      stateEl.hidden = true;
+      stateEl.replaceChildren();
+    }
+    if (err?.status === 401) {
+      document.getElementById("authPrompt").hidden = false;
+      return;
+    }
+    document.getElementById("workspaceShell").hidden = true;
+    renderLoadError(err, { container: document.getElementById("main-content"), homeHref: "/index.html", homeLabel: "Go home" });
   }
 }
 

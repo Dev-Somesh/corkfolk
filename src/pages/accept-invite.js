@@ -5,8 +5,8 @@ import {
   refreshSession,
   signOut,
 } from "/src/lib/auth.js";
-import { esc } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
+import { renderErrorScreen, showToast } from "/src/lib/ui.js";
 
 function setBanner(el, type, html) {
   if (!el) return;
@@ -110,17 +110,24 @@ async function init() {
           if (expiredOrUsedPanel) expiredOrUsedPanel.hidden = false;
           return;
         }
+        if (res.status === 403) {
+          renderErrorScreen(403, { container: document.getElementById("main-content"), body: msg });
+          return;
+        }
+        if (res.status >= 500) {
+          renderErrorScreen(500, {
+            container: document.getElementById("main-content"),
+            requestId: String(data?.error?.requestId || res.headers.get("x-request-id") || ""),
+          });
+          return;
+        }
         throw new Error(msg);
       }
       acceptPanel.hidden = true;
       acceptedSummary.textContent = `You joined ${data.workspaceName || "the workspace"} as ${data.role || "a member"}.`;
       acceptedPanel.hidden = false;
     } catch (err) {
-      setBanner(
-        inviteBanner,
-        "error",
-        `<div><strong>Could not accept invite:</strong> ${esc(err?.message || "Unknown error.")}</div>`
-      );
+      showToast({ type: "error", message: `Could not accept the invite. ${err?.message || "Check your connection and try again."}` });
       acceptInviteBtn.disabled = false;
       acceptInviteBtn.textContent = "Accept invitation";
     }

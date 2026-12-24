@@ -2,6 +2,7 @@ import { loadBoardData } from "../lib/board-data.js";
 import { esc, safeImgUrl, safeShape, safeTape, youtubeId } from "../lib/sanitize.js";
 import { getAccessToken } from "../lib/auth.js";
 import { initChrome } from "../lib/chrome.js";
+import { renderLoadError } from "../lib/ui.js";
 
 const REGIONS = ["All", "Americas", "Africa", "Asia", "Europe", "Oceania"];
 const CARD_W = 72;
@@ -1040,7 +1041,14 @@ async function init() {
     drawMap(world);
   } catch (err) {
     updateLiveNavigationAndMeta();
-    if (err && (err.status === 401 || err.status === 403)) {
+    if (err && err.status !== 401) {
+      const overlay = document.createElement("div");
+      overlay.className = "cf-state-overlay";
+      document.getElementById("main-content")?.appendChild(overlay);
+      renderLoadError(err, { container: overlay, homeHref: "/workspace.html", homeLabel: "Go to my boards" });
+      return;
+    }
+    if (err && err.status === 401) {
       const next = encodeURIComponent(window.location.pathname + window.location.search);
       showBanner(err.message || "This board is private.", {
         href: `/login.html?next=${next}`,

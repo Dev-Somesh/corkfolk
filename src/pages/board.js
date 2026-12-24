@@ -12,7 +12,7 @@ import { getTemplates } from "../lib/templates.js";
 import { validateImageFile, uploadStoryImage } from "../lib/upload.js";
 import { getAccessToken } from "../lib/auth.js";
 import { initChrome } from "../lib/chrome.js";
-import { showToast } from "../lib/ui.js";
+import { renderLoadError, renderSkeleton, showToast } from "../lib/ui.js";
 
 const PIN_COLORS = [
   ["#ff8a8a", "#E2553F"],
@@ -1477,8 +1477,15 @@ async function init() {
   canManage = viewerRole === "owner" || viewerRole === "admin";
   isBoardMember = canAdd || viewerRole === "viewer";
 
+  const viewportEl = document.getElementById("viewport");
+  const loadingEl = document.createElement("div");
+  loadingEl.className = "cf-state-overlay cf-board-loading";
+  renderSkeleton({ kind: "cards", count: 6, label: "Loading the board", container: loadingEl });
+  viewportEl?.appendChild(loadingEl);
+
   try {
     const loaded = await loadBoardData({ accessToken });
+    loadingEl.remove();
     mode = loaded.mode;
     board = loaded.board || { roles: [] };
     program = loaded.program || {};
@@ -1496,11 +1503,19 @@ async function init() {
 
     setGridMode(gridMode);
   } catch (err) {
+    loadingEl.remove();
     updateLiveNavigationAndMeta();
     countLabel.textContent = "0 stories";
     boardSurface.innerHTML = "";
+    if (err && err.status !== 401) {
+      const overlay = document.createElement("div");
+      overlay.className = "cf-state-overlay";
+      viewportEl?.appendChild(overlay);
+      renderLoadError(err, { container: overlay, homeHref: "/workspace.html", homeLabel: "Go to my boards" });
+      return;
+    }
     emptyState.classList.add("show");
-    if (err && (err.status === 401 || err.status === 403)) {
+    if (err && err.status === 401) {
       const next = encodeURIComponent(window.location.pathname + window.location.search);
       emptyStateText.textContent = (err.message || "This board is private.") + " ";
       const signInLink = document.createElement("a");
