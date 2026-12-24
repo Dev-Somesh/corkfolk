@@ -43,8 +43,8 @@ export function getNavItemsForRole(role, isSuperAdmin) {
     items.push({ id: "workspace", label: "Workspace", href: "/workspace.html" });
   }
 
-  items.push({ id: "map", label: "Map", href: "/map.html" });
-
+  // Map is reached from the Board/Map switch in each board's page bar, so it
+  // is not repeated in the top nav.
   if (isSuperAdmin) {
     items.push({ id: "superadmin", label: "Admin", href: "/superadmin.html" });
   }
@@ -137,7 +137,7 @@ function renderAppHeaderHtml(me, { dark = false, currentPage = "", unreadCount =
       : "";
 
   const newBoardHtml = canCreate
-    ? `<a class="btn-primary" href="/create.html">+ New board</a>`
+    ? `<a class="btn-primary cf-new-board" href="/create.html"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>New board</a>`
     : "";
 
   const roleTag = roleTagHtml(isSuperAdmin && !ws ? "super_admin" : role);
@@ -155,7 +155,7 @@ function renderAppHeaderHtml(me, { dark = false, currentPage = "", unreadCount =
       </nav>
       <div class="cf-header-right">
         <a class="cf-bell-btn" href="/workspace.html#notifications" aria-label="Notifications">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
             <path d="M13.73 21a2 2 0 0 1-3.46 0" />
           </svg>
@@ -462,11 +462,14 @@ export async function initChrome(opts = {}) {
 
   const headerHost = document.getElementById("cf-chrome-header") || document.querySelector("header.cf-header");
   if (headerHost) {
-    headerHost.className = dark ? "cf-header cf-header-dark" : "cf-header";
+    // The header is always the light paper bar, even above the indigo map,
+    // to match the design. `dark` is still accepted so older callers work.
+    void dark;
+    headerHost.className = "cf-header";
     const showApp = mode === "app" ? Boolean(me) : mode === "auto" ? Boolean(me) : false;
     headerHost.innerHTML = showApp
-      ? renderAppHeaderHtml(me, { dark, currentPage, unreadCount })
-      : renderPublicHeaderHtml({ dark, currentPage });
+      ? renderAppHeaderHtml(me, { dark: false, currentPage, unreadCount })
+      : renderPublicHeaderHtml({ dark: false, currentPage });
     if (showApp) {
       wireProfileMenu(headerHost);
     }

@@ -1686,3 +1686,212 @@ dialog.cf-drawer::backdrop {
     animation: cf-shimmer 1.6s ease-in-out infinite;
   }
 }
+
+/* ==========================================================================
+   Design match (00 Foundations / Building blocks): compact header and buttons.
+   Desktop controls are about 36px tall; touch devices and narrow screens keep
+   44px targets (see the coarse-pointer block at the end).
+   ========================================================================== */
+
+.cf-header {
+  background: var(--paper);
+  backdrop-filter: none;
+}
+
+.cf-header-inner {
+  max-width: 1440px;
+  padding: 14px 32px;
+}
+
+.cf-header .cf-nav {
+  gap: 4px;
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.cf-header .cf-nav-link {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.cf-header .cf-nav-link:hover {
+  color: var(--deep);
+  background: rgba(11, 74, 94, 0.05);
+}
+
+.cf-header .cf-nav-link[aria-current="page"] {
+  background: rgba(11, 74, 94, 0.08);
+  color: var(--ink);
+  border: none;
+}
+
+.cf-header .cf-header-right {
+  margin-left: 0;
+  gap: 10px;
+}
+
+.cf-header .cf-bell-btn {
+  min-width: 36px;
+  min-height: 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+}
+
+.cf-header .cf-bell-btn:hover {
+  color: var(--deep);
+  border-color: var(--line-strong);
+}
+
+.cf-header .cf-bell-badge {
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  font-size: 9.5px;
+}
+
+.cf-header .cf-profile-trigger {
+  min-height: 40px;
+  padding: 3px 12px 3px 3px;
+  gap: 9px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  font-size: 14.5px;
+}
+
+.cf-header .cf-profile-trigger:hover {
+  border-color: var(--line-strong);
+}
+
+.cf-header .cf-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+/* Shared buttons: Primary (deep), Secondary (white + border), Danger (pin red), Quiet (text). */
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.btn-danger,
+.btn-success,
+.btn-quiet {
+  min-height: 36px;
+  padding: 7px 16px;
+  border-radius: 10px;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.btn-primary {
+  background: var(--deep);
+  border-color: var(--deep);
+  color: var(--white);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--ocean);
+  border-color: var(--ocean);
+}
+
+.btn-secondary,
+.btn-ghost {
+  background: var(--white);
+  border-color: var(--line-strong);
+  color: var(--deep);
+}
+.btn-secondary:hover:not(:disabled),
+.btn-ghost:hover:not(:disabled) {
+  background: #F4F8F9;
+  border-color: var(--deep);
+}
+
+.btn-danger {
+  background: var(--pin);
+  border-color: var(--pin);
+  color: var(--white);
+}
+.btn-danger:hover:not(:disabled) {
+  background: #C8432F;
+  border-color: #C8432F;
+}
+
+.btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ocean);
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.btn-quiet:hover:not(:disabled) {
+  background: rgba(11, 74, 94, 0.05);
+  color: var(--deep);
+}
+
+.btn-secondary:disabled,
+.btn-quiet:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-sm {
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+
+.cf-new-board svg { flex: none; }
+
+@media (max-width: 900px) {
+  .cf-header-inner { padding: 10px 16px; }
+}
+
+/* Touch devices and narrow screens: keep 44px tap targets. */
+@media (pointer: coarse), (max-width: 720px) {
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .btn-danger,
+  .btn-success,
+  .btn-quiet,
+  .btn-sm,
+  .cf-header .cf-nav-link,
+  .cf-header .cf-bell-btn,
+  .cf-header .cf-profile-trigger {
+    min-height: 44px;
+  }
+  .cf-header .cf-bell-btn {
+    min-width: 44px;
+    height: 44px;
+    width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-secondary,
+  .btn-danger,
+  .btn-quiet,
+  .btn-success {
+    transition: none !important;
+  }
+}
