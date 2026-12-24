@@ -522,3 +522,28 @@ export async function signOut() {
   }
   return { configured: true, ok: true };
 }
+
+/**
+ * Sign out on every device. Asks Neon Auth (Better Auth) to revoke all of this person's
+ * sessions, then clears the local one. Returns { ok } so the page can say if the server
+ * did not confirm. API tokens already issued stay valid until they expire (a few minutes).
+ */
+export async function signOutEverywhere() {
+  const { url } = readConfig();
+  let ok = false;
+  if (url && typeof fetch === "function") {
+    try {
+      const res = await fetch(`${url}/revoke-sessions`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      ok = res.ok;
+    } catch {
+      ok = false;
+    }
+  }
+  await signOut();
+  return { configured: Boolean(url), ok };
+}

@@ -1,3 +1,4 @@
+import { filterRecipientsByPref } from "./_lib/notify-prefs";
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import {
@@ -80,7 +81,8 @@ async function notifyStorySubmitted(args: {
     }
 
     const seen = new Set<string>(contrib ? [contrib.toLowerCase()] : []);
-    for (const email of info.adminEmails) {
+    const reviewers = await filterRecipientsByPref(info.adminEmails, "story_review");
+    for (const email of reviewers) {
       const key = email.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);

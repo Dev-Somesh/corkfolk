@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Settings : Corkfolk</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/forms.css" />
+  <link rel="stylesheet" href="/src/styles/app.css" />
+  <link rel="stylesheet" href="/src/styles/settings.css" />
+</head>
+<body class="cf-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header id="cf-chrome-header" class="cf-header"></header>
+
+  <div class="st-layout">
+    <nav class="st-side" aria-label="Settings sections">
+      <p class="st-side-label">Account</p>
+      <a class="st-side-link" href="#profile" data-section="profile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+        <span>Profile</span>
+      </a>
+      <a class="st-side-link" href="#notifications" data-section="notifications">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>
+        <span>Notifications</span>
+      </a>
+      <span class="st-side-link is-soon" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>
+        <span>Security &amp; sessions</span><em>Coming soon</em>
+      </span>
+      <span class="st-side-link is-soon" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <span>Privacy &amp; data</span><em>Coming soon</em>
+      </span>
+      <p class="st-side-label">Workspace</p>
+      <a class="st-side-link" href="/workspace.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.5 2.3 3.5 5.5"/></svg>
+        <span>Workspace &amp; members</span>
+      </a>
+    </nav>
+
+    <main id="main-content" class="st-main" tabindex="-1">
+      <div id="stAuthPrompt" class="cf-panel" hidden>
+        <h1 class="st-title">Settings</h1>
+        <p>Please sign in to see your settings.</p>
+        <a class="btn-primary" href="/login.html?next=/settings.html">Sign in</a>
+      </div>
+
+      <div id="stLoading"></div>
+      <div id="stError" hidden></div>
+
+      <!-- Phone only: the list of sections -->
+      <section id="st-home" class="st-home" hidden aria-labelledby="stHomeTitle">
+        <h1 id="stHomeTitle" class="st-mobile-title">Settings</h1>
+        <div class="st-card st-me">
+          <span class="st-avatar" id="stHomeAvatar" aria-hidden="true"></span>
+          <div>
+            <p class="st-me-name" id="stHomeName"></p>
+            <p class="st-me-email" id="stHomeEmail"></p>
+          </div>
+        </div>
+        <p class="st-group-label">Your account</p>
+        <div class="st-card st-menu">
+          <a class="st-menu-row" href="#profile">
+            <span class="st-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+            <span class="st-menu-text"><strong>Profile</strong><small>Name, email, delete account</small></span>
+            <span class="st-chev" aria-hidden="true">&rsaquo;</span>
+          </a>
+          <a class="st-menu-row" href="#notifications">
+            <span class="st-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></span>
+            <span class="st-menu-text"><strong>Notifications</strong><small>Which emails we send you</small></span>
+            <span class="st-chev" aria-hidden="true">&rsaquo;</span>
+          </a>
+          <div class="st-menu-row is-soon" aria-disabled="true">
+            <span class="st-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span>
+            <span class="st-menu-text"><strong>Security &amp; sessions</strong><small>Coming soon</small></span>
+          </div>
+          <div class="st-menu-row is-soon" aria-disabled="true">
+            <span class="st-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+            <span class="st-menu-text"><strong>Privacy &amp; data</strong><small>Coming soon</small></span>
+          </div>
+        </div>
+        <p class="st-group-label">Workspace</p>
+        <div class="st-card st-menu">
+          <a class="st-menu-row" href="/workspace.html">
+            <span class="st-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/></svg></span>
+            <span class="st-menu-text"><strong>Workspace &amp; members</strong><small>Boards, people and invites</small></span>
+            <span class="st-chev" aria-hidden="true">&rsaquo;</span>
+          </a>
+        </div>
+        <button type="button" class="st-signout" data-action="sign-out">Sign out</button>
+      </section>
+
+      <!-- Profile -->
+      <section id="st-profile" class="st-section" hidden aria-labelledby="stProfileTitle">
+        <a class="st-back" href="#">&larr; Settings</a>
+        <span class="st-eyebrow">Your account</span>
+        <h1 id="stProfileTitle" class="st-title">Profile</h1>
+        <p class="st-lede">How you appear to people in the workspaces you belong to.</p>
+
+        <form id="stProfileForm" class="st-card" novalidate>
+          <h2 class="st-card-head">Your details</h2>
+          <div class="st-row">
+            <div class="st-row-text">
+              <label for="stDisplayName">Display name</label>
+              <p class="hint" id="stDisplayNameHint">Shown on the board and in member lists.</p>
+            </div>
+            <div class="st-row-control">
+              <input id="stDisplayName" name="displayName" type="text" maxlength="80" required autocomplete="name" aria-describedby="stDisplayNameHint stDisplayNameError" />
+              <span id="stDisplayNameError" class="field-error" role="alert"></span>
+            </div>
+          </div>
+          <div class="st-row">
+            <div class="st-row-text">
+              <label for="stEmail">Email</label>
+              <p class="hint" id="stEmailHint">We send your sign-in code here. It comes from how you signed in, so it can't be changed here yet.</p>
+            </div>
+            <div class="st-row-control">
+              <input id="stEmail" type="email" readonly aria-describedby="stEmailHint" />
+            </div>
+          </div>
+          <div class="st-form-foot">
+            <button type="button" class="btn-ghost" id="stProfileCancel">Cancel</button>
+            <button type="submit" class="btn-primary" id="stProfileSave">Save changes</button>
+          </div>
+        </form>
+
+        <div class="st-card">
+          <h2 class="st-card-head">Signing out</h2>
+          <div class="st-row">
+            <div class="st-row-text">
+              <strong>Sign out on this device</strong>
+              <p class="hint">You can sign back in with a code sent to your email.</p>
+            </div>
+            <div class="st-row-control st-row-control--auto">
+              <button type="button" class="btn-ghost" data-action="sign-out">Sign out</button>
+            </div>
+          </div>
+          <div class="st-row">
+            <div class="st-row-text">
+              <strong>Sign out everywhere</strong>
+              <p class="hint">Ends your sessions on every phone and computer, including this one.</p>
+            </div>
+            <div class="st-row-control st-row-control--auto">
+              <button type="button" class="btn-ghost" id="stSignOutAll">Sign out everywhere</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="st-card st-danger">
+          <h2 class="st-card-head">Delete your account</h2>
+          <div class="st-row">
+            <div class="st-row-text">
+              <p class="hint">This removes your account, the boards you created and their stories and photos. It can't be undone. If you own a workspace other people use, hand it over or remove them first.</p>
+            </div>
+            <div class="st-row-control st-row-control--auto">
+              <button type="button" class="btn-danger" id="stDeleteAccount">Delete account</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Notifications -->
+      <section id="st-notifications" class="st-section" hidden aria-labelledby="stNotifTitle">
+        <a class="st-back" href="#">&larr; Settings</a>
+        <span class="st-eyebrow">Your account</span>
+        <h1 id="stNotifTitle" class="st-title">Notifications</h1>
+        <p class="st-lede">Choose which emails we send you. Changes save straight away.</p>
+        <p id="stEmailOff" class="st-note" hidden>Email sending isn't switched on for this site yet, so nothing goes out for now. Your choices are still saved.</p>
+
+        <div class="st-card">
+          <div class="st-card-head st-card-head--split">
+            <div>
+              <h2>Emails</h2>
+              <p class="hint">Sent to <span id="stNotifEmail"></span>.</p>
+            </div>
+            <span class="st-col-label" aria-hidden="true">Email</span>
+          </div>
+          <div class="st-row">
+            <div class="st-row-text">
+              <strong id="lblReview">New story to review</strong>
+              <p class="hint" id="hintReview">Someone adds a story to a board you manage and it waits for your review.</p>
+            </div>
+            <label class="st-switch">
+              <input type="checkbox" role="switch" data-pref="story_review" aria-labelledby="lblReview" aria-describedby="hintReview" />
+              <span class="st-switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="st-row">
+            <div class="st-row-text">
+              <strong id="lblUpdates">Updates on your stories</strong>
+              <p class="hint" id="hintUpdates">A story you added is published, sent back for changes, or declined.</p>
+            </div>
+            <label class="st-switch">
+              <input type="checkbox" role="switch" data-pref="story_updates" aria-labelledby="lblUpdates" aria-describedby="hintUpdates" />
+              <span class="st-switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="st-row">
+            <div class="st-row-text">
+              <strong id="lblTakedown">Takedown requests</strong>
+              <p class="hint" id="hintTakedown">Someone asks for a story on your board to come down. We always email you about these.</p>
+            </div>
+            <label class="st-switch">
+              <input type="checkbox" role="switch" checked disabled aria-labelledby="lblTakedown" aria-describedby="hintTakedown" />
+              <span class="st-switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+        </div>
+        <p class="hint st-foot-note">Invitations, sign-in codes and replies to your own takedown requests are always sent. In-app alerts, a weekly digest and quiet hours are coming soon.</p>
+      </section>
+    </main>
+  </div>
+
+  <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
+
+  <script type="module" src="/src/pages/settings.js"></script>
+</body>
+</html>

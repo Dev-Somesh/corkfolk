@@ -16,7 +16,7 @@ export { setInviteOnlyForTests } from "./_lib/auth";
 
 export const config: Config = {
   path: ["/api/me", "/api/me/export", "/api/me/accept-terms"],
-  method: ["GET", "POST", "DELETE"],
+  method: ["GET", "POST", "PATCH", "DELETE"],
 };
 
 import { CURRENT_PRIVACY_VERSION, CURRENT_TERMS_VERSION } from "./_lib/terms";
@@ -26,6 +26,12 @@ const acceptTermsSchema = z.object({
   termsVersion: z.string().trim().min(1).max(32),
   privacyVersion: z.string().trim().min(1).max(32),
 });
+
+const profileSchema = z
+  .object({
+    displayName: z.string().trim().min(1).max(80),
+  })
+  .strict();
 
 interface AccountTermsRow extends Record<string, unknown> {
   terms_version: string | null;
@@ -45,7 +51,7 @@ export default withErrorHandling(async function handler(
   req: Request,
   _context?: Context
 ): Promise<Response> {
-  requireMethod(req, ["GET", "POST", "DELETE"]);
+  requireMethod(req, ["GET", "POST", "PATCH", "DELETE"]);
   const claims = await verifyBearerToken(req);
   if (!claims) {
     throw new ApiError(401, "UNAUTHORIZED", "Authentication required.");
@@ -135,6 +141,24 @@ export default withErrorHandling(async function handler(
       };
     });
     return json(data, 200);
+  }
+
+  // 1b. PATCH /api/me: change your own display name (RLS: accounts_self_update)
+  if (pathname === "/api/me" && method === "PATCH") {
+    const body = await parseJson(req, profileSchema);
+    const account = await withRequestAuth(req, { requireActive: true }, async (db, user) => {
+      const res = await db.query<{ display_name: string | null; email: string }>(
+        `UPDATE public.accounts SET display_name = $2, updated_at = now()
+         WHERE user_id = $1
+         RETURNING display_name, email`,
+        [user.userId, body.displayName]
+      );
+      return res.rows[0];
+    });
+    return json(
+      { ok: true, account: { displayName: account?.display_name ?? body.displayName, email: account?.email ?? "" } },
+      200
+    );
   }
 
   // 2. POST /api/me/accept-terms (G4)

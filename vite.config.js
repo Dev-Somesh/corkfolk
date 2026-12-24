@@ -30,6 +30,7 @@ export default defineConfig({
         guidelines: resolve(__dirname, 'guidelines.html'),
         cookies: resolve(__dirname, 'cookies.html'),
         contact: resolve(__dirname, 'contact.html'),
+        settings: resolve(__dirname, 'settings.html'),
       },
     },
   },

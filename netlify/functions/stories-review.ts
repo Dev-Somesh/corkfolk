@@ -1,3 +1,4 @@
+import { filterRecipientsByPref } from "./_lib/notify-prefs";
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
 import { requireBoardRole, verifyBearerToken, withRequestAuth } from "./_lib/auth";
@@ -540,7 +541,17 @@ export default async function handler(
         });
     }
 
-    if (notifyPublished) {
+    const updatesAllowed =
+      notifyPublished || notifyChangesRequested || notifyDeclined
+        ? (
+            await filterRecipientsByPref(
+              [(notifyPublished || notifyChangesRequested || notifyDeclined)!.to],
+              "story_updates"
+            )
+          ).length > 0
+        : false;
+
+    if (notifyPublished && updatesAllowed) {
       await sendStoryPublishedEmail({
         to: notifyPublished.to,
         byline: notifyPublished.byline,
@@ -548,7 +559,7 @@ export default async function handler(
         boardUrl: `${getAppBaseUrl()}/b/${encodeURIComponent(notifyPublished.boardSlug)}`,
       }).catch(() => {});
     }
-    if (notifyChangesRequested) {
+    if (notifyChangesRequested && updatesAllowed) {
       await sendChangesRequestedEmail({
         to: notifyChangesRequested.to,
         byline: notifyChangesRequested.byline,
@@ -557,7 +568,7 @@ export default async function handler(
         storyUrl: notifyChangesRequested.storyUrl,
       }).catch(() => {});
     }
-    if (notifyDeclined) {
+    if (notifyDeclined && updatesAllowed) {
       await sendStoryDeclinedEmail({
         to: notifyDeclined.to,
         byline: notifyDeclined.byline,

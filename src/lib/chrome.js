@@ -57,7 +57,7 @@ export function getNavItemsForRole(role, isSuperAdmin) {
 // TODO(settings-page): point this at /settings.html once the Settings page
 // ships. Until then the profile panel on the workspace page is the only home
 // for account settings.
-export const PROFILE_SETTINGS_HREF = "/workspace.html#settings";
+export const PROFILE_SETTINGS_HREF = "/settings.html";
 
 /**
  * Phone menu sections per role, following the five designed menus

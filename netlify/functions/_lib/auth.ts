@@ -257,7 +257,7 @@ export async function syncAndLoadAccount(
      VALUES ($1, $2, $3, now())
      ON CONFLICT (user_id) DO UPDATE
        SET email = EXCLUDED.email,
-           display_name = COALESCE(EXCLUDED.display_name, public.accounts.display_name),
+           display_name = COALESCE(public.accounts.display_name, EXCLUDED.display_name),
            last_active_at = now()
      RETURNING *`,
     [claims.userId, claims.email, claims.displayName]
