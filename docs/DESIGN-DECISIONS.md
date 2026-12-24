@@ -86,3 +86,12 @@ Decided 23 Dec 2026, from the review of the Pen designs (`design/corkfolk.pen`).
 ## Still the owner's call (not decided here)
 - **Final plan limits and prices.**
 - **Public-facing copy:** a person reads it before it goes live.
+
+## Owner decisions, 24 Dec 2026
+
+- Map is not in the top nav. Board and Map switch from the page bar, and on phones from the bottom tab bar (Board, Map, Add, Me).
+- The profile menu holds account items only. Super Admin controls live in one sidebar dashboard, and the Super Admin plan is unlimited.
+- Danger buttons use the deeper red #C8432E (hover #B93A26) for readable contrast.
+- Menu items for features that are not built yet (billing, notifications inbox, audit log for admins, search) stay hidden until the feature exists.
+- Help and policy pages keep the current approved wording where the design differs: "pending owner review" badge, no accessibility standard promise, "may hide" a reported story, consent records visible to owners and editors, no 2-working-day reply promise. The 48-hour takedown promise stays.
+- Writes are refused on the server until the current Terms version is accepted.
