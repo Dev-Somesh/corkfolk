@@ -1754,3 +1754,10 @@ dialog.cf-drawer::backdrop {
     padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Phone: public links live in the menu drawer. Kept last so it beats the base .cf-public-actions rule. */
+@media (max-width: 760px) {
+  .cf-public-actions { display: none; }
+  .cf-mobile-menu-btn { display: inline-flex; margin-left: auto; }
+  .cf-header-inner { flex-wrap: nowrap; }
+}
