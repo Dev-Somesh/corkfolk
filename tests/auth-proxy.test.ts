@@ -15,7 +15,7 @@ describe("sign-in goes through the same-origin proxy", () => {
 
   it("Super Admins land on the dashboard after sign-in", () => {
     const js = readFileSync("src/pages/login.js", "utf8");
-    expect(js).toContain('if (meData?.isSuperAdmin) return "/superadmin.html";');
+    expect(js).toContain("return \"/superadmin.html\"");
   });
 });
 

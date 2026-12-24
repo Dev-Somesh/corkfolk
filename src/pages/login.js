@@ -31,8 +31,12 @@ export function sanitizeNextPath(rawNext, fallback = "/create.html") {
 }
 
 function resolveDestination(hasExplicitNext, safeNext, meData) {
+  // Super Admins go to the internal dashboard, unless they were heading to a specific
+  // page other than the default board creator.
+  if (meData?.isSuperAdmin && (!hasExplicitNext || safeNext.startsWith("/create.html"))) {
+    return "/superadmin.html";
+  }
   if (hasExplicitNext) return safeNext;
-  if (meData?.isSuperAdmin) return "/superadmin.html";
   if (meData && Array.isArray(meData.workspaces) && meData.workspaces.length > 0) {
     return "/workspace.html";
   }
