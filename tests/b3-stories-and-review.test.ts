@@ -163,9 +163,9 @@ describe("B3: Story submission, minor/guardian consent, board full/dead invite, 
 
       // 4. Admin page delete dialog typed confirmation check
       await page.goto(`${baseUrl}/admin.html`, { waitUntil: "domcontentloaded" });
-      expect(await page.locator('#storyStatusFilters [data-status-filter="pending_review"]').textContent()).toBe("Waiting");
-      expect(await page.locator('#storyStatusFilters [data-status-filter="published"]').textContent()).toBe("Approved");
-      expect(await page.locator('#storyStatusFilters [data-status-filter="rejected"]').textContent()).toBe("Declined");
+      expect(await page.locator('#storyStatusFilters [data-status-filter="pending_review"]').textContent()).toMatch(/^Waiting/);
+      expect(await page.locator('#storyStatusFilters [data-status-filter="published"]').textContent()).toMatch(/^Approved/);
+      expect(await page.locator('#storyStatusFilters [data-status-filter="rejected"]').textContent()).toMatch(/^Declined/);
 
       await page.evaluate(() => {
         const dlg = document.getElementById("deleteStoryDialog") as HTMLDialogElement;

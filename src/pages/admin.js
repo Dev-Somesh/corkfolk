@@ -13,7 +13,7 @@ import {
 } from "/src/lib/sanitize.js";
 import { initChrome } from "/src/lib/chrome.js";
 import { authedFetch } from "/src/lib/api.js";
-import { confirmDialog, deleteBoardDialog, openDialog, renderLoadError, renderSkeleton, showToast } from "/src/lib/ui.js";
+import { confirmDialog, deleteBoardDialog, emptyStateHtml, openDialog, renderLoadError, renderSkeleton, showToast } from "/src/lib/ui.js";
 
 const ROLE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
@@ -33,6 +33,7 @@ const MEMBER_ROLE_LABELS = {
 
 const REVIEW_ACTION_MESSAGES = {
   approve: "Story approved and pinned to the board.",
+  request_changes: "Changes asked for. If the sender left an email address, we will email them your note.",
   reject: "Story declined.",
   archive: "Story archived.",
 };
@@ -370,6 +371,7 @@ async function init() {
     statusFilter: "pending_review",
     settingsRoles: [],
     pendingDeleteStoryId: null,
+    selectedStoryId: null,
   };
 
   function renderQuotaMeters() {
@@ -410,65 +412,181 @@ async function init() {
     }).join("");
   }
 
-  function renderStories() {
-    const listEl = document.getElementById("storiesList");
-    const filtered = state.stories.filter((s) =>
-      state.statusFilter === "all" ? true : s.status === state.statusFilter
-    );
+  function timeAgo(iso) {
+    const t = new Date(iso || "").getTime();
+    if (!Number.isFinite(t)) return "";
+    const mins = Math.round((Date.now() - t) / 60000);
+    if (mins < 1) return "just now";
+    if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
+    const hrs = Math.round(mins / 60);
+    if (hrs < 24) return `${hrs} hour${hrs === 1 ? "" : "s"} ago`;
+    const days = Math.round(hrs / 24);
+    if (days === 1) return "Yesterday";
+    if (days < 30) return `${days} days ago`;
+    return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  }
 
-    if (filtered.length === 0) {
-      listEl.innerHTML = `<p class="hint">No stories match the "${esc(storyStatusLabel(state.statusFilter))}" filter.</p>`;
-      return;
+  function formatDay(iso) {
+    const t = new Date(iso || "").getTime();
+    return Number.isFinite(t) ? new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "Not recorded";
+  }
+
+  // Consent state for the queue pill. Only Owners and Editors receive consent data.
+  function consentState(story) {
+    const c = story.consent;
+    if (!c) return { tone: "danger", label: "No consent record" };
+    if ((c.isMinor ?? c.is_minor) && !(c.guardianConfirmed ?? c.guardian_confirmed)) {
+      return { tone: "danger", label: "Guardian needed" };
+    }
+    const status = c.personConsentStatus ?? c.person_consent_status;
+    if (status && status !== "yes") return { tone: "danger", label: "Consent pending" };
+    return { tone: "ok", label: "Consent given" };
+  }
+
+  const METHOD_LABELS = { in_person: "In person", message: "By message or email", phone: "By phone", writing: "In writing" };
+  const methodLabel = (m) => (m ? METHOD_LABELS[m] || String(m).replace(/_/g, " ") : "Not recorded");
+
+  function storyTitle(story) {
+    return story.quote || story.teaser || "Untitled story";
+  }
+
+  function placeLabel(story) {
+    return [story.placeName, story.countryName].filter(Boolean).join(", ");
+  }
+
+  function renderStories() {
+    const queueEl = document.getElementById("storyQueue");
+    const detailEl = document.getElementById("storyDetail");
+    const counts = {};
+    state.stories.forEach((s) => { counts[s.status] = (counts[s.status] || 0) + 1; });
+    document.querySelectorAll("#storyStatusFilters [data-status-filter]").forEach((btn) => {
+      const n = counts[btn.dataset.statusFilter] || 0;
+      const c = btn.querySelector("[data-count]");
+      if (c) c.textContent = String(n);
+    });
+    const waiting = counts.pending_review || 0;
+    document.getElementById("reviewHeading").textContent =
+      waiting === 0 ? "Nothing waiting" : `${waiting} ${waiting === 1 ? "story" : "stories"} waiting`;
+    document.getElementById("reviewViewOnly").hidden = !state.readOnly;
+    document.getElementById("reviewLede").textContent = state.readOnly
+      ? "You can read every story here. Owners and editors approve them."
+      : "Nothing appears on the board until you approve it.";
+
+    const filtered = state.stories.filter((s) => s.status === state.statusFilter);
+    if (!filtered.some((s) => s.id === state.selectedStoryId)) {
+      state.selectedStoryId = filtered[0]?.id || null;
     }
 
-    listEl.innerHTML = "";
-    filtered.forEach((story) => {
-      const thumb = safeImgUrl(story.thumbUrl);
-      const card = document.createElement("article");
-      card.className = `cf-story-card ${thumb ? "" : "no-thumb"}`;
+    if (filtered.length === 0) {
+      const empty = {
+        pending_review: { title: "All caught up", body: "No stories are waiting for review. New ones will show up here as soon as someone sends one." },
+        published: { title: "No approved stories yet", body: "Stories you approve are pinned to the board and listed here." },
+        rejected: { title: "Nothing declined", body: "Stories you decline are kept here so you can look back at them." },
+        archived: { title: "Nothing archived", body: "Archived stories come off the board but stay here, so you can bring them back." },
+      }[state.statusFilter] || { title: "No stories", body: "" };
+      queueEl.innerHTML = "";
+      detailEl.innerHTML = emptyStateHtml({ icon: "pin", title: empty.title, body: empty.body });
+      document.getElementById("storiesList").classList.add("is-empty");
+      return;
+    }
+    document.getElementById("storiesList").classList.remove("is-empty");
 
-      const statusTone =
-        story.status === "published" ? "ok"
-          : story.status === "pending_review" ? "warn"
-            : story.status === "rejected" ? "danger"
-              : "info";
+    queueEl.innerHTML = filtered.map((story) => {
+      const selected = story.id === state.selectedStoryId;
+      const cs = consentState(story);
+      const place = story.placeName || "";
+      return `
+        <button type="button" role="listitem" class="cf-story-card cf-queue-item${selected ? " is-selected" : ""}" data-select-story="${esc(story.id)}" aria-current="${selected ? "true" : "false"}">
+          <span class="cf-queue-title">${esc(storyTitle(story))}</span>
+          <span class="cf-queue-meta">${esc(story.byline)}${story.createdAt ? ` · ${esc(timeAgo(story.createdAt))}` : ""}</span>
+          <span class="cf-queue-tags">
+            ${state.readOnly ? "" : `<span class="cf-pill ${cs.tone}">${esc(cs.label)}</span>`}
+            ${place ? `<span class="cf-place-tag">${esc(place)}</span>` : ""}
+          </span>
+        </button>`;
+    }).join("");
 
-      const consent = story.consent || {};
-      const checklistEntries = Object.entries(consent.checklist || {});
+    const story = filtered.find((s) => s.id === state.selectedStoryId);
+    renderStoryDetail(detailEl, story);
+  }
 
-      card.innerHTML = `
-        ${thumb ? `<img class="cf-story-thumb" src="${esc(thumb)}" alt="${esc(story.photoCaption || story.byline)}" loading="lazy" />` : ""}
-        <div>
-          <div class="cf-story-meta">
-            <span class="cf-pill ${statusTone}">${esc(storyStatusLabel(story.status))}</span>
-            <span class="cf-pill info">${esc(storyRoleLabel(story.roleSlug, state.roles))}</span>
-            <span><strong>${esc(story.byline)}</strong></span>
-            <span>${esc(story.placeName)}${story.countryName ? `, ${esc(story.countryName)}` : ""} (${esc(story.region)})</span>
-          </div>
-          <blockquote class="cf-story-quote">"${esc(story.quote)}"</blockquote>
-          ${story.fullStory ? `<p style="margin: 6px 0; font-size: 13.5px; color: var(--ink);">${esc(story.fullStory.slice(0, 240))}${story.fullStory.length > 240 ? "..." : ""}</p>` : ""}
-          ${story.photoCaption ? `<p class="hint">Caption: ${esc(story.photoCaption)}</p>` : ""}
-          <details class="cf-details">
-            <summary>Consent summary (${esc(consent.consentVersion ?? consent.consent_version ?? "v1")})</summary>
-            <div style="padding-top: 8px; font-size: 13px;">
-              <div><strong>Subject:</strong> ${esc(consent.subjectName ?? consent.subject_name ?? "Not provided")}</div>
-              <div><strong>Contact email:</strong> ${esc(consent.contactEmail ?? consent.contact_email ?? "Not provided")}</div>
-              <div><strong>Minor:</strong> ${(consent.isMinor ?? consent.is_minor) ? "Yes" : "No"} | <strong>Guardian confirmed:</strong> ${(consent.guardianConfirmed ?? consent.guardian_confirmed) ? "Yes" : "No"}</div>
-              <div><strong>Checklist:</strong> ${checklistEntries.length ? checklistEntries.map(([k, v]) => `${esc(CHECKLIST_LABELS[k] || k)}: ${v ? "yes" : "no"}`).join(", ") : "Recorded"}</div>
+  function renderStoryDetail(detailEl, story) {
+    const thumb = safeImgUrl(story.displayUrl || story.thumbUrl);
+    const c = story.consent;
+    const canEdit = !state.readOnly;
+    const role = storyRoleLabel(story.roleSlug, state.roles);
+    const sender = c?.contactEmail ?? c?.contact_email;
+    const pending = story.status === "pending_review";
+
+    let consentBox = "";
+    if (canEdit) {
+      if (!c) {
+        consentBox = `<div class="cf-consent-box is-missing"><h3>Consent</h3><p>No consent record was saved with this story. Check with the person who sent it before you approve it.</p></div>`;
+      } else {
+        const isMinor = Boolean(c.isMinor ?? c.is_minor);
+        const guardianOk = Boolean(c.guardianConfirmed ?? c.guardian_confirmed);
+        const subject = c.subjectName ?? c.subject_name;
+        const named = c.peopleNamed ?? c.people_named;
+        const status = c.personConsentStatus ?? c.person_consent_status;
+        const lines = [
+          status === "yes"
+            ? `${named || subject || "Everyone named or pictured"} agreed to share this story${c.consentMethod ?? c.consent_method ? ` (${methodLabel(c.consentMethod ?? c.consent_method).toLowerCase()})` : ""}`
+            : "Not everyone named has agreed yet",
+          ...(isMinor ? [guardianOk ? "A parent or guardian agreed for the person under 18" : "A parent or guardian has not agreed yet"] : []),
+        ];
+        const ok = [status === "yes", ...(isMinor ? [guardianOk] : [])];
+        consentBox = `
+          <div class="cf-consent-box">
+            <h3>Consent</h3>
+            <ul>${lines.map((l, i) => `<li class="${ok[i] ? "ok" : "no"}">${esc(l)}</li>`).join("")}</ul>
+            <div class="cf-consent-foot">
+              <span class="hint" data-consent-version>Consent form ${esc(c.consentVersion ?? c.consent_version ?? "v1")}</span>
+              <button type="button" class="btn-link" data-action="consent" data-story-id="${esc(story.id)}">View consent record</button>
             </div>
-          </details>
-          <div class="cf-actions-row">
-            ${story.status !== "published" ? `<button type="button" class="btn-success btn-sm" data-action="approve" data-story-id="${esc(story.id)}">Approve and pin</button>` : ""}
-            <button type="button" class="btn-ghost btn-sm" data-action="edit" data-story-id="${esc(story.id)}">Edit</button>
-            <button type="button" class="btn-ghost btn-sm" data-action="consent" data-story-id="${esc(story.id)}">Private consent record</button>
-            ${story.status !== "rejected" ? `<button type="button" class="btn-ghost btn-sm" data-action="reject" data-story-id="${esc(story.id)}">Decline</button>` : ""}
-            ${story.status !== "archived" ? `<button type="button" class="btn-ghost btn-sm" data-action="archive" data-story-id="${esc(story.id)}">Archive</button>` : ""}
-            <button type="button" class="btn-danger btn-sm" data-action="delete" data-story-id="${esc(story.id)}">Delete</button>
+          </div>`;
+      }
+    }
+
+    const decide = canEdit ? `
+      ${pending ? `
+      <div class="field cf-review-note">
+        <label for="reviewNote">Note to the contributor</label>
+        <textarea id="reviewNote" rows="3" maxlength="1000" placeholder="Needed if you ask for changes. Optional otherwise."></textarea>
+        <span class="error-msg" id="reviewNoteError" hidden>Please say what should change.</span>
+      </div>` : ""}
+      <div class="cf-review-actions">
+        <div class="cf-review-secondary">
+          <button type="button" class="btn-link" data-action="edit" data-story-id="${esc(story.id)}">${pending ? "Edit before approving" : "Edit"}</button>
+          ${story.status !== "archived" ? `<button type="button" class="btn-link" data-action="archive" data-story-id="${esc(story.id)}">Archive</button>` : ""}
+          <button type="button" class="btn-link danger" data-action="delete" data-story-id="${esc(story.id)}">Delete</button>
+        </div>
+        <div class="cf-review-primary">
+          ${pending ? `<button type="button" class="btn-ghost" data-action="request_changes" data-story-id="${esc(story.id)}">Ask for changes</button>` : ""}
+          ${story.status === "pending_review" ? `<button type="button" class="btn-danger" data-action="reject" data-story-id="${esc(story.id)}">Decline</button>` : ""}
+          ${story.status !== "published" ? `<button type="button" class="btn-primary" data-action="approve" data-story-id="${esc(story.id)}">${story.status === "archived" ? "Put back on the board" : "Approve and pin to board"}</button>` : ""}
+        </div>
+      </div>` : `<p class="cf-viewonly-note">View only. Ask an owner or editor if this story needs a change.</p>`;
+
+    detailEl.innerHTML = `
+      <article class="cf-review-card">
+        <p class="cf-review-sub">${esc(state.board?.title || "")}${story.byline ? ` · sent by ${esc(story.byline)}` : ""}${canEdit && sender ? ` (${esc(sender)})` : ""}${story.createdAt ? ` · ${esc(timeAgo(story.createdAt))}` : ""}</p>
+        <h3 class="cf-review-title">${esc(storyTitle(story))}</h3>
+        <div class="cf-review-body${thumb ? "" : " no-photo"}">
+          ${thumb ? `<img class="cf-review-photo" src="${esc(thumb)}" alt="${esc(story.photoCaption || "Photo with this story")}" loading="lazy" />` : ""}
+          <div class="cf-review-text">
+            ${story.teaser && story.teaser !== story.quote ? `<p class="cf-review-teaser">${esc(story.teaser)}</p>` : ""}
+            ${story.fullStory ? story.fullStory.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join("") : `<p class="hint">No longer story was added.</p>`}
+            ${story.photoCaption ? `<p class="hint">Photo: ${esc(story.photoCaption)}</p>` : ""}
           </div>
         </div>
-      `;
-      listEl.append(card);
-    });
+        <dl class="cf-review-facts">
+          <div><dt>Place</dt><dd>${esc(placeLabel(story) || "Not given")}</dd></div>
+          ${canEdit ? `<div><dt>People named</dt><dd>${esc((c?.peopleNamed ?? c?.people_named) || (c?.subjectName ?? c?.subject_name) || "None given")}</dd></div>` : ""}
+          <div><dt>Shown as</dt><dd>${esc(role)}</dd></div>
+        </dl>
+        ${consentBox}
+        ${decide}
+      </article>`;
   }
 
   function renderInvites() {
@@ -904,18 +1022,28 @@ async function init() {
   refreshAdminBtn.addEventListener("click", loadAll);
 
   // Story status filter buttons
-  const pendingFilterBtn = document.querySelector('#storyStatusFilters [data-status-filter="pending_review"]');
-  if (pendingFilterBtn) {
-    pendingFilterBtn.textContent = storyStatusLabel("pending_review");
-  }
   document.getElementById("storyStatusFilters").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-status-filter]");
     if (!btn) return;
     state.statusFilter = btn.dataset.statusFilter;
+    state.selectedStoryId = null;
     document.querySelectorAll("[data-status-filter]").forEach((el) => {
       el.classList.toggle("active", el === btn);
+      el.setAttribute("aria-pressed", el === btn ? "true" : "false");
     });
     renderStories();
+  });
+
+  document.getElementById("storyQueue").addEventListener("click", (e) => {
+    const item = e.target.closest("[data-select-story]");
+    if (!item) return;
+    state.selectedStoryId = item.dataset.selectStory;
+    renderStories();
+    // On phones the detail sits under the list, so bring it into view.
+    if (window.matchMedia("(max-width: 860px)").matches) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById("storyDetail")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    }
   });
 
   // Story actions
@@ -923,48 +1051,100 @@ async function init() {
   const consentDialog = document.getElementById("consentDialog");
   const deleteDialog = document.getElementById("deleteStoryDialog");
 
-  document.getElementById("storiesList").addEventListener("click", async (e) => {
+  async function sendReview(storyId, action, extra = {}) {
+    await apiJson(`/api/stories/${encodeURIComponent(storyId)}/review`, {
+      method: "POST",
+      body: JSON.stringify({ action, ...extra }),
+    });
+    await loadAll();
+    showToast({ message: REVIEW_ACTION_MESSAGES[action] || "Story updated.", type: "success" });
+  }
+
+  function renderConsentRecord(story) {
+    const c = story.consent || {};
+    const isMinor = Boolean(c.isMinor ?? c.is_minor);
+    const guardianOk = Boolean(c.guardianConfirmed ?? c.guardian_confirmed);
+    const status = c.personConsentStatus ?? c.person_consent_status;
+    const subject = c.subjectName ?? c.subject_name;
+    const named = c.peopleNamed ?? c.people_named;
+    const recorded = formatDay(c.recordedAt ?? c.recorded_at);
+    const sender = c.contactEmail ?? c.contact_email;
+    const card = (name, role, agreed, agreedLabel, rows) => `
+      <div class="cf-consent-person">
+        <div class="cf-consent-person-head">
+          <strong>${esc(name)}</strong>
+          <span class="cf-pill ${agreed ? "ok" : "danger"}">${esc(agreed ? agreedLabel : "Not agreed yet")}</span>
+        </div>
+        <p class="hint">${esc(role)}</p>
+        <dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+      </div>`;
+    const checks = Object.entries(c.checklist || {});
+    return `
+      <p class="hint cf-consent-privacy">Only owners and editors of this board see this. It never appears on the board, the map or any public page.</p>
+      ${card(subject || story.byline || "The person in this story", named ? `Named in the story: ${named}` : "Named in the story", status === "yes", "Agreed", [
+        ["How", methodLabel(c.consentMethod ?? c.consent_method)],
+        ["Recorded", recorded],
+      ])}
+      ${isMinor ? card(c.guardianName ?? c.guardian_name ?? "Parent or guardian", "Someone in this story is under 18", guardianOk, "Guardian agreed", [
+        ["Guardian", [c.guardianName ?? c.guardian_name, c.guardianRelationship ?? c.guardian_relationship].filter(Boolean).join(", ") || "Not recorded"],
+        ["How", methodLabel(c.guardianMethod ?? c.guardian_method)],
+      ]) : ""}
+      <h3 class="cf-consent-subhead">What the sender confirmed</h3>
+      <ul class="cf-consent-checks">${checks.map(([k, v]) => `<li class="${v ? "ok" : "no"}">${esc(CHECKLIST_LABELS[k] || k)}</li>`).join("") || "<li>No checklist details saved.</li>"}</ul>
+      <dl class="cf-consent-meta">
+        <div><dt>Sender's email</dt><dd>${esc(sender || "Not given")}</dd></div>
+        <div><dt>Consent form</dt><dd>${esc(c.consentVersion ?? c.consent_version ?? "v1")}</dd></div>
+      </dl>`;
+  }
+
+  document.getElementById("storyDetail").addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-action]");
     if (!btn) return;
     const action = btn.dataset.action;
     const storyId = btn.dataset.storyId;
     const story = state.stories.find((s) => s.id === storyId);
-    if (!story) return;
+    if (!story || state.readOnly) return;
+    const noteEl = document.getElementById("reviewNote");
+    const note = noteEl?.value.trim() || "";
 
-    if (action === "approve" || action === "reject" || action === "archive") {
+    if (action === "approve" || action === "request_changes" || action === "reject" || action === "archive") {
+      if (action === "request_changes" && !note) {
+        const err = document.getElementById("reviewNoteError");
+        if (err) err.hidden = false;
+        noteEl?.setAttribute("aria-invalid", "true");
+        noteEl?.focus();
+        return;
+      }
+      if (action === "reject") {
+        const ok = await confirmDialog({
+          title: "Decline this story?",
+          body: "It will not go on the board. If the sender left an email address, we will let them know, along with your note if you wrote one.",
+          confirmLabel: "Decline story",
+          danger: true,
+        });
+        if (!ok) return;
+      }
+      if (action === "archive") {
+        const ok = await confirmDialog({
+          title: "Archive this story?",
+          body: "It comes off the board and the map but stays here under Archived, so you can put it back later.",
+          confirmLabel: "Archive story",
+        });
+        if (!ok) return;
+      }
       btn.disabled = true;
       try {
-        await apiJson(`/api/stories/${encodeURIComponent(storyId)}/review`, {
-          method: "POST",
-          body: JSON.stringify({ action }),
-        });
-        await loadAll();
-        const msg = REVIEW_ACTION_MESSAGES[action] || "Story updated.";
-        setBanner(adminBanner, "success", `<div>${esc(msg)}</div>`);
+        await sendReview(storyId, action, note && action !== "archive" ? { note } : {});
       } catch (err) {
-        setBanner(adminBanner, "error", `<div><strong>Action failed:</strong> ${esc(err.message)}</div>`);
-      } finally {
         btn.disabled = false;
+        const msg = err.status === 409 ? "You already asked for changes on this story. Wait for the sender to update it." : err.message;
+        showToast({ message: `Could not update the story. ${msg}`, type: "error" });
       }
       return;
     }
 
     if (action === "consent") {
-      const c = story.consent || {};
-      const checks = Object.entries(c.checklist || {});
-      document.getElementById("consentDialogBody").innerHTML = `
-        <p class="hint" style="margin-top:0;">Visible only to Owners and Admins, never public.</p>
-        <p><strong>Story byline:</strong> ${esc(story.byline)}</p>
-        <p><strong>Subject name:</strong> ${esc(c.subjectName ?? c.subject_name ?? "Not provided")}</p>
-        <p><strong>Contact email:</strong> ${esc(c.contactEmail ?? c.contact_email ?? "Not provided")}</p>
-        <p><strong>People named:</strong> ${esc(c.peopleNamed ?? c.people_named ?? "Not specified")} (${esc(c.personConsentStatus ?? c.person_consent_status ?? "not recorded")}${c.consentMethod ?? c.consent_method ? `, ${esc(c.consentMethod ?? c.consent_method)}` : ""})</p>
-        <p><strong>Minor involved:</strong> ${(c.isMinor ?? c.is_minor) ? "Yes" : "No"} | <strong>Guardian confirmed:</strong> ${(c.guardianConfirmed ?? c.guardian_confirmed) ? "Yes" : "No"}</p>
-        ${(c.isMinor ?? c.is_minor) ? `<p><strong>Guardian:</strong> ${esc(c.guardianName ?? c.guardian_name ?? "Not provided")} (${esc(c.guardianRelationship ?? c.guardian_relationship ?? "Not specified")}${c.guardianMethod ?? c.guardian_method ? `, ${esc(c.guardianMethod ?? c.guardian_method)}` : ""})</p>` : ""}
-        <p><strong>Consent version:</strong> ${esc(c.consentVersion ?? c.consent_version ?? "v1")}</p>
-        <p><strong>Recorded at:</strong> ${esc(c.recordedAt ?? c.recorded_at ?? "Unknown")}</p>
-        <h3>Checklist confirmations</h3>
-        <ul>${checks.map(([k, v]) => `<li>${esc(CHECKLIST_LABELS[k] || k)}: <strong>${v ? "Confirmed" : "No"}</strong></li>`).join("") || "<li>No checklist details available.</li>"}</ul>
-      `;
+      document.getElementById("consentDialogBody").innerHTML = renderConsentRecord(story);
       consentDialog.showModal();
       return;
     }
@@ -1000,7 +1180,7 @@ async function init() {
     if (action === "delete") {
       state.pendingDeleteStoryId = story.id;
       document.getElementById("deleteStoryPrompt").textContent =
-        `The story by "${story.byline}" in ${story.placeName}, its consent record, and any uploaded photo will be deleted. This cannot be undone.`;
+        `"${storyTitle(story)}" will be removed from the board and the map, along with its consent record and any photo. This cannot be undone.`;
       const confirmInput = document.getElementById("deleteConfirmInput");
       const confirmBtn = document.getElementById("confirmDeleteStoryBtn");
       if (confirmInput) confirmInput.value = "";
@@ -1019,7 +1199,7 @@ async function init() {
     try {
       await apiJson(`/api/stories/${encodeURIComponent(storyId)}`, { method: "DELETE" });
       await loadAll();
-      setBanner(adminBanner, "success", "<div>Story and associated media permanently deleted.</div>");
+      showToast({ type: "success", message: "Story deleted." });
     } catch (err) {
       setBanner(adminBanner, "error", `<div><strong>Delete failed:</strong> ${esc(err.message)}</div>`);
     }

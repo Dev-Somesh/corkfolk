@@ -158,6 +158,14 @@ export default async function handler(
     }
 
     const body = await parseJson(req, reviewSchema);
+    // Asking for changes sends the contributor a note, so the note is required.
+    if (body.action === "request_changes" && !(body.note || body.reason)) {
+      throw new ApiError(
+        400,
+        "BAD_REQUEST",
+        "Please add a note saying what should change."
+      );
+    }
     let replacedMediaKeys: string[] = [];
     let notifyPublished = null as {
       to: string;

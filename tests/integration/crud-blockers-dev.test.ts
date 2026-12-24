@@ -335,6 +335,34 @@ describeDev("CRUD blockers on Neon dev (corkfolk_app + RLS)", () => {
     expect(approve.status, await approve.clone().text()).toBe(200);
   }, 30_000);
 
+  it("6: asking for changes needs a note (400)", async () => {
+    const url = `https://corkfolk.test/api/stories/${contribStoryId}/review`;
+    const res = await storiesReviewHandler(post(url, editor, { action: "request_changes", note: "  " }), ctx);
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { error: { code: string } };
+    expect(body.error.code).toBe("BAD_REQUEST");
+  }, 30_000);
+
+  it("6: consent records reach Owners and Editors only, never a read-only Viewer", async () => {
+    const get = (userId: string) =>
+      adminStoriesHandler(
+        new Request(`https://corkfolk.test/api/boards/${unlistedSlug}/admin/stories`, { headers: auth(userId) }),
+        ctx
+      );
+    type Body = { stories: Array<{ id: string; consent: unknown }> };
+    const e = (await (await get(editor)).json()) as Body;
+    expect(e.stories.find((s) => s.id === contribStoryId)?.consent).toBeTruthy();
+    const o = (await (await get(owner)).json()) as Body;
+    expect(o.stories.find((s) => s.id === contribStoryId)?.consent).toBeTruthy();
+    const vRes = await get(viewer);
+    const vText = await vRes.text();
+    const v = JSON.parse(vText) as Body;
+    // The story is published now, so the Viewer can see it, but not its consent.
+    expect(v.stories.some((s) => s.id === contribStoryId)).toBe(true);
+    expect(v.stories.every((s) => s.consent === null)).toBe(true);
+    expect(vText).not.toContain(`${contrib}@example.com`);
+  }, 30_000);
+
   it("4 + 5: Super Admin lists early access and invites; audit row uses actor_user_id", async () => {
     const list = await superadminEarlyAccessHandler(
       new Request("https://corkfolk.test/api/superadmin/early-access", { headers: auth(superAdmin) }),

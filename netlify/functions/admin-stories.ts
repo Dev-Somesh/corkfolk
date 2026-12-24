@@ -325,7 +325,8 @@ export default async function handler(
           publishedAt: s.published_at,
           createdAt: s.created_at,
           updatedAt: s.updated_at,
-          consent: s.consent_id
+          // Consent records are private: only Owners and Editors (never read-only callers).
+          consent: s.consent_id && !readOnly
             ? {
                 id: s.consent_id,
                 subjectName: s.subject_name,

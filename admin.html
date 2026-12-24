@@ -85,18 +85,25 @@
         <button type="button" class="cf-tab" role="tab" id="tabTakedowns" aria-selected="false" aria-controls="panelTakedowns">Takedowns <span id="adminTakedownCount" class="cf-tab-badge" hidden>0</span></button>
       </div>
 
-      <section id="panelStories" class="cf-panel" role="tabpanel" aria-labelledby="tabStories">
-        <div class="cf-page-head" style="margin-bottom: 14px;">
-          <h2>Story review queue</h2>
-          <div class="cf-head-actions" id="storyStatusFilters" role="group" aria-label="Filter stories by status">
-            <button type="button" class="chip active" data-status-filter="pending_review">Waiting</button>
-            <button type="button" class="chip" data-status-filter="published">Approved</button>
-            <button type="button" class="chip" data-status-filter="rejected">Declined</button>
-            <button type="button" class="chip" data-status-filter="archived">Archived</button>
-            <button type="button" class="chip" data-status-filter="all">All</button>
+      <section id="panelStories" class="cf-panel cf-review-panel" role="tabpanel" aria-labelledby="tabStories">
+        <div class="cf-review-head">
+          <div>
+            <span class="cf-review-eyebrow">Review queue</span>
+            <h2 id="reviewHeading">Stories waiting</h2>
+            <p class="cf-lede" id="reviewLede">Nothing appears on the board until you approve it.</p>
           </div>
+          <span id="reviewViewOnly" class="cf-viewonly-pill" hidden>View only</span>
         </div>
-        <div id="storiesList" class="cf-story-list"></div>
+        <div class="cf-review-tabs" id="storyStatusFilters" role="group" aria-label="Filter stories by status">
+          <button type="button" class="chip active" data-status-filter="pending_review" aria-pressed="true">Waiting <span data-count></span></button>
+          <button type="button" class="chip" data-status-filter="published" aria-pressed="false">Approved <span data-count></span></button>
+          <button type="button" class="chip" data-status-filter="rejected" aria-pressed="false">Declined <span data-count></span></button>
+          <button type="button" class="chip" data-status-filter="archived" aria-pressed="false">Archived <span data-count></span></button>
+        </div>
+        <div id="storiesList" class="cf-review">
+          <div id="storyQueue" class="cf-review-list" role="list" aria-label="Stories"></div>
+          <div id="storyDetail" class="cf-review-detail" aria-live="polite"></div>
+        </div>
       </section>
 
       <section id="panelInvites" class="cf-panel" role="tabpanel" aria-labelledby="tabInvites" hidden>
@@ -317,7 +324,7 @@
 
   <dialog id="consentDialog" class="cf-dialog" aria-labelledby="consentHeading">
     <div class="cf-dialog-head">
-      <h2 id="consentHeading">Private consent record</h2>
+      <h2 id="consentHeading"><svg class="cf-lock" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg> Private consent record</h2>
       <button type="button" class="cf-close-btn" data-close-dialog="consentDialog" aria-label="Close consent dialog">×</button>
     </div>
     <div id="consentDialogBody" class="cf-dialog-body"></div>
@@ -333,7 +340,7 @@
     </div>
     <form method="dialog" id="deleteStoryForm">
       <div class="cf-dialog-body">
-        <p id="deleteStoryPrompt">This story, its consent record, and any uploaded photo will be deleted. This cannot be undone.</p>
+        <p id="deleteStoryPrompt">This story, its consent record and any photo will be deleted. This cannot be undone.</p>
         <div class="field" style="margin-top:12px;">
           <label for="deleteConfirmInput">Type <strong>DELETE</strong> to confirm</label>
           <input type="text" id="deleteConfirmInput" autocomplete="off" placeholder="DELETE" />

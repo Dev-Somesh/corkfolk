@@ -1464,7 +1464,7 @@ describe("Regression tests for discovered security & boundary bugs", () => {
       await page.waitForTimeout(150);
 
       const xssTriggered = await page.evaluate(() => (window as any).__xss === 1);
-      const summaryText = await page.locator("#storiesList summary").first().textContent();
+      const summaryText = await page.locator("#storyDetail [data-consent-version]").first().textContent();
       await context.close();
 
       expect(xssTriggered).toBe(false);

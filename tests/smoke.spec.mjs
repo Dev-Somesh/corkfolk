@@ -603,14 +603,14 @@ async function runSmoke() {
       assert.equal(await page.locator("#quotaWarningBanner").isVisible(), true);
 
       // View consent dialog
-      await page.locator("#storiesList button:has-text('Consent')").click();
+      await page.locator("#storyDetail button:has-text('View consent record')").click();
       await page.waitForSelector("#consentDialog[open]");
       await page.locator("#consentDialog [data-close-dialog='consentDialog']").first().click();
 
       // Approve story
       await Promise.all([
         page.waitForResponse((r) => r.url().includes("/review")),
-        page.locator("#storiesList button:has-text('Approve')").click(),
+        page.locator("#storyDetail button:has-text('Approve')").click(),
       ]);
       assert.equal(approvedCalled, true);
 
