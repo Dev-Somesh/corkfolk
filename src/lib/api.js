@@ -5,7 +5,7 @@
  */
 
 import { getFreshAccessToken, refreshSession } from "./auth.js";
-import { renderErrorScreen, sessionExpiredDialog, showToast } from "./ui.js";
+import { openDialog, renderErrorScreen, sessionExpiredDialog, showToast } from "./ui.js";
 
 const DEFAULT_CONTACT_EMAIL = "corkfolk@someshbhardwaj.dev";
 
@@ -66,6 +66,51 @@ export function triggerSessionExpired(options = {}) {
   return activeSessionPrompt;
 }
 
+let activeTermsPrompt = null;
+
+/**
+ * A 403 with code TERMS_REQUIRED means the person has not accepted the current terms.
+ * Show one short sheet that sends them to the sign-in page (which shows the terms step)
+ * and brings them back here afterwards.
+ */
+export function triggerTermsRequired() {
+  if (typeof document === "undefined") return Promise.resolve(false);
+  if (!activeTermsPrompt) {
+    const next = encodeURIComponent(window.location.pathname + window.location.search);
+    activeTermsPrompt = openDialog({
+      title: "Please accept the updated terms",
+      body: "Our terms have changed since you last signed in. Have a quick look and accept them to carry on. We'll bring you back here.",
+      variant: "confirm",
+      actions: [
+        { label: "Not now", value: "later", variant: "ghost" },
+        {
+          label: "Review terms",
+          value: "terms",
+          variant: "primary",
+          autofocus: true,
+          onClick: (dlg) => {
+            dlg.close("terms");
+            window.location.href = `/login.html?next=${next}`;
+          },
+        },
+      ],
+    }).then((v) => v === "terms").finally(() => {
+      activeTermsPrompt = null;
+    });
+  }
+  return activeTermsPrompt;
+}
+
+async function checkTermsRequired(res) {
+  if (!res || res.status !== 403 || typeof res.clone !== "function") return;
+  try {
+    const data = await res.clone().json();
+    if (data?.error?.code === "TERMS_REQUIRED") triggerTermsRequired();
+  } catch {
+    /* not JSON */
+  }
+}
+
 /**
  * fetch() with the signed-in person's token. Refreshes the token first if it expires within
  * 60 seconds, and on a 401 refreshes once and retries once. The retry is never retried, so
@@ -82,11 +127,16 @@ export async function authedFetch(url, init = {}) {
 
   const token = await getFreshAccessToken();
   const res = await send(token);
-  if (res.status !== 401 || !token) return res;
+  if (res.status !== 401 || !token) {
+    await checkTermsRequired(res);
+    return res;
+  }
 
   const refreshed = await refreshSession();
   if (!refreshed?.access_token || refreshed.access_token === token) return res;
-  return send(refreshed.access_token);
+  const retried = await send(refreshed.access_token);
+  await checkTermsRequired(retried);
+  return retried;
 }
 
 /**
@@ -136,6 +186,10 @@ export async function apiFetch(url, options = {}) {
         onBeforeSessionExpired();
       }
       triggerSessionExpired({ draftSaved: typeof onBeforeSessionExpired === "function" });
+    }
+    if (res.status === 403 && info.code === "TERMS_REQUIRED") {
+      if (typeof onBeforeSessionExpired === "function") onBeforeSessionExpired();
+      triggerTermsRequired();
     }
     throw new ApiClientError(info.message, {
       status: res.status,

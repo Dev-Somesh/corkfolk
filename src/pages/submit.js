@@ -12,7 +12,12 @@ import {
   youtubeId,
 } from "/src/lib/sanitize.js";
 import { getTemplates } from "/src/lib/templates.js";
-import { uploadStoryImage, validateImageFile } from "/src/lib/upload.js";
+import {
+  ALLOWED_UPLOAD_TYPES,
+  MAX_UPLOAD_BYTES,
+  uploadStoryImage,
+  validateImageFile,
+} from "/src/lib/upload.js";
 import { initChrome } from "/src/lib/chrome.js";
 import { apiFetch, authedFetch, notifyFailed, notifySaved } from "/src/lib/api.js";
 import { renderLoadError, showToast } from "/src/lib/ui.js";
@@ -213,11 +218,17 @@ function mountTurnstile(tokenInput) {
   const statusEl = document.getElementById("turnstileStatus");
   if (!siteKey || !widgetEl) return;
 
-  const setStatus = (msg) => {
-    if (statusEl) statusEl.textContent = msg || "";
+  const setStatus = (msg, kind = "") => {
+    if (!statusEl) return;
+    if (!msg) {
+      statusEl.innerHTML = "";
+      return;
+    }
+    const [title, body] = Array.isArray(msg) ? msg : [msg, ""];
+    statusEl.innerHTML = `<div class="cf-turnstile-state${kind ? " is-" + kind : ""}"><strong>${esc(title)}</strong>${body ? esc(body) : ""}</div>`;
   };
 
-  setStatus("Checking that you are human...");
+  setStatus(["Checking you're a person...", "This stops spam reaching the board. It usually takes a second."]);
 
   const render = () => {
     if (window.turnstile && typeof window.turnstile.render === "function") {
@@ -230,11 +241,11 @@ function mountTurnstile(tokenInput) {
         },
         "expired-callback": () => {
           tokenInput.value = "";
-          setStatus("Verification expired. Please check the box again.");
+          setStatus(["The check timed out", "Tick the box again to carry on. Your story is still here."], "error");
         },
         "error-callback": () => {
           tokenInput.value = "";
-          setStatus("Bot check failed. Please try again.");
+          setStatus(["The check didn't pass", "This can happen on a slow connection or with some privacy tools. Your story is still here, so try again."], "error");
         },
       });
     }
@@ -249,10 +260,14 @@ function mountTurnstile(tokenInput) {
     script.defer = true;
     script.onload = render;
     script.onerror = () => {
-      setStatus("Bot verification service is unavailable right now. Please try again shortly.");
+      setStatus(["The check can't load right now", "Our checking service isn't responding. Your story is kept on this page. Try again in a minute."], "error");
     };
     document.head.append(script);
   }
+}
+
+function reduceMotion() {
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
 async function init() {
@@ -300,6 +315,9 @@ async function init() {
   const photoUploadErrorBox = document.getElementById("photoUploadErrorBox");
   const photoUploadErrorText = document.getElementById("photoUploadErrorText");
   const retryUploadBtn = document.getElementById("retryUploadBtn");
+  const chooseAnotherBtn = document.getElementById("chooseAnotherBtn");
+  const photoErrorName = document.getElementById("photoErrorName");
+  const photoProgressName = document.getElementById("photoProgressName");
   const inviteDeadPanel = document.getElementById("inviteDeadPanel");
   const boardFullPanel = document.getElementById("boardFullPanel");
   const saveDraftBtn = document.getElementById("saveDraftBtn");
@@ -325,18 +343,14 @@ async function init() {
     try {
       const data = await loadBoardData({ slug, accessToken });
       const board = data.board || {};
-      boardEyebrow.textContent = board.title ? `Pin to ${board.title}` : "Contributor story form";
-      pageTitle.textContent = board.storyNoun
-        ? `Share your ${board.storyNoun}`
-        : "Share your story";
-      if (board.tagline) {
-        pageLede.textContent = `${board.tagline}. Submissions are held for editor review before appearing publicly.`;
-      }
+      boardEyebrow.textContent = board.title || "Corkfolk";
+      pageTitle.textContent = board.storyNoun ? `Share a ${board.storyNoun}` : "Share a story";
       renderRoles(roleSelect, board.roles);
     } catch (err) {
       renderRoles(roleSelect, getTemplates().community.roles);
       if (err && (err.status === 403 || err.status === 404)) {
         form.hidden = true;
+        document.getElementById("submitHead").hidden = true;
         if (inviteDeadPanel) {
           inviteDeadPanel.hidden = false;
           const deadLink = document.getElementById("inviteDeadBoardLink");
@@ -356,7 +370,7 @@ async function init() {
     setBanner(
       submitBanner,
       "info",
-      '<div><strong>Invite link needed:</strong> Open this page using a board invite link (for example <span class="cf-mono">/b/your-board/submit/token</span>) to submit a story.</div>'
+      '<div><strong>You need an invite link to share a story.</strong> Ask the person who looks after the board to send you one.</div>'
     );
   }
 
@@ -440,6 +454,42 @@ async function init() {
 
   removePhotoBtn.addEventListener("click", clearPhoto);
 
+  function describeBadFile(file) {
+    if (!ALLOWED_UPLOAD_TYPES.has(file.type)) return "Wrong file type. Use JPG, PNG, WebP or GIF.";
+    if (file.size > MAX_UPLOAD_BYTES) {
+      const mb = Math.max(1, Math.round(file.size / (1024 * 1024)));
+      return `Too large (${mb} MB). The limit is 5 MB.`;
+    }
+    return "This file looks empty. Try another photo.";
+  }
+
+  function showPhotoError(file, message, canRetry) {
+    if (photoErrorName) photoErrorName.textContent = file?.name || "Photo";
+    if (photoUploadErrorText) photoUploadErrorText.textContent = message;
+    if (retryUploadBtn) retryUploadBtn.hidden = !canRetry;
+    if (chooseAnotherBtn) chooseAnotherBtn.hidden = canRetry;
+    photoPreviewWrap.hidden = true;
+    if (photoUploadErrorBox) photoUploadErrorBox.hidden = false;
+  }
+
+  chooseAnotherBtn?.addEventListener("click", () => photoFileInput.click());
+  document.getElementById("dismissPhotoErrorBtn")?.addEventListener("click", clearPhoto);
+
+  const dropzone = document.getElementById("photoDropzone");
+  if (dropzone) {
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("is-drag");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("is-drag"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("is-drag");
+      const file = e.dataTransfer?.files?.[0];
+      if (file) startPhotoUpload(file);
+    });
+  }
+
   if (cancelUploadBtn) {
     cancelUploadBtn.addEventListener("click", () => {
       if (uploadAbortController) {
@@ -447,7 +497,7 @@ async function init() {
         uploadAbortController = null;
       }
       if (photoProgressWrap) photoProgressWrap.hidden = true;
-      photoUploadStatus.textContent = "Photo upload cancelled.";
+      photoUploadStatus.textContent = "Upload cancelled.";
       submitBtn.disabled = false;
     });
   }
@@ -459,24 +509,22 @@ async function init() {
 
     const check = validateImageFile(file);
     if (!check.ok) {
-      photoFileInput.setCustomValidity(check.error);
-      photoFileInput.classList.add("user-invalid-fallback");
-      photoFileInput.setAttribute("aria-invalid", "true");
       photoUploadStatus.textContent = "";
-      if (photoUploadErrorText) photoUploadErrorText.textContent = check.error;
-      if (photoUploadErrorBox) photoUploadErrorBox.hidden = false;
+      showPhotoError(file, describeBadFile(file), false);
+      photoFileInput.value = "";
       uploadedMedia = null;
       return;
     }
 
     photoFileInput.setCustomValidity("");
+    if (photoProgressName) photoProgressName.textContent = file.name;
     if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
     localObjectUrl = URL.createObjectURL(file);
     photoPreviewImg.src = localObjectUrl;
     photoPreviewMeta.textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
-    photoPreviewWrap.hidden = false;
 
     if (!slug) {
+      photoPreviewWrap.hidden = false;
       photoUploadStatus.textContent = "Preview ready locally. A board slug and invite link are required to upload.";
       return;
     }
@@ -487,7 +535,7 @@ async function init() {
     if (photoProgressWrap) photoProgressWrap.hidden = false;
     if (photoProgressBar) photoProgressBar.value = 5;
     if (photoProgressPct) photoProgressPct.textContent = "5%";
-    photoUploadStatus.textContent = "Uploading and stripping EXIF metadata...";
+    photoUploadStatus.textContent = "Uploading. Keep writing while it finishes.";
     submitBtn.disabled = true;
 
     try {
@@ -509,16 +557,16 @@ async function init() {
       }
       const dims = result.width && result.height ? `${result.width}x${result.height} WebP` : "WebP ready";
       const kb = result.processedBytes ? `, ${Math.round(result.processedBytes / 1024)} KB` : "";
-      photoPreviewMeta.textContent = `Uploaded (${dims}${kb}, EXIF stripped)`;
-      photoUploadStatus.textContent = "Photo uploaded and ready.";
+      photoPreviewMeta.textContent = `${file.name} · ${dims}${kb} · location data removed`;
+      photoPreviewWrap.hidden = false;
+      photoUploadStatus.textContent = "";
     } catch (err) {
       uploadedMedia = null;
       if (err && err.name === "AbortError") {
         photoUploadStatus.textContent = "Photo upload cancelled.";
       } else {
         photoUploadStatus.textContent = "";
-        if (photoUploadErrorText) photoUploadErrorText.textContent = err?.message || "Photo upload failed. Please retry.";
-        if (photoUploadErrorBox) photoUploadErrorBox.hidden = false;
+        showPhotoError(file, "Upload stopped. Check your connection and try again. The rest of your story is safe.", true);
       }
     } finally {
       uploadAbortController = null;
@@ -542,6 +590,107 @@ async function init() {
     });
   }
 
+  const errorSummary = document.getElementById("formErrorSummary");
+  const errorSummaryList = document.getElementById("formErrorSummaryList");
+  const draftStatus = document.getElementById("draftStatus");
+  const saveDraftFormBtn = document.getElementById("saveDraftFormBtn");
+
+  function errorTextFor(el) {
+    const errId = el.dataset?.error;
+    const errEl = errId ? document.getElementById(errId) : null;
+    if (errEl?.textContent) return errEl.textContent.trim();
+    if (el.type === "checkbox") {
+      const lbl = form.querySelector(`label[for="${el.id}"]`)?.textContent?.trim() || "";
+      return `Tick: ${lbl}`;
+    }
+    const lbl = form.querySelector(`label[for="${el.id}"]`)?.childNodes?.[0]?.textContent?.trim() || "This field";
+    return `${lbl} needs an answer.`;
+  }
+
+  function hideErrorSummary() {
+    if (errorSummary) errorSummary.hidden = true;
+    if (errorSummaryList) errorSummaryList.innerHTML = "";
+  }
+
+  function showErrorSummary(problems) {
+    if (!errorSummary || !errorSummaryList || problems.length === 0) return;
+    errorSummaryList.innerHTML = "";
+    for (const { el, text } of problems) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = `#${el.id}`;
+      a.textContent = text;
+      a.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        el.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
+        el.focus({ preventScroll: true });
+      });
+      li.append(a);
+      errorSummaryList.append(li);
+    }
+    document.getElementById("formErrorSummaryTitle").textContent =
+      problems.length === 1 ? "One thing needs a look before you send." : `${problems.length} things need a look before you send.`;
+    errorSummary.hidden = false;
+    errorSummary.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+    errorSummary.focus({ preventScroll: true });
+  }
+
+  function markDraftSaved() {
+    if (!draftStatus) return;
+    const t = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    draftStatus.textContent = `Saved as a draft on this device at ${t}.`;
+    draftStatus.classList.add("is-saved");
+  }
+
+  saveDraftFormBtn?.addEventListener("click", () => {
+    if (saveStoryDraft(slug, form)) {
+      markDraftSaved();
+      showToast({ type: "success", message: "Saved as a draft on this device. Consent answers aren't saved, so you'll answer them again." });
+    } else {
+      showToast({ type: "info", message: "Write something first, then save it as a draft." });
+    }
+  });
+
+  function markInviteReason(code) {
+    const items = document.querySelectorAll("#inviteDeadPanel .cf-reason-list li");
+    const idx = { INVITE_EXPIRED: 0, INVITE_INVALID: 1, INVITE_LIMIT_REACHED: 2 }[code];
+    items.forEach((li, i) => li.classList.toggle("is-reason", i === idx));
+  }
+
+  function showBoardFullMeter(details) {
+    const used = Number(details?.used);
+    const limit = Number(details?.limit);
+    const meter = document.getElementById("boardFullMeter");
+    if (!meter || !Number.isFinite(used) || !Number.isFinite(limit) || limit <= 0) return;
+    document.getElementById("boardFullCount").textContent = `${used} of ${limit}`;
+    meter.hidden = false;
+  }
+
+  function showSuccess({ published, email }) {
+    const heading = document.getElementById("successHeading");
+    const detail = document.getElementById("successDetail");
+    const steps = document.getElementById("successSteps");
+    const emailNote = document.getElementById("successEmailNote");
+    if (published) {
+      heading.textContent = "Your story is on the board.";
+      detail.textContent = "It's published now, with its pin on the map. You can edit it from the board at any time.";
+      if (steps) steps.hidden = true;
+    } else {
+      heading.textContent = "Thank you. Your story is in.";
+      detail.textContent = "An editor will read it before it goes on the board.";
+      if (steps) steps.hidden = false;
+      if (emailNote) {
+        emailNote.textContent = email
+          ? `If they do, we'll email you at ${email}.`
+          : "Add your email next time if you'd like to hear back.";
+      }
+    }
+    form.hidden = true;
+    document.getElementById("submitHead").hidden = true;
+    successPanel.hidden = false;
+    successPanel.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+  }
+
   submitAnotherBtn.addEventListener("click", () => {
     clearStoryDraft(slug);
     form.reset();
@@ -550,6 +699,8 @@ async function init() {
     guardianRow.hidden = true;
     guardianCheck.required = false;
     successPanel.hidden = true;
+    document.getElementById("submitHead").hidden = false;
+    hideErrorSummary();
     form.hidden = false;
     submitBanner.hidden = true;
   });
@@ -559,7 +710,7 @@ async function init() {
     submitBanner.hidden = true;
 
     if (!slug) {
-      setBanner(submitBanner, "error", "<div>Board slug is missing. Please open this form from your board invite link.</div>");
+      setBanner(submitBanner, "error", "<div>This page needs a board link. Open it from the invite link you were sent.</div>");
       return;
     }
 
@@ -571,23 +722,23 @@ async function init() {
       youtubeInput.setCustomValidity("");
     }
 
-    if (personConsentStatus && personConsentStatus.value !== "yes") {
+    hideErrorSummary();
+    if (personConsentStatus && personConsentStatus.value && personConsentStatus.value !== "yes") {
       if (personConsentWarning) personConsentWarning.hidden = false;
-      personConsentStatus.focus();
-      setBanner(submitBanner, "error", "<div>Everyone named or pictured must agree before sending this story for review.</div>");
+      showErrorSummary([{ el: personConsentStatus, text: "Everyone named or pictured needs to agree before you send. You can save a draft for now." }]);
       return;
     }
 
     if (!form.checkValidity()) {
+      const problems = [];
       form.querySelectorAll("input, select, textarea").forEach((el) => {
         if (!el.checkValidity()) {
           el.classList.add("user-invalid-fallback");
           el.setAttribute("aria-invalid", "true");
+          problems.push({ el, text: errorTextFor(el) });
         }
       });
-      const firstInvalid = form.querySelector(":invalid");
-      firstInvalid?.focus();
-      setBanner(submitBanner, "error", "<div>Please complete all required story fields and consent checkboxes.</div>");
+      showErrorSummary(problems);
       return;
     }
 
@@ -688,50 +839,51 @@ async function init() {
     };
 
     submitBtn.disabled = true;
-    submitBtn.textContent = "Submitting...";
+    submitBtn.textContent = "Sending...";
     try {
-      await apiFetch(`/api/boards/${encodeURIComponent(slug)}/stories`, {
+      const created = await apiFetch(`/api/boards/${encodeURIComponent(slug)}/stories`, {
         method: "POST",
         body: payload,
         onBeforeSessionExpired: persistDraft,
       });
 
       clearStoryDraft(slug);
-      notifySaved("Story submitted for review.");
+      const published = created?.story?.status === "published";
+      showSuccess({ published, email: payload.consent.contactEmail || getSession()?.user?.email || "" });
+      notifySaved(published ? "Your story is on the board." : "Story sent for review.");
       window.goatcounter?.count({
         path: "story-submit",
         title: "Story Submitted",
         event: true,
       });
-      form.hidden = true;
-      successPanel.hidden = false;
-      successPanel.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
-      if (err?.status === 401) {
+      if (err?.status === 401 || err?.code === "TERMS_REQUIRED") {
         // apiFetch already saved the draft and opened the "signed out" sheet.
         return;
       }
       const errCode = err?.code || "";
       if (errCode === "INVITE_INVALID" || errCode === "INVITE_EXPIRED" || errCode === "INVITE_LIMIT_REACHED") {
         form.hidden = true;
+        document.getElementById("submitHead").hidden = true;
         if (inviteDeadPanel) {
           inviteDeadPanel.hidden = false;
-          document.getElementById("inviteDeadDetail").textContent = err?.message || "";
+          markInviteReason(errCode);
         }
         return;
       }
       if (errCode === "QUOTA_EXCEEDED" || errCode === "BOARD_FULL") {
         form.hidden = true;
+        document.getElementById("submitHead").hidden = true;
         if (boardFullPanel) {
           boardFullPanel.hidden = false;
-          document.getElementById("boardFullDetail").textContent = err?.message || "";
+          showBoardFullMeter(err?.details);
         }
         return;
       }
       notifyFailed(err?.message || "Could not submit story.", err?.requestId || "");
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = isEditMode ? "Save changes" : "Submit story for review";
+      submitBtn.textContent = isEditMode ? "Save changes" : "Send for review";
     }
   });
 

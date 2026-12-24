@@ -14,243 +14,235 @@
   <link rel="stylesheet" href="/src/styles/forms.css" />
   <link rel="stylesheet" href="/src/styles/cards.css" />
   <link rel="stylesheet" href="/src/styles/app.css" />
+  <link rel="stylesheet" href="/src/styles/submit.css" />
 </head>
 <body class="cf-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header id="cf-chrome-header" class="cf-header"></header>
 
-  <main id="main-content" class="cf-main narrow">
-    <div class="cf-page-head">
-      <div>
-        <span id="boardEyebrow" class="cf-eyebrow">Contributor story form</span>
-        <h1 id="pageTitle">Share your story</h1>
-        <p id="pageLede" class="cf-lede">Your submission goes to the board editors for review before anything appears publicly.</p>
-      </div>
+  <main id="main-content" class="cf-main cf-submit-main">
+    <div class="cf-submit-card">
+    <div id="submitHead" class="cf-submit-head">
+      <span id="boardEyebrow" class="cf-submit-eyebrow">Corkfolk</span>
+      <h1 id="pageTitle">Share a story</h1>
+      <p id="pageLede" class="cf-lede">An editor will read it before it goes on the board. Write it the way you would tell it out loud.</p>
     </div>
 
     <div id="submitBanner" class="alert-banner" hidden role="status" aria-live="polite"></div>
 
-    <section id="inviteDeadPanel" class="cf-panel" hidden aria-labelledby="inviteDeadHeading">
+    <section id="inviteDeadPanel" class="cf-submit-state" hidden aria-labelledby="inviteDeadHeading">
       <h2 id="inviteDeadHeading">This invite link no longer works</h2>
-      <p id="inviteDeadDetail" class="cf-lede">It may have expired, reached its limit, or been turned off by the board host.</p>
+      <p id="inviteDeadDetail" class="cf-lede">Links can stop working for a few reasons. Nothing you wrote has been lost, because nothing was sent yet.</p>
+      <ul class="cf-reason-list">
+        <li><strong>It has expired</strong><span>Board owners can set an end date on each link.</span></li>
+        <li><strong>It was turned off</strong><span>The person who shared it switched it off.</span></li>
+        <li><strong>It reached its limit</strong><span>Each link can be used a set number of times.</span></li>
+      </ul>
+      <p class="hint">Ask whoever sent you the link for a fresh one.</p>
       <div class="cf-actions-row">
         <a id="inviteDeadBoardLink" class="btn-primary" href="/board.html">Back to board</a>
         <a class="btn-ghost" href="/index.html">Go to Corkfolk home</a>
       </div>
     </section>
 
-    <section id="boardFullPanel" class="cf-panel" hidden aria-labelledby="boardFullHeading">
-      <h2 id="boardFullHeading">This board is full right now</h2>
-      <p id="boardFullDetail" class="cf-lede">This board has reached its story limit. You can save your story as a draft on this device so nothing is lost.</p>
+    <section id="boardFullPanel" class="cf-submit-state" hidden aria-labelledby="boardFullHeading">
+      <h2 id="boardFullHeading">This board is full for now</h2>
+      <p id="boardFullDetail" class="cf-lede">This board has reached the number of stories its plan allows. The person who looks after it can make room.</p>
+      <div id="boardFullMeter" class="cf-full-meter" hidden>
+        <div class="cf-full-meter-row"><span>Stories on this board</span><strong id="boardFullCount"></strong></div>
+        <div class="cf-full-meter-bar"><span></span></div>
+      </div>
+      <p class="hint">Your writing isn't lost. Save it as a draft on this device and send it once there's room again.</p>
       <div class="cf-actions-row">
         <button id="saveDraftBtn" type="button" class="btn-primary">Save as draft</button>
         <a id="boardFullBackLink" class="btn-ghost" href="/board.html">Back to board</a>
       </div>
     </section>
 
-    <section id="editDeniedPanel" class="cf-panel" hidden aria-labelledby="editDeniedHeading">
+    <section id="editDeniedPanel" class="cf-submit-state" hidden aria-labelledby="editDeniedHeading">
       <h2 id="editDeniedHeading">You can only edit stories you submitted</h2>
       <p id="editDeniedReason" class="cf-lede">This story was pinned by someone else. Ask a board Owner or Admin if it needs changes, or request removal if you are pictured.</p>
-      <div id="editDeniedPreview" class="cf-panel" style="margin-top:12px;background:var(--paper);"></div>
-      <div class="cf-actions-row" style="margin-top:14px;">
+      <div id="editDeniedPreview" class="cf-submit-preview"></div>
+      <div class="cf-actions-row">
         <a id="editDeniedBoardLink" class="btn-primary" href="/board.html">Back to board</a>
       </div>
     </section>
 
-    <section id="successPanel" class="cf-panel" hidden aria-labelledby="successHeading">
-      <h2 id="successHeading">Your story is waiting for review</h2>
-      <p id="successDetail" class="cf-lede">Thank you. An editor will check your story and consent record. Once approved, it will appear on the board and map.</p>
-      <div class="cf-actions-row">
+    <section id="successPanel" class="cf-submit-state cf-submit-success" hidden aria-labelledby="successHeading">
+      <h2 id="successHeading">Thank you. Your story is in.</h2>
+      <p id="successDetail" class="cf-lede">An editor will read it before it goes on the board.</p>
+      <div class="cf-success-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></div>
+      <div id="successSteps" class="cf-next-steps">
+        <h3>What happens next</h3>
+        <ol>
+          <li><strong>An editor reads your story</strong><span>Nothing is public until they approve it.</span></li>
+          <li><strong>They may ask for changes</strong><span id="successEmailNote">If they do, we'll let you know by email.</span></li>
+          <li><strong>It goes on the board</strong><span>With its pin on the map once it's approved.</span></li>
+        </ol>
+      </div>
+      <div class="cf-actions-row cf-actions-center">
+        <button id="submitAnotherBtn" type="button" class="btn-ghost">Share another story</button>
         <a id="successBoardLink" class="btn-primary" href="/board.html">Back to board</a>
-        <button id="submitAnotherBtn" type="button" class="btn-ghost">Submit another story</button>
       </div>
     </section>
 
-    <form id="submitStoryForm" class="cf-panel" novalidate>
-      <h2>1. Your story</h2>
-
-      <div class="field">
-        <label for="roleSlug">Your role on this board</label>
-        <span id="roleSlugHint" class="hint">Appears as the badge on your pinned card.</span>
-        <select id="roleSlug" name="roleSlug" required aria-describedby="roleSlugHint" data-error="roleSlugError"></select>
-        <span id="roleSlugError" class="error-msg">Please select a role.</span>
+    <form id="submitStoryForm" novalidate>
+      <div id="formErrorSummary" class="cf-error-summary" hidden role="alert" tabindex="-1">
+        <p id="formErrorSummaryTitle">A few things need a look before you send.</p>
+        <ul id="formErrorSummaryList"></ul>
       </div>
 
       <div class="field">
-        <label for="quote">Headline quote (up to 240 characters)</label>
-        <span id="quoteHint" class="hint">A short line or memory that stands on its own. <span id="quoteCount">0</span> / 240</span>
-        <textarea
-          id="quote"
-          name="quote"
-          required
-          maxlength="240"
-          rows="3"
-          aria-describedby="quoteHint"
-          data-error="quoteError"
-          placeholder="e.g. Same recipe, four generations, and everyone still argues over the crust."
-        ></textarea>
-        <span id="quoteError" class="error-msg">Please enter a headline quote (1 to 240 characters).</span>
+        <label for="quote">Title</label>
+        <span id="quoteHint" class="hint">A short line that stands on its own. It goes on the card. <span id="quoteCount">0</span> / 240</span>
+        <textarea id="quote" name="quote" required maxlength="240" rows="2" aria-describedby="quoteHint" data-error="quoteError" placeholder="e.g. The summer the river froze"></textarea>
+        <span id="quoteError" class="error-msg">Add a title, up to 240 characters.</span>
       </div>
 
       <div class="field">
-        <label for="fullStory">Full story (optional)</label>
-        <span id="fullStoryHint" class="hint">One to four short paragraphs shown when someone opens your card.</span>
-        <textarea
-          id="fullStory"
-          name="fullStory"
-          rows="5"
-          aria-describedby="fullStoryHint"
-          placeholder="Tell the story behind the quote..."
-        ></textarea>
+        <label for="fullStory">Your story <span class="cf-optional">(optional)</span></label>
+        <span id="fullStoryHint" class="hint">One to four short paragraphs, shown when someone opens your card.</span>
+        <textarea id="fullStory" name="fullStory" rows="6" aria-describedby="fullStoryHint" placeholder="Tell it the way you would out loud..."></textarea>
       </div>
 
-      <div class="field">
-        <label for="byline">Name or byline</label>
-        <span id="bylineHint" class="hint">Use only the name you agreed to share, such as first name and initial.</span>
-        <input
-          type="text"
-          id="byline"
-          name="byline"
-          required
-          maxlength="120"
-          aria-describedby="bylineHint"
-          data-error="bylineError"
-          placeholder="e.g. Ada K."
-        />
-        <span id="bylineError" class="error-msg">Please enter a name or byline (up to 120 characters).</span>
-      </div>
-
-      <h2>2. Where it happened</h2>
       <div class="cf-grid-2">
         <div class="field">
-          <label for="placeName">City or place name</label>
-          <span id="placeNameHint" class="hint">Shown on the card and map pin.</span>
-          <input
-            type="text"
-            id="placeName"
-            name="placeName"
-            required
-            maxlength="120"
-            aria-describedby="placeNameHint"
-            data-error="placeNameError"
-            placeholder="e.g. Lisbon"
-          />
-          <span id="placeNameError" class="error-msg">Please enter a city or place name.</span>
+          <label for="byline">Name to show</label>
+          <span id="bylineHint" class="hint">Only the name you agreed to share, like a first name and initial.</span>
+          <input type="text" id="byline" name="byline" required maxlength="120" aria-describedby="bylineHint" data-error="bylineError" placeholder="e.g. Ada K." />
+          <span id="bylineError" class="error-msg">Add the name to show, up to 120 characters.</span>
         </div>
-
         <div class="field">
-          <label for="region">World region</label>
-          <span id="regionHint" class="hint">Used for regional grouping on the board and map.</span>
+          <label for="roleSlug">Your role on this board</label>
+          <span id="roleSlugHint" class="hint">Shown as the badge on your card.</span>
+          <select id="roleSlug" name="roleSlug" required aria-describedby="roleSlugHint" data-error="roleSlugError"></select>
+          <span id="roleSlugError" class="error-msg">Choose a role.</span>
+        </div>
+      </div>
+
+      <div class="cf-grid-2">
+        <div class="field">
+          <label for="placeName">Where</label>
+          <span id="placeNameHint" class="hint">A town or city. Shown on the card and as a pin on the map.</span>
+          <input type="text" id="placeName" name="placeName" required maxlength="120" aria-describedby="placeNameHint" data-error="placeNameError" placeholder="e.g. Duluth, Minnesota" />
+          <span id="placeNameError" class="error-msg">Add where it happened.</span>
+        </div>
+        <div class="field">
+          <label for="region">Part of the world</label>
+          <span id="regionHint" class="hint">Used to group stories on the board and map.</span>
           <select id="region" name="region" required aria-describedby="regionHint" data-error="regionError">
-            <option value="">Choose a region</option>
+            <option value="">Choose one</option>
             <option value="Americas">Americas</option>
             <option value="Africa">Africa</option>
             <option value="Asia">Asia</option>
             <option value="Europe">Europe</option>
             <option value="Oceania">Oceania</option>
           </select>
-          <span id="regionError" class="error-msg">Please select a world region.</span>
+          <span id="regionError" class="error-msg">Choose a part of the world.</span>
         </div>
       </div>
 
-      <div class="cf-grid-2">
-        <div class="field">
-          <label for="countryName">Country name (optional)</label>
-          <span id="countryNameHint" class="hint">Full country name if you want it shaded on the map.</span>
-          <input type="text" id="countryName" name="countryName" maxlength="80" aria-describedby="countryNameHint" placeholder="e.g. Portugal" />
+      <div class="field cf-photo-field">
+        <label for="photoFile" class="cf-dropzone" id="photoDropzone">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg>
+          <span class="cf-dropzone-title">Add a photo <span class="cf-optional">(optional)</span></span>
+          <span id="photoFileHint" class="hint">JPG, PNG, WebP or GIF, up to 5 MB. Only photos you have permission to share. Location data is removed.</span>
+        </label>
+        <input type="file" id="photoFile" name="photoFile" class="cf-visually-hidden-file" accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="photoFileHint" data-error="photoFileError" />
+        <span id="photoFileError" class="error-msg">Choose a JPG, PNG, WebP or GIF up to 5 MB.</span>
+        <div id="photoUploadStatus" class="hint" aria-live="polite"></div>
+        <div id="photoProgressWrap" class="cf-photo-row is-uploading" hidden>
+          <div class="cf-photo-thumb" aria-hidden="true"></div>
+          <div class="cf-photo-info">
+            <strong id="photoProgressName">Photo</strong>
+            <div class="cf-photo-progress"><progress id="photoProgressBar" max="100" value="0"></progress><span id="photoProgressPct">0%</span></div>
+          </div>
+          <button id="cancelUploadBtn" type="button" class="btn-ghost btn-sm">Cancel</button>
         </div>
-
-        <div class="field">
-          <label for="countryIso">Country code (optional)</label>
-          <span id="countryIsoHint" class="hint">2 or 3 letter ISO code, such as PT, US, or JP.</span>
-          <input type="text" id="countryIso" name="countryIso" maxlength="3" aria-describedby="countryIsoHint" placeholder="PT" />
+        <div id="photoUploadErrorBox" class="cf-photo-row is-failed" hidden role="alert">
+          <div class="cf-photo-thumb" aria-hidden="true"></div>
+          <div class="cf-photo-info">
+            <strong id="photoErrorName">Photo</strong>
+            <span id="photoUploadErrorText">This photo could not be added.</span>
+          </div>
+          <button id="retryUploadBtn" type="button" class="btn-ghost btn-sm">Retry</button>
+          <button id="chooseAnotherBtn" type="button" class="btn-ghost btn-sm" hidden>Choose another</button>
+          <button id="dismissPhotoErrorBtn" type="button" class="cf-icon-btn" aria-label="Remove this photo">&times;</button>
+        </div>
+        <div id="photoPreviewWrap" class="cf-photo-row is-done" hidden>
+          <img id="photoPreviewImg" class="cf-photo-thumb" alt="Your photo" />
+          <div class="cf-photo-info">
+            <strong>Photo added</strong>
+            <span id="photoPreviewMeta" class="hint"></span>
+          </div>
+          <button id="removePhotoBtn" type="button" class="btn-ghost btn-sm">Remove</button>
         </div>
       </div>
 
-      <details class="cf-details" style="margin-bottom: 14px;">
-        <summary>Exact map coordinates (optional, country level is used by default)</summary>
-        <div class="cf-grid-2" style="margin-top: 10px;">
+      <div class="field">
+        <label for="photoCaption">Photo caption <span class="cf-optional">(optional)</span></label>
+        <span id="photoCaptionHint" class="hint">A short description of the photo, read aloud by screen readers.</span>
+        <input type="text" id="photoCaption" name="photoCaption" maxlength="200" aria-describedby="photoCaptionHint" placeholder="e.g. Morning market stall" />
+      </div>
+
+      <details class="cf-details cf-more-details">
+        <summary>More options: card style, country, video</summary>
+        <div class="field">
+          <label id="shapeGroupLabel">Card shape</label>
+          <span id="shapeGroupHint" class="hint">How your story card looks on the cork board.</span>
+          <div id="shapeGrid" class="cf-shape-grid" role="radiogroup" aria-labelledby="shapeGroupLabel" aria-describedby="shapeGroupHint"></div>
+        </div>
+        <div class="cf-grid-2">
           <div class="field">
-            <label for="lat">Latitude (optional)</label>
-            <span id="latHint" class="hint">Decimal degrees (-90 to 90).</span>
+            <label for="countryName">Country <span class="cf-optional">(optional)</span></label>
+            <span id="countryNameHint" class="hint">Shades the country on the map.</span>
+            <input type="text" id="countryName" name="countryName" maxlength="80" aria-describedby="countryNameHint" placeholder="e.g. Portugal" />
+          </div>
+          <div class="field">
+            <label for="countryIso">Country code <span class="cf-optional">(optional)</span></label>
+            <span id="countryIsoHint" class="hint">2 or 3 letters, such as PT, US or JP.</span>
+            <input type="text" id="countryIso" name="countryIso" maxlength="3" aria-describedby="countryIsoHint" placeholder="PT" />
+          </div>
+        </div>
+        <div class="cf-grid-2">
+          <div class="field">
+            <label for="lat">Latitude <span class="cf-optional">(optional)</span></label>
+            <span id="latHint" class="hint">For an exact pin. -90 to 90.</span>
             <input type="number" id="lat" name="lat" step="any" min="-90" max="90" aria-describedby="latHint" placeholder="38.7223" />
           </div>
-
           <div class="field">
-            <label for="lng">Longitude (optional)</label>
-            <span id="lngHint" class="hint">Decimal degrees (-180 to 180).</span>
+            <label for="lng">Longitude <span class="cf-optional">(optional)</span></label>
+            <span id="lngHint" class="hint">For an exact pin. -180 to 180.</span>
             <input type="number" id="lng" name="lng" step="any" min="-180" max="180" aria-describedby="lngHint" placeholder="-9.1393" />
           </div>
         </div>
+        <div class="field">
+          <label for="youtubeUrl">YouTube link <span class="cf-optional">(optional)</span></label>
+          <span id="youtubeUrlHint" class="hint">A youtube.com or youtu.be link. It plays in privacy-enhanced mode.</span>
+          <input type="url" id="youtubeUrl" name="youtubeUrl" aria-describedby="youtubeUrlHint" data-error="youtubeUrlError" placeholder="https://youtu.be/..." />
+          <span id="youtubeUrlError" class="error-msg">Use a youtube.com or youtu.be link.</span>
+        </div>
       </details>
 
-      <h2>3. Card style &amp; media</h2>
-      <div class="field">
-        <label id="shapeGroupLabel">Card shape</label>
-        <span id="shapeGroupHint" class="hint">Pick how your story card looks on the cork board.</span>
-        <div id="shapeGrid" class="cf-shape-grid" role="radiogroup" aria-labelledby="shapeGroupLabel" aria-describedby="shapeGroupHint"></div>
-      </div>
+      <fieldset class="cf-people-box">
+        <legend>A few questions about the people in this story</legend>
 
-      <div class="field">
-        <label for="photoFile">Photo upload (optional, max 5 MB)</label>
-        <span id="photoFileHint" class="hint">JPEG, PNG, WebP, or GIF. Location EXIF and GPS metadata are stripped automatically.</span>
-        <input type="file" id="photoFile" name="photoFile" accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="photoFileHint" data-error="photoFileError" />
-        <span id="photoFileError" class="error-msg">Choose a JPEG, PNG, WebP, or GIF image up to 5 MB.</span>
-        <div id="photoUploadStatus" class="hint" aria-live="polite"></div>
-        <div id="photoProgressWrap" class="cf-upload-progress" hidden style="margin-top:8px;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <progress id="photoProgressBar" max="100" value="0" style="flex:1;height:10px;"></progress>
-            <span id="photoProgressPct" class="hint" style="min-width:38px;">0%</span>
-            <button id="cancelUploadBtn" type="button" class="btn-ghost btn-sm">Cancel</button>
-          </div>
-        </div>
-        <div id="photoUploadErrorBox" class="alert-banner error" hidden role="alert" style="margin-top:8px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;width:100%;">
-            <span id="photoUploadErrorText">Photo upload failed.</span>
-            <button id="retryUploadBtn" type="button" class="btn-ghost btn-sm">Retry upload</button>
-          </div>
-        </div>
-        <div id="photoPreviewWrap" class="cf-upload-preview" hidden>
-          <img id="photoPreviewImg" alt="Uploaded story preview" />
-          <div>
-            <div id="photoPreviewMeta" class="hint"></div>
-            <button id="removePhotoBtn" type="button" class="btn-ghost btn-sm" style="margin-top: 6px;">Remove photo</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="photoCaption">Photo caption (optional)</label>
-        <span id="photoCaptionHint" class="hint">Short description or alt text for the photo.</span>
-        <input type="text" id="photoCaption" name="photoCaption" maxlength="200" aria-describedby="photoCaptionHint" placeholder="e.g. Morning market stall in Lisbon" />
-      </div>
-
-      <div class="field">
-        <label for="youtubeUrl">YouTube video link (optional)</label>
-        <span id="youtubeUrlHint" class="hint">Paste a youtube.com or youtu.be link. Embedded using privacy-enhanced youtube-nocookie.com.</span>
-        <input type="url" id="youtubeUrl" name="youtubeUrl" aria-describedby="youtubeUrlHint" data-error="youtubeUrlError" placeholder="https://youtu.be/..." />
-        <span id="youtubeUrlError" class="error-msg">Enter a valid YouTube link (youtube.com or youtu.be).</span>
-      </div>
-
-      <h2>4. People named &amp; digital consent</h2>
-      <p class="hint" style="margin-bottom: 12px;">Every person named or pictured must agree before a story is sent for review. Consent records are kept private for editors and takedown audits.</p>
-
-      <div class="cf-panel" style="padding:14px;background:var(--paper);margin-bottom:14px;">
         <div class="field">
-          <label for="peopleNamed">People named or pictured (optional if only you)</label>
-          <span id="peopleNamedHint" class="hint">List first names or initials of anyone else in the story or photo.</span>
+          <label for="peopleNamed">Who else is named or pictured? <span class="cf-optional">(leave blank if only you)</span></label>
+          <span id="peopleNamedHint" class="hint">First names or initials are fine.</span>
           <input type="text" id="peopleNamed" name="peopleNamed" maxlength="200" aria-describedby="peopleNamedHint" placeholder="e.g. Rosa, Paolo" />
         </div>
         <div class="cf-grid-2">
           <div class="field">
-            <label for="personConsentStatus">Did everyone named or pictured agree?</label>
-            <select id="personConsentStatus" name="personConsentStatus" required>
+            <label for="personConsentStatus">Did they all agree to it being shared?</label>
+            <select id="personConsentStatus" name="personConsentStatus" required data-error="personConsentError">
               <option value="" selected disabled>Choose an answer</option>
-              <option value="yes">Yes, everyone agreed</option>
-              <option value="not_sure">Not sure yet</option>
+              <option value="yes">Yes</option>
               <option value="no">No</option>
+              <option value="not_sure">Not sure</option>
             </select>
+            <span id="personConsentError" class="error-msg">Choose an answer.</span>
           </div>
           <div class="field">
             <label for="consentMethod">How did they agree?</label>
@@ -262,89 +254,102 @@
             </select>
           </div>
         </div>
-        <div id="personConsentWarning" class="alert-banner warning" hidden role="alert" style="margin-top:8px;">
-          <div>Everyone named or pictured must say Yes before this story can be sent for review.</div>
+        <div id="personConsentWarning" class="cf-callout warning" hidden role="alert">
+          <strong>Everyone needs to say yes first</strong>
+          <span>A story can only be sent once everyone named or pictured has agreed. You can save a draft on this device in the meantime.</span>
         </div>
-      </div>
 
-      <div class="cf-check-row">
-        <input type="checkbox" id="shareStory" name="shareStory" required />
-        <label for="shareStory">I give permission to publish this story and headline quote on this Corkfolk board and map.</label>
-      </div>
-      <div class="cf-check-row">
-        <input type="checkbox" id="shareName" name="shareName" required />
-        <label for="shareName">I approve showing the byline name entered above alongside the story.</label>
-      </div>
-      <div class="cf-check-row">
-        <input type="checkbox" id="shareMedia" name="shareMedia" required />
-        <label for="shareMedia">I have permission to share any photo or video link attached (and understand EXIF metadata is removed).</label>
-      </div>
-      <div class="cf-check-row">
-        <input type="checkbox" id="reviewedWording" name="reviewedWording" required />
-        <label for="reviewedWording">I have reviewed the wording and confirm it accurately reflects the contributor.</label>
-      </div>
-      <div class="cf-check-row">
-        <input type="checkbox" id="noPrivateDetails" name="noPrivateDetails" required />
-        <label for="noPrivateDetails">This story contains no private street addresses, phone numbers, or sensitive personal identifiers.</label>
-      </div>
+        <div class="cf-check-row cf-minor-row">
+          <input type="checkbox" id="isMinor" name="isMinor" />
+          <label for="isMinor">Someone in this story is under 18</label>
+        </div>
 
-      <div class="cf-check-row">
-        <input type="checkbox" id="isMinor" name="isMinor" />
-        <label for="isMinor">This story features or is submitted on behalf of a person under 18 (minor).</label>
-      </div>
+        <div id="guardianRow" class="cf-callout guardian" hidden>
+          <strong>A parent or guardian needs to agree</strong>
+          <span>We can't put a story about someone under 18 on the board without their guardian's consent. An editor will check this before it goes up.</span>
+          <div class="cf-grid-2">
+            <div class="field">
+              <label for="guardianName">Parent or guardian name</label>
+              <input type="text" id="guardianName" name="guardianName" maxlength="120" placeholder="e.g. Maria S." data-error="guardianNameError" />
+              <span id="guardianNameError" class="error-msg">Add the parent or guardian's name.</span>
+            </div>
+            <div class="field">
+              <label for="guardianRelationship">Relationship</label>
+              <input type="text" id="guardianRelationship" name="guardianRelationship" maxlength="60" placeholder="e.g. Mother, Legal guardian" data-error="guardianRelError" />
+              <span id="guardianRelError" class="error-msg">Add how they're related.</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="guardianMethod">How the guardian agreed <span class="hint">(required)</span></label>
+            <select id="guardianMethod" name="guardianMethod" aria-required="true" data-error="guardianMethodError">
+              <option value="">Choose one</option>
+              <option value="in_person">In person</option>
+              <option value="message">By message or email</option>
+              <option value="written">In writing</option>
+            </select>
+            <span id="guardianMethodError" class="error-msg">Choose how the guardian agreed.</span>
+          </div>
+          <div class="cf-check-row">
+            <input type="checkbox" id="guardianConfirmed" name="guardianConfirmed" />
+            <label for="guardianConfirmed">A parent or legal guardian has read this story and agreed to it being shared, with any photo.</label>
+          </div>
+          <p class="hint">Not agreed yet? Save a draft. It won't be sent until a guardian agrees.</p>
+        </div>
 
-      <div id="guardianRow" hidden style="margin:10px 0 14px;padding:14px;border:1px solid var(--line-strong);border-radius:10px;background:var(--paper);">
-        <p class="hint" style="margin:0 0 10px;"><strong>Parent or guardian consent required:</strong> A story featuring someone under 18 cannot be sent for review without a parent or legal guardian's details and confirmation.</p>
         <div class="cf-grid-2">
           <div class="field">
-            <label for="guardianName">Parent or guardian name</label>
-            <input type="text" id="guardianName" name="guardianName" maxlength="120" placeholder="e.g. Maria S." />
+            <label for="subjectName">Full name for the private consent record <span class="cf-optional">(optional)</span></label>
+            <span id="subjectNameHint" class="hint">Kept privately for editors. Never shown on the board.</span>
+            <input type="text" id="subjectName" name="subjectName" maxlength="120" aria-describedby="subjectNameHint" />
           </div>
           <div class="field">
-            <label for="guardianRelationship">Relationship</label>
-            <input type="text" id="guardianRelationship" name="guardianRelationship" maxlength="60" placeholder="e.g. Mother, Legal guardian" />
+            <label for="contactEmail">Your email (contributor's private contact, optional)</label>
+            <span id="contactEmailHint" class="hint">Never published. Used only to tell you about this story or if you ask for changes or removal later.</span>
+            <input type="email" id="contactEmail" name="contactEmail" aria-describedby="contactEmailHint" data-error="contactEmailError" placeholder="you@example.com" />
+            <span id="contactEmailError" class="error-msg">Check the email address.</span>
           </div>
         </div>
-        <div class="field">
-          <label for="guardianMethod">How the guardian agreed <span class="hint">(required)</span></label>
-          <select id="guardianMethod" name="guardianMethod" aria-required="true">
-            <option value="">Choose one</option>
-            <option value="in_person">In person</option>
-            <option value="message">By message or email</option>
-            <option value="written">In writing</option>
-          </select>
+      </fieldset>
+
+      <fieldset class="cf-checks-box">
+        <legend>Before you send</legend>
+        <div class="cf-check-row">
+          <input type="checkbox" id="shareStory" name="shareStory" required />
+          <label for="shareStory">I'm happy for this story and title to go on this board and its map.</label>
         </div>
         <div class="cf-check-row">
-          <input type="checkbox" id="guardianConfirmed" name="guardianConfirmed" />
-          <label for="guardianConfirmed">I confirm a parent or legal guardian has reviewed and consented to sharing this story and media.</label>
+          <input type="checkbox" id="shareName" name="shareName" required />
+          <label for="shareName">I'm happy for the name above to be shown with it.</label>
         </div>
-      </div>
-
-      <div class="cf-grid-2" style="margin-top: 14px;">
-        <div class="field">
-          <label for="subjectName">Full name for private consent log (optional)</label>
-          <span id="subjectNameHint" class="hint">Stored privately for consent verification, never shown on the public board.</span>
-          <input type="text" id="subjectName" name="subjectName" maxlength="120" aria-describedby="subjectNameHint" />
+        <div class="cf-check-row">
+          <input type="checkbox" id="shareMedia" name="shareMedia" required />
+          <label for="shareMedia">I took any photo or video, or have permission to share it.</label>
         </div>
-
-        <div class="field">
-          <label for="contactEmail">Your email (contributor's private contact, optional)</label>
-          <span id="contactEmailHint" class="hint">Never published; used only to update you on your submission or if you request edits or removal later.</span>
-          <input type="email" id="contactEmail" name="contactEmail" aria-describedby="contactEmailHint" data-error="contactEmailError" placeholder="you@example.com" />
-          <span id="contactEmailError" class="error-msg">Please enter a valid email address.</span>
+        <div class="cf-check-row">
+          <input type="checkbox" id="reviewedWording" name="reviewedWording" required />
+          <label for="reviewedWording">I've read the wording and it's true to the person telling it.</label>
         </div>
-      </div>
+        <div class="cf-check-row">
+          <input type="checkbox" id="noPrivateDetails" name="noPrivateDetails" required />
+          <label for="noPrivateDetails">It leaves out street addresses, phone numbers and other private details.</label>
+        </div>
+      </fieldset>
 
-      <div id="turnstileContainer" class="field" aria-label="Bot verification">
+      <div id="turnstileContainer" class="field cf-turnstile" aria-label="Spam check">
         <div id="turnstileStatus" class="hint" aria-live="polite"></div>
         <div id="turnstileWidget"></div>
         <input type="hidden" id="turnstileToken" name="turnstileToken" value="" />
       </div>
 
-      <div class="cf-actions-row">
-        <button id="submitStoryBtn" type="submit" class="btn-primary">Submit story for review</button>
+      <div class="cf-submit-foot">
+        <p id="draftStatus" class="hint" aria-live="polite">Drafts are kept on this device only.</p>
+        <div class="cf-submit-foot-actions">
+          <button id="saveDraftFormBtn" type="button" class="btn-ghost">Save draft</button>
+          <button id="submitStoryBtn" type="submit" class="btn-primary">Send for review</button>
+        </div>
       </div>
     </form>
+    </div>
   </main>
 
   <footer id="cf-chrome-footer" class="cf-public-footer"></footer>
